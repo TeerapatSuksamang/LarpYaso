@@ -57,7 +57,7 @@ Run this before the existing Phase 2 items (trees, smog, level, SFX, save), beca
    - Keep `phase1.test.js` green and update it when D-decisions change rules.
 
 ## C. Later GDD items (map onto existing phases)
-- **Phase 2:** milestones (First home, Powered, Healthy, Sustainable) stored with level progression. Reduced-motion and sound toggles. Waste piles in render.
+- **Phase 2:** ~~milestones (First home, Powered, Healthy, Sustainable)~~ done: `state.milestones`, separate from levels and with no rewards. Reduced-motion and sound toggles. Waste piles in render.
 - **Phase 3:** NPC state machine (hospital → home → work → park → shop → walk). Speech bubbles, at most three at a time. Walk, motorcycle or car by distance. Population-based draw limits.
 - **Out of scope** (per GDD): multiplayer, disasters, traffic simulation, loans, research and the other items listed on GDD page 15.
 
@@ -69,7 +69,7 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 | Status | System | Finding |
 | --- | --- | --- |
 | Done (2A) | Waste | Stats, backlog, incinerator, recycling center, HUD pill and analytics row. |
-| Missing | Milestones | No milestone state or celebration. |
+| Done | Milestones | Four GDD p.03 milestones are checked after each tick, celebrated once with a pointer-transparent banner and listed in the 🎯 objectives panel. No money or XP. The banner respects `prefers-reduced-motion`. |
 | Missing | Save / load | No localStorage code yet (Phase 2). |
 | Missing | NPCs, traffic, speech bubbles | No NPC code (Phase 3). |
 | Missing | Audio, reduced motion, sound toggle | No audio or motion settings. |

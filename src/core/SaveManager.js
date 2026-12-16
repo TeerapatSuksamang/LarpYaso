@@ -4,6 +4,7 @@ import {
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState } from './GameState.js';
+import { isMilestoneId } from './MilestoneSystem.js';
 import { World } from './World.js';
 
 export const SAVE_KEY = 'little_big_earth_save_v2';
@@ -29,6 +30,7 @@ function snapshot({ state: s, world }) {
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
+    milestones: { ...s.milestones },
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -55,6 +57,14 @@ function restore(data, bus) {
   for (const key of ['level', 'xp', 'tick', 'grantReadyTick', 'smallItemXp']) {
     check(Number.isSafeInteger(data[key]) && data[key] >= 0);
     state[key] = data[key];
+  }
+  // Saves made before milestones have none reached. Unknown ids are dropped; loading never celebrates.
+  if (data.milestones !== undefined) {
+    check(data.milestones !== null && typeof data.milestones === 'object' && !Array.isArray(data.milestones));
+    for (const [id, tick] of Object.entries(data.milestones)) {
+      check(Number.isSafeInteger(tick) && tick >= 0 && tick <= state.tick);
+      if (isMilestoneId(id)) state.milestones[id] = tick;
+    }
   }
   state.nextLevelXp = nextLevelXp(state.level);
   check(state.level >= 1 && state.xp < state.nextLevelXp && state.smallItemXp <= SMALL_ITEM_XP_CAP);

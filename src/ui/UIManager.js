@@ -4,6 +4,7 @@ import { mountAnalytics } from './analytics.js';
 import { mountDock } from './dock.js';
 import { mountHud } from './hud.js';
 import { mountInspector } from './inspector.js';
+import { mountMilestones } from './milestones.js';
 import { mountPlantMap } from './plantMap.js';
 import { mountToast } from './toast.js';
 
@@ -15,7 +16,13 @@ export class UIManager {
   constructor({ bus, state, root }) {
     const plantMap = mountPlantMap({ bus, state, root });
     const analytics = mountAnalytics({ bus, state, root });
-    mountHud({ bus, state, root, openPlantMap: plantMap.open, toggleAnalytics: () => analytics.toggle() });
+    const objectives = mountMilestones({ bus, state, root });
+    // Analytics and objectives share the right-hand drawer slot, so opening one closes the other.
+    mountHud({
+      bus, state, root, openPlantMap: plantMap.open,
+      toggleAnalytics: () => { objectives.toggle(false); analytics.toggle(); },
+      toggleObjectives: () => { analytics.toggle(false); objectives.toggle(); },
+    });
 
     const stack = h('div', { class: 'bottom-stack' });
     root.append(stack);

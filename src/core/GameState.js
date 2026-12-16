@@ -43,6 +43,7 @@ export function createState() {
     deforestationPollution: 0,
     bonusPowerSupply: 0,
     grantReadyTick: 0,
+    milestones: {}, // reached milestone id -> tick (GDD p.03), never revoked
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move
     rotation: 0, // pre-placement rotation 0..3

@@ -1,6 +1,7 @@
 import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState, resetState } from './GameState.js';
+import { evaluateMilestones } from './MilestoneSystem.js';
 import { Simulation } from './Simulation.js';
 import { World } from './World.js';
 
@@ -33,6 +34,10 @@ export class Game {
     bus.on('cmd:sandbox', () => this.sandbox());
     bus.on('cmd:reset', () => this.reset());
     bus.on('cmd:clearSelection', () => this.select(null));
+    // Milestones read the completed tick's metrics (GDD p.06 step 5). Loading never ticks, so never celebrates.
+    bus.on('economy:tick', () => {
+      for (const id of evaluateMilestones(this.state)) bus.emit('milestone:reached', { id, tick: this.state.tick });
+    });
   }
 
   start() {

@@ -96,3 +96,14 @@ export const VEHICLES = [
   { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb' },
   { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb' },
 ];
+
+// Sandbox milestones (GDD p.03). Scores are rounded before thresholds. No money, XP or deadlines.
+export const MILESTONE_SCORE = 80; // health and happiness for the healthy and sustainable milestones
+export const MILESTONE_SUSTAINABLE_POP = 100;
+export const MILESTONE_SUSTAINABLE_POLLUTION = 20; // at most, rounded
+export const MILESTONES = [
+  { id: 'firstHome', icon: '🏠', th: 'บ้านหลังแรก', desc: 'วางบ้านและเห็นประชากรเพิ่มขึ้น' },
+  { id: 'powered', icon: '⚡', th: 'เมืองมีไฟฟ้า', desc: 'มีความต้องการไฟฟ้า และผลิตไฟได้พอใช้' },
+  { id: 'healthy', icon: '💚', th: 'ชุมชนสุขภาพดี', desc: 'มีประชากร สุขภาพและความสุขอย่างน้อย 80%' },
+  { id: 'sustainable', icon: '🌏', th: 'เมืองยั่งยืน', desc: 'ประชากร 100 คนขึ้นไป ไฟพอ สุขภาพและความสุข 80%+ มลพิษไม่เกิน 20%' },
+];

@@ -42,14 +42,21 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - Dropped the school XP multiplier with D5. Mix's XP test now uses a police station with the same upkeep.
 - Removed the duplicated Development section from AGENTS.md and added "Working together" rules.
 
+## Milestones (branch `claude/milestones-390fcc`)
+- `src/core/MilestoneSystem.js` (pure) checks First home, Powered city, Healthy community and Sustainable city. Definitions and thresholds sit in the MILESTONES block at the end of constants.js.
+- Game subscribes to `economy:tick`, records `state.milestones[id] = tick` and emits `milestone:reached`. Reached milestones are never revoked, and they give no money or XP.
+- SaveManager saves `milestones` and validates it on load: ids must be known and ticks no later than `tick`. Old saves get `{}`.
+- `src/ui/milestones.js` shows a queued banner (pointer-events none, reduced-motion aware) and the 🎯 เป้าหมาย drawer (shares the slot with Analytics, 44 px targets).
+- `src/tests/milestones.test.js` has 9 tests. The browser check from `?cmd=clear&level=6&notrees=1` celebrated House → tick 1 First home, then Wind → tick 4 Powered and Healthy. A reload restored them with no new events.
+
 ## Verify
 - Run `npm install` after pulling, because package.json changed.
-- `node --test src/tests/phase1.test.js src/tests/phase2a.test.js src/tests/economy.test.js` gives 32/32 pass.
+- `node --test src/tests/phase1.test.js src/tests/phase2a.test.js src/tests/economy.test.js` gives 32/32 pass (`src/tests/*.test.js` gives 41/41 with milestones).
 - `npm run build` passes.
 - Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
 ## Next
 - Buildings must face the road: restrict rotation so the front (+Z) touches the road (requested by the owner).
 - Smog and waste piles from `metrics.pollution` and `metrics.waste.meter`. Audio after a player gesture.
-- Milestones (GDD p.03). Touch tap-to-confirm, plus +/− and Cancel buttons (GDD p.12).
+- Touch tap-to-confirm, plus +/− and Cancel buttons (GDD p.12).
 - Phase 3 traffic: VEHICLES tiers, RoadNetwork blocks and `block.arch` spawns. Exclude trees and move previews.

@@ -833,3 +833,42 @@ kbd {
   .tab[data-cat="nature"] { width: 86px; }
   .tab[data-cat="nature"] .tab-label { display: block; max-width: none; font-size: 10px; }
 }
+
+/* ---------- milestones (GDD p.03, p.12) ---------- */
+.hud .pill.objectives-btn { height: 44px; min-width: 44px; }
+.drawer.objectives .x { width: 44px; height: 44px; font-size: 15px; }
+.objective-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.objective {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.55);
+}
+.objective.done { background: rgba(111, 191, 128, 0.18); }
+.objective strong { font-size: 15px; font-weight: 600; }
+.objective-tick {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 50%; background: var(--cream-2); font-size: 17px;
+}
+.objective.done .objective-tick { background: var(--green); color: white; font-weight: 700; }
+.objective-desc { font-size: 12.5px; color: var(--ink-soft); margin: 2px 0 6px; }
+.objective-reached { font-size: 12px; color: #257447; }
+.objective .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.objective .chip.ok { background: rgba(111, 191, 128, 0.25); color: #257447; }
+.objective-count { font-weight: 600; color: var(--ink); }
+#ui-root > .milestone-banner {
+  position: absolute; z-index: 30; left: 50%; top: max(132px, 18vh); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 14px;
+  border-radius: 999px; background: rgba(255, 247, 232, 0.95);
+  border: 2px solid var(--accent-2); box-shadow: var(--shadow);
+  pointer-events: none; /* never blocks placement, camera or the HUD */
+}
+.milestone-banner.show { animation: milestone-in 0.45s ease-out; }
+.milestone-banner small { display: block; font-size: 12px; color: var(--ink-soft); }
+.milestone-banner strong { font-size: 17px; font-weight: 600; }
+.milestone-icon { font-size: 28px; font-weight: 400; }
+@keyframes milestone-in {
+  from { transform: translate(-50%, -10px) scale(0.94); opacity: 0; }
+  to { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .milestone-banner.show { animation: none; }
+}
