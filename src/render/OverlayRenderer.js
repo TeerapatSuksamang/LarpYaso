@@ -29,7 +29,7 @@ function arrowGeometry() {
 
 function frameMesh(w, d, color, thick = 0.28) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ color, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false, fog: false });
   const parts = [
     [w + thick, thick, 0, -d / 2],
     [w + thick, thick, 0, d / 2],
@@ -92,13 +92,13 @@ export class OverlayRenderer {
     this.ghostModel = null;
     this.ghostPad = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: OK, ...overlayMaterial, opacity: 0.4, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: OK, ...overlayMaterial, opacity: 0.4, toneMapped: false, fog: false }),
     );
     this.ghostPad.position.y = Y.ghost;
     this.ghostPad.renderOrder = 800;
     this.group.add(this.ghostPad);
     this.ghostPad.visible = false;
-    this.ghostArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfff6d6, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false }));
+    this.ghostArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfff6d6, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false, fog: false }));
     this.ghostArrow.renderOrder = 950;
     this.ghostArrow.position.y = Y.arrow;
     this.ghost.add(this.ghostArrow);
@@ -113,7 +113,7 @@ export class OverlayRenderer {
     this.selection.visible = false;
     this.group.add(this.selection);
     this.selFrame = null;
-    this.selArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: GOLD, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false }));
+    this.selArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: GOLD, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false, fog: false }));
     this.selArrow.renderOrder = 950;
     this.selArrow.position.y = Y.arrow;
     this.selection.add(this.selArrow);
@@ -122,7 +122,7 @@ export class OverlayRenderer {
     this.mouthVisible = false;
     this.mouthMesh = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(ROAD_SIZE - 0.3, ROAD_SIZE - 0.3).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: AMBER, ...overlayMaterial, opacity: 0.38, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: AMBER, ...overlayMaterial, opacity: 0.38, toneMapped: false, fog: false }),
       3600,
     );
     this.mouthMesh.count = 0;
@@ -136,7 +136,7 @@ export class OverlayRenderer {
     this.hoverButton = -1;
     this.buttonTex = new Map();
     for (let i = 0; i < PLANT_COUNT; i++) {
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textureFor(i), depthTest: false, ...overlayMaterial, toneMapped: false }));
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textureFor(i), depthTest: false, ...overlayMaterial, toneMapped: false, fog: false }));
       spr.renderOrder = 999;
       spr.visible = false;
       const c = world.plants.centerCell(i);

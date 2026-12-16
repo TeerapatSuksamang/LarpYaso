@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CameraController } from './CameraController.js';
+import { CAMERA_DISTANCE, CameraController } from './CameraController.js';
 
 const SUN_DISTANCE = 110; // the sun sits this far from the shadow centre along its direction
 const SHADOW_SNAP = 2; // snap the shadow frustum centre so shadows don't swim while panning
@@ -18,6 +18,8 @@ export class SceneManager {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xcdeefa);
+    // Pollution haze (pollutionFx.js). Kept on with a far range at clean air, so shaders never recompile.
+    this.scene.fog = new THREE.Fog(0xcdeefa, 0, 1e7);
 
     this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 1, 900);
     this.cameraCtl = new CameraController(this.camera);
@@ -116,6 +118,10 @@ export class SceneManager {
     this.hemi.intensity = L.hemiIntensity;
     this.renderer.toneMappingExposure = L.exposure;
     this.lightDir.set(L.sunDir.x, L.sunDir.y, L.sunDir.z);
+    // The camera sits CAMERA_DISTANCE from the ground, so linear fog from 0 gives about `haze` there.
+    const haze = L.haze ?? 0;
+    this.scene.fog.color.setRGB(...(L.fogColor ?? L.sky), THREE.SRGBColorSpace);
+    this.scene.fog.far = haze > 0.002 ? CAMERA_DISTANCE / haze : 1e7;
   }
 
   update(dt) {

@@ -4,6 +4,9 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 
 // Juicy world details: bobbing glossy bubble badges above buildings and
 // snappy squash-and-stretch bounces when a building is placed or rotated.
+// Reduced motion (settings): badges stay put and there is no bounce; every badge still shows.
+
+export { bubbleTexture };
 
 function bubbleTexture(kind) {
   const S = 160;
@@ -41,6 +44,8 @@ function bubbleTexture(kind) {
   const icon = {
     road: { fill: ['#ff9a8a', '#e5493b'], text: '!', color: '#ffffff' },
     power: { fill: ['#fff0a0', '#f7c62b'], text: '⚡', color: '#b87400' },
+    smog: { fill: ['#e4ded3', '#9a9286'], text: '☁', color: '#ffffff' },
+    waste: { fill: ['#b9e6a8', '#4f9a5c'], text: '🗑', color: '#ffffff' },
   }[kind];
   const ig = x.createLinearGradient(cx, cy - 40, cx, cy + 40);
   ig.addColorStop(0, icon.fill[0]);
@@ -53,7 +58,7 @@ function bubbleTexture(kind) {
   x.strokeStyle = 'rgba(160,100,10,0.55)';
   x.stroke();
   x.fillStyle = icon.color;
-  x.font = `700 ${kind === 'power' ? 46 : 56}px "Fredoka", sans-serif`;
+  x.font = `700 ${kind === 'road' ? 56 : 46}px "Fredoka", sans-serif`;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
   x.fillText(icon.text, cx, cy + 3);
@@ -72,8 +77,9 @@ export class WorldFX {
   constructor(world) {
     this.world = world;
     this.mats = {};
-    for (const k of ['road', 'power']) {
-      this.mats[k] = new THREE.SpriteMaterial({ map: bubbleTexture(k), ...overlayMaterial, depthTest: false, toneMapped: false });
+    this.reducedMotion = false;
+    for (const k of ['road', 'power', 'smog']) {
+      this.mats[k] = new THREE.SpriteMaterial({ map: bubbleTexture(k), ...overlayMaterial, depthTest: false, toneMapped: false, fog: false });
     }
     this.accum = 1;
   }
@@ -89,7 +95,11 @@ export class WorldFX {
   }
 
   bounce(item) {
-    if (item.fx) item.fx.bounceT = 0;
+    if (item.fx && !this.reducedMotion) item.fx.bounceT = 0;
+  }
+
+  setReducedMotion(on) {
+    this.reducedMotion = !!on;
   }
 
   badgeFor(b) {
@@ -98,6 +108,8 @@ export class WorldFX {
     if (!b.active) return 'road';
     const m = this.world.state.metrics;
     if (m.powerRatio < 1 && def.stats.income) return 'power';
+    // GDD p.08 76–100: prompt the player to inspect pollution sources.
+    if (Math.round(m.pollution) >= 76 && ((def.stats.pollution ?? 0) >= 10 || def.stats.burnCap)) return 'smog';
     return null;
   }
 
@@ -118,11 +130,16 @@ export class WorldFX {
         }
       }
       if (fx.sprite.visible) {
-        fx.sprite.position.y = (item.top || 3) + 0.9 + Math.sin(t * 2.4 + fx.phase) * 0.22;
-        const s = 1 + Math.sin(t * 2.4 + fx.phase) * 0.03;
+        const wave = this.reducedMotion ? 0 : Math.sin(t * 2.4 + fx.phase);
+        fx.sprite.position.y = (item.top || 3) + 0.9 + wave * 0.22;
+        const s = 1 + wave * 0.03;
         fx.sprite.scale.set(1.9 * s, 2.1 * s, 1);
       }
       // squash-and-stretch: squash first, then overshoot tall, then settle
+      if (fx.bounceT >= 0 && this.reducedMotion) {
+        fx.bounceT = -1;
+        item.root.scale.set(1, 1, 1);
+      }
       if (fx.bounceT >= 0) {
         fx.bounceT += dt;
         const k = fx.bounceT;

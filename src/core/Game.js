@@ -8,6 +8,12 @@ import { NpcSystem } from './NpcSystem.js';
 import { Simulation } from './Simulation.js';
 import { World } from './World.js';
 
+// Recycling centers are running, the plants alone cannot cover demand and incinerator power
+// closes the gap (GDD p.07): scarce waste would then cause a power shortage (T1-27).
+export function isBurnOnlyPower(m) {
+  return (m.waste?.recycleCap ?? 0) > 0 && m.burnPower > 0 && m.plantSupply < m.demand;
+}
+
 // Orchestrates state + world + simulation. Handles UI commands arriving over the bus.
 export class Game {
   constructor(bus, { noTrees = false, world, growth } = {}) {
@@ -89,6 +95,11 @@ export class Game {
       `⚡ “ร้านเราต้องการไฟเพิ่ม!” ใช้ไฟ ${Math.round(m.demand)} แต่ผลิตได้ ${Math.round(m.supply)}`);
     flag('waste', m.waste.level >= 2, '🗑️ “ขยะกองเต็มเมืองแล้ว!” สร้างเตาเผาขยะหรือศูนย์รีไซเคิล');
     flag('pollution', Math.round(m.pollution) >= 51, '☁️ “วันนี้อากาศแย่จัง” มลพิษสูง ลองตรวจโรงงานและโรงไฟฟ้า');
+    // GDD p.08 76–100: prompt to inspect the sources (they also get a ☁ badge in the world).
+    flag('pollutionSevere', Math.round(m.pollution) >= 76, '🏭 มลพิษสูงมาก! ดูอาคารที่มีป้าย ☁ แล้วลองย้ายหรือรื้อแหล่งมลพิษ');
+    // T1-27: recycling runs only because the incinerator makes power. Little waste means little power.
+    flag('burnOnly', isBurnOnlyPower(m),
+      '🔥 ศูนย์รีไซเคิลใช้ไฟจากเตาเผาขยะอยู่ ถ้าขยะน้อยลง ไฟอาจไม่พอ ลองสร้างโรงไฟฟ้าเพิ่ม');
   }
 
   toast(text, kind = 'info') {
@@ -180,6 +191,7 @@ export class Game {
     if (!r.ok) this.toast(r.reason, 'err');
     else if (r.chopCost) this.toast(`ตัดต้นไม้แล้ว · จ่าย $${r.chopCost}`, 'ok');
     else this.toast(`รื้อถอนแล้ว · คืนเงิน $${r.refund}`, 'ok');
+    if (r.ok) this.bus.emit('world:demolished', { chop: !!r.chopCost });
     return r;
   }
 

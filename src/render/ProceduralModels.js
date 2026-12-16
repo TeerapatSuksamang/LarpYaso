@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FX, addWilt } from './fxShared.js';
 
 // Cute pastel procedural stand-ins for every building. Each builder draws the model
 // centred on the origin, front facing +Z, sized to the building's W x D footprint (1 unit = 1 cell).
@@ -108,7 +109,9 @@ function tree(g, x, z, s = 1, c = LEAF) {
   ball(g, 0.38 * s, tint(c, 0.15), x, 1.5 * s, z);
 }
 
-function puff(g, x, y, z, phase = 0, speed = 0.35, rise = 2.2) {
+// Smoke puff. `channel` picks the live level in FX: 'smoke' for polluting stacks (pollution band),
+// 'burnSmoke' for incinerators (waste burned). Reduced motion holds the puff still but keeps it visible.
+function puff(g, x, y, z, phase = 0, speed = 0.35, rise = 2.2, channel = 'smoke') {
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(0.4, 10, 8),
     new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.7, roughness: 1 }),
@@ -116,12 +119,23 @@ function puff(g, x, y, z, phase = 0, speed = 0.35, rise = 2.2) {
   m.position.set(x, y, z);
   m.castShadow = false;
   m.userData.update = (t) => {
-    const f = (t * speed + phase) % 1;
-    m.position.y = y + f * rise;
-    m.scale.setScalar(0.5 + f * 1.1);
-    m.material.opacity = 0.75 * (1 - f);
+    const level = FX[channel];
+    m.visible = level > 0.02;
+    if (!m.visible) return;
+    const f = FX.frozen ? 0.25 + phase * 0.4 : (t * speed + phase) % 1;
+    const big = 0.55 + 0.45 * Math.min(level, 1.4);
+    m.position.y = y + f * rise * big;
+    m.scale.setScalar((0.5 + f * 1.1) * big);
+    m.material.opacity = Math.min(0.9, 0.75 * (1 - f) * Math.min(1.2, level));
+    m.material.color.setScalar(1 - 0.28 * Math.max(0, Math.min(1, level - 0.6))); // heavier smoke is greyer
   };
   g.add(m);
+}
+
+// Stack smoke for .glb models that bring no puffs of their own (BuildingRenderer).
+export function smokePlume(g, x, y, z, channel = 'smoke') {
+  puff(g, x, y, z, 0, 0.32, 2.0, channel);
+  puff(g, x, y, z, 0.5, 0.32, 2.0, channel);
 }
 
 function spin(g, obj, axis, speed) {
@@ -132,6 +146,8 @@ function spin(g, obj, axis, speed) {
 }
 
 const B = {};
+// One forest material: trees fade towards olive with pollution (GDD p.08 "vibrant trees").
+const FOREST_MAT = addWilt(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.82, metalness: 0.02 }), FX.foliageWilt);
 
 // Bake the trunk and rounded tiers into one cached, vertex-colored mesh per
 // tree type. One draw per cluster keeps the forest light at city-wide zoom.
@@ -157,7 +173,7 @@ function forest(g, key, trees) {
     }
     return mergeGeometries(parts);
   });
-  put(g, new THREE.Mesh(geometry, mat(0xffffff, { vertexColors: true })), 0, 0, 0);
+  put(g, new THREE.Mesh(geometry, FOREST_MAT), 0, 0, 0);
 }
 
 B.single_tree = (g) => forest(g, 'single_tree', [[0, 0, 1.1, 0x48ad72]]);
@@ -308,8 +324,8 @@ B.incinerator = (g, W, D, c) => {
   };
   door(g, -1.4, 1.42, DARK, 0.9, 1.1);
   for (const x of [-1.9, -1.2]) cyl(g, 0.28, 0.26, 0.7, x < -1.5 ? 0x5aa9e6 : 0x57c785, x, 0, 2.0, 12);
-  puff(g, 1.9, 4.0, -0.9, 0, 0.3, 2.0);
-  puff(g, 1.9, 4.0, -0.9, 0.5, 0.3, 2.0);
+  puff(g, 1.9, 4.0, -0.9, 0, 0.3, 2.0, 'burnSmoke');
+  puff(g, 1.9, 4.0, -0.9, 0.5, 0.3, 2.0, 'burnSmoke');
 };
 
 B.recycling_center = (g, W, D, c) => {

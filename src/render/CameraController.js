@@ -11,6 +11,7 @@ import {
 } from '../config/constants.js';
 
 const EL = THREE.MathUtils.degToRad(CAMERA_ELEVATION_DEG);
+export const CAMERA_DISTANCE = 400; // camera to target along the view direction
 const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 // Clash-of-Clans style camera rig: 45-degree diamond view, 90-degree Q/E turns, pan with
@@ -172,7 +173,7 @@ export class CameraController {
     c.near = 1;
     c.far = 900;
     c.updateProjectionMatrix();
-    const dist = 400;
+    const dist = CAMERA_DISTANCE;
     c.position.set(
       this.target.x + Math.sin(this.yaw) * Math.cos(EL) * dist,
       this.target.y + Math.sin(EL) * dist,

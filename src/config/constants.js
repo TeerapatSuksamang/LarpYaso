@@ -61,6 +61,10 @@ export const WASTE_BANDS = [
 // Simulation
 export const TICK_MS = 10000; // base tick at 1x speed
 export const SPEEDS = { pause: 0, x1: 1, x2: 2 };
+// Frame-rate independence (GDD p.14): real time feeds a fixed-step accumulator. A frame longer than
+// SIM_MAX_FRAME_MS (a hidden tab, a debugger pause) is capped, so the city never fast-forwards wildly.
+export const SIM_STEP_MS = 1000 / 30;
+export const SIM_MAX_FRAME_MS = 2000;
 
 // Camera
 export const CAMERA_ELEVATION_DEG = 36; // COC-style pitch (true isometric = 35.26)
