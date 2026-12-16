@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { VEHICLES } from '../config/constants.js';
+import { FleetRenderer } from './FleetRenderer.js';
 import { Y } from './Surfaces.js';
 
 // Draws the representative residents from NpcSystem: a person while walking, a vehicle while
@@ -88,6 +89,7 @@ export class NpcRenderer {
     this.assets = assets;
     this.group = new THREE.Group();
     scene.add(this.group);
+    this.fleet = new FleetRenderer(this.group);
     this.items = new Map(); // agent id -> {person, vehicle, vehicleKey}
     this.protos = new Map(); // look or modelPath -> Object3D
     for (const look of LOOKS) this.load(look, `humans/${look}.glb`);
@@ -122,6 +124,7 @@ export class NpcRenderer {
   }
 
   update() {
+    this.fleet.update(this.npcs.fleet.active);
     const live = new Set();
     for (const a of this.npcs.agents) {
       live.add(a.id);
@@ -168,6 +171,6 @@ export class NpcRenderer {
         best = { kind: 'npc', id };
       }
     }
-    return best;
+    return this.fleet.pick(ray, distance) ?? best;
   }
 }

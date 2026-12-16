@@ -80,7 +80,7 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 | Missing | Pollution visuals | No smog, haze or terrain tint driven by pollution. |
 | Done (2A) | Happiness | Uses the GDD formula. |
 | Done (2A) | Health step | Health now steps by 5 per tick. |
-| Incomplete | Touch input | Builds on `pointerdown` with no preview tap or confirm step. One-finger pan, pinch zoom and on-screen +/− and Cancel buttons are missing. On touch, a tap or drag start places a building, which the GDD forbids. |
+| Incomplete | Touch input | Builds on `pointerdown` with no preview tap or confirm step. One-finger pan, pinch zoom and on-screen +/− and Cancel buttons are missing. On touch, a tap or drag start places a building, which the GDD forbids. <!-- Owner decision, 17 December 2026. Touch input and narrow-screen HUD requirements remain in the GDD. The earlier findings below are historical. Defer further mobile development and verification. --> |
 | Done (2A) | Money display | Fractional money shows two decimals. |
 | Open | Narrow HUD | With the waste pill, the HUD wraps to two rows at about 800 px. The GDD asks to group indicators on narrow screens. |
 | Open | Waste visuals | No waste piles yet, and smoke does not scale with burned waste (render, Phase 2). |

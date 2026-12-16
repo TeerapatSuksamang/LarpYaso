@@ -46,39 +46,39 @@ export const BUILDINGS = [
     id: 'grocery', unlockLevel: 1, category: 'commercial', th: 'ร้านขายของชำ', en: 'Grocery Store', icon: '🛒',
     modelPath: 'commercial/grocery.glb',
     w: 5, d: 4, cost: 400, color: 0xa8e0c0,
-    stats: { income: 60, customers: 10, demand: 4, waste: 3 },
+    stats: { income: 20, customers: 10, demand: 4, waste: 3 },
   },
   {
     id: 'mall', unlockLevel: 5, category: 'commercial', th: 'ห้างสรรพสินค้า', en: 'Shopping Mall', icon: '🏬',
     modelPath: 'commercial/mall.glb',
     w: 8, d: 6, cost: 1200, color: 0xf4a6c6,
-    stats: { income: 200, customers: 40, demand: 12, waste: 10 },
+    stats: { income: 80, customers: 40, demand: 12, waste: 10 },
   },
   // 03 Industrial
   {
     id: 'factory_mfg', unlockLevel: 1, category: 'industrial', th: 'โรงงานผลิตสินค้า', en: 'Manufacturing Factory', icon: '🏭',
     modelPath: 'factories/factory_mfg.glb',
     w: 6, d: 6, cost: 700, color: 0xd9a7a0,
-    stats: { income: 150, workers: 10, demand: 15, waste: 8, pollution: 15 },
+    stats: { income: 45, workers: 10, demand: 15, waste: 8, pollution: 15 },
   },
   {
     id: 'factory_chem', unlockLevel: 3, category: 'industrial', th: 'โรงงานเคมี', en: 'Chemical Factory', icon: '🧪',
     modelPath: 'factories/factory_chem.glb',
     w: 7, d: 6, cost: 1000, color: 0xc7a0d8,
-    stats: { income: 250, workers: 15, demand: 20, waste: 15, pollution: 30 },
+    stats: { income: 75, workers: 15, demand: 20, waste: 15, pollution: 30 },
   },
   {
     id: 'factory_green', unlockLevel: 5, category: 'industrial', th: 'โรงงานรักษ์โลก', en: 'Green Factory', icon: '🌿',
     modelPath: 'factories/factory_green.glb',
     w: 6, d: 6, cost: 1200, color: 0xa7dca0,
-    stats: { income: 130, workers: 10, demand: 10, waste: 2, pollution: 3 },
+    stats: { income: 40, workers: 10, demand: 10, waste: 2, pollution: 3 },
   },
   // 04 Energy
   {
     id: 'wind', unlockLevel: 1, category: 'energy', th: 'กังหันลม', en: 'Wind Turbine', icon: '🌬️',
     modelPath: 'energy/wind.glb',
     w: 4, d: 4, cost: 600, color: 0xe8f2f8,
-    stats: { supply: 30, upkeep: 5 },
+    stats: { supply: 30, upkeep: 3 },
   },
   {
     id: 'solar', unlockLevel: 4, category: 'energy', th: 'โซลาร์เซลล์', en: 'Solar Farm', icon: '☀️',
@@ -154,7 +154,7 @@ export const BUILDINGS = [
     id: 'recycling_center', unlockLevel: 6, category: 'waste', th: 'ศูนย์รีไซเคิล', en: 'Recycling Center', icon: '♻️',
     modelPath: 'factories/factory_recycle.glb',
     w: 7, d: 6, cost: 1200, color: 0x9fd8d0,
-    stats: { upkeep: 25, demand: 10, recycleCap: 30, recycleSales: 50, recyclePollution: 2 },
+    stats: { upkeep: 25, demand: 10, recycleCap: 30, recycleSales: 30, recyclePollution: 2 },
   },
 ];
 

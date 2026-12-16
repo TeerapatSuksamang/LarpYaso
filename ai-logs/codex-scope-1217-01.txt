@@ -1,0 +1,1 @@
+Owner clarified that mobile web is deferred, not cancelled. Preserved touch requirements and code. Added scope notes to the GDD, alignment, guide and handoff. Managers owns backlog status. Documentation only. No commit or push.

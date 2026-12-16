@@ -10,6 +10,42 @@ const ON = { red: new THREE.Color(0xff4a3d), amber: new THREE.Color(0xffb02e), g
 const OFF = new THREE.Color(0x3b4052);
 const LAMPS = ['red', 'amber', 'green']; // top to bottom
 
+// Camera-facing curb signs share one material per distinct display.
+function pedestrianMaterial(figure, countdown) {
+  const canvas = new OffscreenCanvas(96, 112);
+  const ctx = canvas.getContext('2d');
+  const walk = figure === 'walk';
+  ctx.fillStyle = '#202d40';
+  ctx.beginPath();
+  ctx.roundRect(3, 3, 90, 106, 15);
+  ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = walk ? '#56ff97' : '#ff625a';
+  const x = countdown == null ? 48 : 29;
+  ctx.beginPath();
+  ctx.arc(x, 23, 11, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, 42);
+  ctx.lineTo(x, 65);
+  for (const side of [-1, 1]) {
+    ctx.moveTo(x, 44);
+    ctx.lineTo(x + side * (walk ? 23 : 15), walk ? 47 - side * 9 : 62);
+    ctx.moveTo(x, 65);
+    ctx.lineTo(x + side * (walk ? 21 : 7), 91);
+  }
+  ctx.stroke();
+  if (countdown != null) {
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(String(countdown), 53, 73, 38);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map, toneMapped: false, fog: false });
+}
+
 // Traffic-light heads on every approach of a lit junction, the crosswalk hover preview and the
 // approach highlight of a selected junction. Reads RoadControls; never edits it.
 export class TrafficLights {
@@ -17,6 +53,8 @@ export class TrafficLights {
     this.world = world;
     this.group = new THREE.Group();
     scene.add(this.group);
+    this.curbSigns = new Map();
+    this.signMaterials = new Map();
     this.seen = '';
     this.heads = []; // [{key, axis}] per instance
 
@@ -66,6 +104,26 @@ export class TrafficLights {
     const key = `${this.world.roads.version}|${c.version}`;
     if (key === this.seen) return;
     this.seen = key;
+    const keep = new Set(c.crossingIds());
+    for (const [id, signs] of this.curbSigns) {
+      if (keep.has(id) || c.ped.get(id)?.crossers.size) continue;
+      this.group.remove(...signs);
+      this.curbSigns.delete(id);
+    }
+    for (const id of keep) {
+      const mark = c.crossingGeom(id);
+      let signs = this.curbSigns.get(id);
+      if (!signs) {
+        signs = [new THREE.Sprite(this.signMaterial(c.pedSignal(id))), new THREE.Sprite(this.signMaterial(c.pedSignal(id)))];
+        this.group.add(...signs);
+        this.curbSigns.set(id, signs);
+      }
+      signs.forEach((sprite, i) => {
+        const { x, z } = mark.ends[i];
+        sprite.position.set(x, Y.walk + 1.15, z);
+        sprite.scale.set(0.67, 0.78, 1);
+      });
+    }
     this.heads = [];
     const d = this.dummy;
     let n = 0;
@@ -103,9 +161,24 @@ export class TrafficLights {
     this.lampKey = '';
   }
 
+  signMaterial({ figure, countdown }) {
+    const key = figure + (countdown ?? '');
+    if (!this.signMaterials.has(key)) this.signMaterials.set(key, pedestrianMaterial(figure, countdown));
+    return this.signMaterials.get(key);
+  }
+
   // Per frame: colour each head from its junction's current phase.
   update() {
     const c = this.world.roadControls;
+    for (const [id, signs] of this.curbSigns) {
+      if (!c.crossingExists(id) && !c.ped.get(id)?.crossers.size) {
+        this.group.remove(...signs);
+        this.curbSigns.delete(id);
+        continue;
+      }
+      const mat = this.signMaterial(c.pedSignal(id));
+      for (const sign of signs) sign.material = mat;
+    }
     let key = '';
     for (const h of this.heads) key += `${c.signalAt(h.key)?.[h.axis]}|`;
     if (key === this.lampKey) return;

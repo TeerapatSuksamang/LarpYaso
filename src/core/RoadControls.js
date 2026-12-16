@@ -50,6 +50,7 @@ export class RoadControls {
     // Vehicle hooks set by the NPC system: a vehicle is on the stripes / waits at the stripes.
     this.vehicleAt = () => false;
     this.vehicleQueued = () => false;
+    this.junctionBusy = () => false;
     this.reset();
   }
 
@@ -253,7 +254,11 @@ export class RoadControls {
     return p;
   }
 
-  pedJoin(id, who) { this.pedEntry(id).waiting.add(who); }
+  pedJoin(id, who) {
+    const p = this.pedEntry(id);
+    p.mark ??= this.crossingGeom(id);
+    p.waiting.add(who);
+  }
 
   pedLeave(id, who) { this.ped.get(id)?.waiting.delete(who); }
 
@@ -430,13 +435,18 @@ export class RoadControls {
       for (;;) {
         if (s.i === PED_PHASE) {
           // Walk for 3 s, then hold every vehicle until the last pedestrian has crossed.
-          if (s.t < T.pedStart || this.junctionCrossers(key)) break;
+          if (s.t < T.pedStart) break;
+          if (this.junctionCrossers(key)) { s.t = T.pedStart; break; }
           s.t -= T.pedStart;
           s.i = 0;
           continue;
         }
         const time = SIGNAL_PHASES[s.i].time;
         if (s.t < time) break;
+        if (SIGNAL_PHASES[s.i].id === 'clear' && this.junctionBusy(key)) {
+          s.t = time;
+          break;
+        }
         if (s.i === CLEAR_BEFORE_PED && this.pedWaiting(key)) {
           if (!this.partnersReady(key)) { s.t = time; break; } // wait for the other junction
           s.t -= time;

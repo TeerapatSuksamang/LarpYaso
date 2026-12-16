@@ -19,7 +19,7 @@ export const START_MONEY = 5000;
 export const SANDBOX_MONEY = 9999;
 export const SANDBOX_POWER = 9999;
 export const REFUND_RATE = 0.75;
-export const TAX_PER_CITIZEN = 2;
+export const TAX_PER_CITIZEN = 1;
 export const BASE_HAPPINESS = 80;
 export const GRANT_THRESHOLD = 200;
 export const GRANT_AMOUNT = 500;
@@ -88,7 +88,9 @@ export const MAIN_ROAD_BX_END = 39; // gx = 156 (exit anchor)
 export const plantIndex = (px, pz) => pz * PLANTS_X + px;
 export const plantLabel = (idx) => `P${idx + 1}`;
 
-export const nextLevelXp = (level) => Math.floor(100 * Math.pow(1.35, level - 1));
+export const LEVEL_BONUS = 100;
+export const XP_SCALE = 2;
+export const nextLevelXp = level => XP_SCALE * Math.floor(100 * Math.pow(1.35, level - 1));
 export const SMALL_ITEM_XP_CAP = 10; // total road and tree XP per economy tick
 export const VEHICLES = [
   { unlockLevel: 1, name: 'Classic Compact', modelPath: 'cars/classic_car.glb', kind: 'car' },
@@ -100,6 +102,18 @@ export const VEHICLES = [
   { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb', kind: 'moto' },
   { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb', kind: 'car' },
 ];
+
+// Independent representative fleet. One active round per type, times in city seconds.
+export const FLEET_LIMIT = 7;
+export const FLEET = {
+  police:    { base: 'police',           ticks: 2, dwell: 1.2, speed: 4.8 },
+  fire:      { base: 'fire',             ticks: 4, dwell: 3,   speed: 3.9 },
+  recycling: { base: 'recycling_center', ticks: 1, dwell: 2.5, speed: 3.4 },
+  refuse:    { base: 'incinerator',      ticks: 1, dwell: 2.5, speed: 3.4 },
+  delivery:  { base: 'industrial',       ticks: 2, dwell: 3,   speed: 4 },
+  visitor:   { base: 'entrance',         ticks: 3, dwell: 5,   speed: 4.5 },
+  ambulance: { base: 'hospital',                    dwell: 2,   speed: 5.5 },
+};
 
 // Residents on screen (GDD p.10–11). Visible people are representatives: they never change the economy.
 // Draw limits by population; interpolate between rows.
@@ -124,7 +138,7 @@ export const GROWTH_SLOW_COVERAGE_POP = 10; // from here, shops or jobs under ha
 export const GROWTH_FAST_MIN_POP = 30; // thriving cities admit two per tick from here
 export const GROWTH_FAST_SCORE = 80;
 export const GROWTH_TICK_XP_BASE = 4;
-export const GROWTH_TICK_XP_STEP = 50; // +1 XP per full $50 of gross operating income
+export const GROWTH_TICK_XP_STEP = 17; // +1 XP per full $17 of gross operating income
 export const GROWTH_TICK_XP_CAP = 8;
 export const GROWTH_MILESTONE_XP = 10; // first occupied home, first store or factory sale
 export const DEMAND_BANDS = { low: 30, high: 70 }; // <30 low, 30–69 moderate, ≥70 highlighted

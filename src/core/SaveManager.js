@@ -1,6 +1,6 @@
 import {
   MAIN_ROAD_BX_START, MAIN_ROAD_BX_END, MAIN_ROAD_BZ, PLANT_COUNT,
-  ROAD_SIZE, SMALL_ITEM_XP_CAP, TICK_MS, nextLevelXp,
+  ROAD_SIZE, SMALL_ITEM_XP_CAP, TICK_MS, XP_SCALE, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { addCash, createAccounts, loadAccounts, saveAccounts } from './Accounts.js';
@@ -28,7 +28,7 @@ function snapshot({ state: s, world }) {
     else buildings.push(record);
   }
   return {
-    schemaVersion: 2, money: s.money, level: s.level, xp: s.xp,
+    schemaVersion: 2, xpScale: XP_SCALE, money: s.money, level: s.level, xp: s.xp,
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
@@ -102,6 +102,9 @@ function restore(data, bus) {
       if (isMilestoneId(id)) state.milestones[id] = tick;
     }
   }
+  // Keep the same fraction of the current level without replaying level rewards.
+  check(data.xpScale === undefined || data.xpScale === XP_SCALE);
+  if (data.xpScale === undefined) state.xp *= XP_SCALE;
   state.nextLevelXp = nextLevelXp(state.level);
   check(state.level >= 1 && state.xp < state.nextLevelXp && state.smallItemXp <= SMALL_ITEM_XP_CAP);
   const flags = data.unlockedPlants;

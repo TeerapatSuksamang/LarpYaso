@@ -206,7 +206,7 @@ export class Game {
       this.toast(r.reason, 'err');
       return r;
     }
-    this.sim.gainXp(50);
+    // Test-price land expansion has no XP reward.
     this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();

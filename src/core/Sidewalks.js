@@ -76,20 +76,23 @@ function neighbours(roads, controls, node) {
 }
 
 // Curb point in front of a door, and the two corners it connects to.
-export function doorLinks(roads, door) {
+export function doorLinks(roads, door, controls) {
   const o = centre(door.bx, door.bz);
   const rx = door.x - o.x;
   const rz = door.z - o.z;
   const key = roads.key(door.bx, door.bz);
+  // A door can reach the middle of its own sidewalk without a detour via a corner.
+  const mid = (side, distance) => controls?.mid.has(key)
+    ? [{ node: key + ':m' + (side > 0 ? 1 : 0), cost: Math.abs(distance) }] : [];
   const clamp = (v) => Math.max(-WALK_LINE, Math.min(WALK_LINE, v));
   if (Math.abs(rx) > Math.abs(rz)) {
     const qx = Math.sign(rx);
     const curb = { x: o.x + qx * WALK_LINE, z: o.z + clamp(rz) };
-    return { curb, links: [-1, 1].map((qz) => ({ node: `${key}:${cornerIndex(qx, qz)}`, cost: Math.abs(curb.z - (o.z + qz * WALK_LINE)) })) };
+    return { curb, links: [...mid(qx, rz), ...[-1, 1].map((qz) => ({ node: `${key}:${cornerIndex(qx, qz)}`, cost: Math.abs(curb.z - (o.z + qz * WALK_LINE)) }))] };
   }
   const qz = Math.sign(rz);
   const curb = { x: o.x + clamp(rx), z: o.z + qz * WALK_LINE };
-  return { curb, links: [-1, 1].map((qx) => ({ node: `${key}:${cornerIndex(qx, qz)}`, cost: Math.abs(curb.x - (o.x + qx * WALK_LINE)) })) };
+  return { curb, links: [...mid(qz, rx), ...[-1, 1].map((qx) => ({ node: `${key}:${cornerIndex(qx, qz)}`, cost: Math.abs(curb.x - (o.x + qx * WALK_LINE)) }))] };
 }
 
 // Small binary heap on cost.

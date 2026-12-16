@@ -57,7 +57,7 @@ export function demandScores({ population: P, capacity: H, customers: C, jobs: J
   };
 }
 
-// Trial tick XP: none without residents, else 4 + 1 per full $50 of gross operating income, at most 8.
+// Trial tick XP: none without residents, else 4 + 1 per full $17 of gross operating income, at most 8.
 export function growthTickXp(population, grossIncome) {
   if (population <= 0) return 0;
   return Math.min(GROWTH_TICK_XP_CAP, GROWTH_TICK_XP_BASE + Math.floor(grossIncome / GROWTH_TICK_XP_STEP));

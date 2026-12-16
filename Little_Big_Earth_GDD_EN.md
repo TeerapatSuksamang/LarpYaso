@@ -471,15 +471,15 @@ Use the latest completed economy tick for reactions. A citywide score describes 
 | Happiness below 75 | In P1, visit a park when free or walk near home. | City happiness and the option to add a park. |
 | High pollution or accumulating waste | A resident coughs or briefly covers their nose. | The main pollution source or the amount of waste left after processing. |
 | Insufficient power | A shop worker comments on the shortage. | Power demand, supply and the shortfall. |
-| Recovery | Residents smile, wave or resume outdoor activities. | The improvement since the previous tick. |
+| Recovery | Residents smile or resume outdoor activities. | The improvement since the previous tick. |
 
-For P1 animation tests, use five happiness bands. At 90 or above, add cheerful greetings. At 75 to 89, use a relaxed walk. At 50 to 74, use a neutral expression. At 25 to 49, show a slumped posture. Below 25, show visible concern. Keep required trips possible in every band.
+For P1 animation tests, use five happiness bands. At 90 or above, use a cheerful stride. At 75 to 89, use a relaxed walk. At 50 to 74, use a neutral expression. At 25 to 49, show a slumped posture. Below 25, show visible concern. Keep required trips possible in every band.
 
 Follow the three-bubble limit on page 12. Prioritize urgent needs, suppress repeated comments and clear outdated requests when the problem is resolved. Write short player-facing lines in Thai. Tapping a resident shows their name, home, activity, destination and travel mode. Label health and happiness as city scores. If available, show occupation and personal fatigue separately. Later controls may follow the resident, highlight the route or focus on home or work.
 
 ## Household variety after the jam
 
-Test a visible mix of 20% children, 65% working-age adults and 15% older residents. These proportions guide character variety only. Children can accompany a parent or play in parks. Working adults commute and may carry shopping bags home. Older residents can take shorter walks and rest on benches. Try occasional family outings, greetings between neighbors and shared walks. Keep these encounters brief so they do not block entrances.
+Test a visible mix of 20% children, 65% working-age adults and 15% older residents. These proportions guide character variety only. Children can play in parks. Working adults commute and may carry shopping bags home. Older residents can take shorter walks and rest on benches.
 
 11    /    ROUTINES & MOVEMENT
 
@@ -503,7 +503,7 @@ Use four-way roads and breadth-first search (BFS) between entrances when travel 
 
 ## Street movement and recovery
 
-Measure road distance along the route between the two front entrances. For the travel bands above, count one 4 by 4 road block as one tile. If both doors share a block, walk between them. Use only unlocked vehicles. Children walk with an adult or ride as passengers.
+Measure road distance along the route between the two front entrances. For the travel bands above, count one 4 by 4 road block as one tile. If both doors share a block, walk between them. Use only unlocked vehicles. Children always walk.
 
 Keep pedestrians on sidewalks and vehicles on the road. In P1, let vehicles slow at junctions, turn smoothly, leave a gap behind the vehicle ahead and stop briefly at the destination. Show the passenger again at the curb on arrival. Keep paths clear of buildings, trees and water. These visual cues have no effect on income or service capacity.
 
@@ -563,7 +563,7 @@ At a congested approach, allow a waiting driver to reconsider the route once per
 
 Congestion delays visible arrivals. It never reduces tax, sales, waste processing or service bonuses. The daily accounts continue to use the city simulation on page 06. Full transport economics and individual vehicle ownership remain outside scope.
 
-## Service and delivery vehicles after the jam
+## Service vehicles, deliveries and visitors
 
 Give each vehicle a base, a task and a return route. Dispatch only from an active building with a reachable stop. Use a separate display limit for service vehicles and reuse them at the end of a trip. With zero population, keep the streets empty.
 
@@ -576,9 +576,11 @@ Give each vehicle a base, a task and a return route. Dispatch only from an activ
 | Red incinerator truck | Waste incinerator to selected collection stops and back | Collect material assigned to burning on a separate round. |
 | Delivery truck | Factory to a grocery store or mall and back | Pause at the storefront to unload. |
 
+The fleet has seven independent slots, one per type including visitors. Check collection demand every settled tick, patrols and deliveries every two ticks, visitor arrivals every three and fire inspections every four. Rotate eligible bases and stops. Patrols and collection routes visit up to two stops. A resident due for care at home can request an available ambulance. Other patients use the ordinary hospital trip. On selection, show the vehicle type, base, current task and destination in Thai. Live trips are not saved.
+
 Use the actual recycled and burned amounts from page 07 to schedule the two truck types. If a facility type processed nothing, start no new round for it. Choose representative stops because waste is pooled citywide. A stop never subtracts waste, produces power or pays revenue. A delayed or cancelled trip cannot undo processing. Apply the same principle to health, safety and deliveries.
 
-For later visitor trips, use the protected entrance and exit road blocks. A visitor may enter, stop at a shop or park and leave through the exit. A delivery truck may leave after unloading. Keep visitors separate from residents, housing occupancy and tax income. Individual migration decisions, supply chains and disasters remain outside the jam.
+For visitor trips, use the protected entrance and exit road blocks. A visitor may enter, stop at a shop or park and leave through the exit. A delivery truck may leave after unloading. Keep visitors separate from residents, housing occupancy and tax income. Individual migration decisions, supply chains and disasters remain outside the jam.
 
 ## Proposed rendering limits for performance tests
 
@@ -635,6 +637,8 @@ Tap the clock or open the cash breakdown to view Today, Yesterday or All time. S
 Lead with tax collected, gross income, upkeep, operating profit and change in cash. Expand each line for details. Keep the last tick clearly separate from period totals. At midnight, show a brief, non-blocking summary of the day just completed with a button to open its report. Use Thai labels in the game.
 
 ## Mouse, touch and accessibility
+
+> Scope note (17 December 2026). Mobile web support remains planned. Defer further touch controls, small-screen layout work and mobile testing until the owner resumes this work. This applies to the mobile portions of P0 and checks 02 and 08. Keep existing touch behavior. Desktop browser UI polish, mouse controls and accessibility checks remain in scope.
 
 Click or tap to select, drag to pan and use the wheel or + and − controls to zoom. Preview on the first tap and confirm to build. Dragging must never place a building. Offer both Escape and an on-screen cancel button.
 

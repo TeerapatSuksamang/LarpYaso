@@ -66,15 +66,21 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 
 ## Residents (GDD p.10–12)
 
+- VehicleRoute plans resident and service trips by approach direction. Keep consecutive legs joined at the same curb. Traverse lane merges and turns at game speed. An opposite curb is a separate destination even within one road block.
+
 - Visible residents are representatives. They never add revenue, health, safety or tax, and a failed trip never removes income. They are not saved.
 - Draw limits come from `NPC_LIMITS` by population, interpolated, and never exceed the population. Zero population means empty streets.
 - NpcSystem time comes from the city clock (game seconds); Game advances it with `dtMs × speed`, so pause freezes everyone and 2× doubles movement and timers. Use the seeded RNG so tests stay deterministic.
 - Trips run door to door. `World.doorOf` gives the middle front cell on a road. `RoadNetwork.path` is a BFS over road blocks. Walk up to 3 blocks, motorcycle 4–7, car 8+, only with unlocked VEHICLES (`kind: car|moto`) and within the vehicle limit, otherwise walk. Children always walk. Pedestrians use the sidewalk (1.6 off centre) and vehicles drive on the left (0.6 off centre).
+- Sidewalks routes walkers between curbs. Only marked crossing edges request a walk phase from RoadControls. NpcSystem reports entry, progress and exit. StreetTraffic limits vehicle movement at stop lines and behind queued vehicles. TrafficLights renders both curb signs from the same pedestrian signal. Keep live queues out of saves.
+- ServiceFleet owns seven transient slots, including one visitor. Dispatch on settled ticks or a home care request. Read burned/recycled amounts without changing them. Service trips share StreetTraffic with residents but do not count toward residential display limits. FleetRenderer uses negative NPC selection IDs. Do not save trips or reapply service effects.
 - Activity order follows GDD p.10: hospital (health < 40, care due), rest, work (factory or store), park (happiness < 75, otherwise a short stroll), shop (else ask for a store), wait. P0 cycles work → shop → home.
 - On a world change, keep valid trips, reroute a broken trip once from the current block, otherwise wait and choose again. A resident whose street or home disappears goes home or retires.
 - At most three bubbles (`NPC_MAX_BUBBLES`). Per-speaker and per-line cooldowns apply, a more urgent line replaces the least urgent, and a bubble clears when its problem is solved.
 
 ## Rendering and controls
+
+- Mobile web remains planned. Defer new mobile features and mobile-specific QA until the owner resumes them. Preserve existing touch behavior and keep desktop UI polish in scope.
 
 - Serve `public/assets/models/<modelPath>` at `/assets/models/<modelPath>`. Use lowercase houses, commercial, factories, energy, services and landscape folders. Waste buildings use `factories/`. `humans/` and `cars/` models are used by NpcRenderer, with procedural fallbacks. Add optional building art at the catalogue path, facing +Z.
 - Use `MODEL_URL` for document-relative `./assets/models/<modelPath>` URLs. Keep Vite base `./` for GitHub Pages under `/LarpYaso/`. Production builds list available filenames from `public/assets/models/`. Rebuild after adding art. Match path case exactly.

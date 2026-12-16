@@ -73,11 +73,11 @@ export function mountInspector({ bus, root }) {
       h(
         'div',
         { class: 'chips' },
-        h('span', { class: 'chip' }, `🏠 ${info.home}`),
-        h('span', { class: 'chip' }, `🚦 ${info.mode}`),
+        h('span', { class: 'chip' }, info.service ? info.home : `🏠 ${info.home}`),
+        h('span', { class: 'chip' }, info.service ? info.mode : `🚦 ${info.mode}`),
       ),
       h('div', { class: 'status ok' }, `${info.activity} · ${info.destination}`),
-      h('div', { class: 'why' }, `คะแนนเมือง: สุขภาพ ${info.health} · ความสุข ${info.happiness}`),
+      ...(info.service ? [] : [h('div', { class: 'why' }, `คะแนนเมือง: สุขภาพ ${info.health} · ความสุข ${info.happiness}`)]),
     );
     card.hidden = false;
   }

@@ -1,0 +1,1 @@
+Owner requested moving Package B to Gus-Update. Applied nine files from ec85838 in the main checkout after Git refused the ORIG_HEAD lock. Verified all nine against the source before updating PROGRESS.md. 101/101 tests and npm run build passed in both checkouts. Browser verification pending. No push or merge. Original session log remains on the feature branch.

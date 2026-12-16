@@ -1,5 +1,5 @@
 import {
-  BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
+  LEVEL_BONUS, BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
   HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, SMALL_ITEM_XP_CAP, TAX_PER_CITIZEN,
   WASTE_BANDS, WASTE_METER_UNITS, GROWTH_MILESTONE_XP, nextLevelXp,
 } from '../config/constants.js';
@@ -37,7 +37,7 @@ export class Simulation {
       s.xp -= s.nextLevelXp;
       s.level++;
       s.nextLevelXp = nextLevelXp(s.level);
-      const bonus = s.level * 250;
+      const bonus = s.level * LEVEL_BONUS;
       addCash(s, 'levels', bonus);
       this.bus.emit('level:up', { level: s.level, bonus });
     }

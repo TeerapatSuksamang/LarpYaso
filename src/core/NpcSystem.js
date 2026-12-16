@@ -1,5 +1,9 @@
+import { vehicleRoute } from './VehicleRoute.js';
+import { doorLinks, sidewalkPath } from './Sidewalks.js';
+import { ServiceFleet } from './ServiceFleet.js';
+import { StreetTraffic } from './StreetTraffic.js';
 import {
-  NPC_LIMITS, NPC_MAX_BUBBLES, NPC_MOTO_MAX_BLOCKS, NPC_SPEED, NPC_WALK_MAX_BLOCKS, ROAD_SIZE, VEHICLES,
+  FLEET, NPC_LIMITS, NPC_MAX_BUBBLES, NPC_MOTO_MAX_BLOCKS, NPC_SPEED, NPC_WALK_MAX_BLOCKS, ROAD_SIZE, VEHICLES,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 
@@ -7,8 +11,6 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 // heals or taxes anything. Plain data, no Three.js or DOM. Times are game seconds, so pause
 // freezes them and 2× doubles them (Game passes dtMs × speed).
 
-const WALK_SIDE = 1.6; // sidewalk centre from the road centre line
-const LANE_SIDE = -0.6; // left-hand traffic (Thailand): negative = left of travel
 // Names match the model: man/boy or woman/girl.
 const NAMES = {
   he: ['สมชาย', 'มานะ', 'ปิติ', 'วีระ', 'ธนา', 'อรุณ', 'วิชัย', 'เอก', 'ต้น', 'บุญมี', 'กล้า'],
@@ -70,6 +72,9 @@ export class NpcSystem {
     this.bus = bus;
     this.rand = mulberry32(seed);
     this.agents = [];
+    this.fleet = new ServiceFleet(this);
+    this.traffic = new StreetTraffic(world, () => this.fleet.active.length
+      ? this.agents.concat(this.fleet.active) : this.agents);
     this.bubbles = [];
     this.lineAt = {};
     this.nextId = 1;
@@ -78,8 +83,9 @@ export class NpcSystem {
     this.lastHealth = null;
     this.lastPollution = null;
     bus.on('world:changed', () => { this.dirty = true; });
-    bus.on('economy:tick', () => this.onTick());
+    bus.on('economy:tick', () => { this.onTick(); this.fleet.dispatch(); });
     bus.on('reset', () => {
+      this.fleet.reset();
       this.agents = [];
       this.bubbles = [];
       this.lineAt = {};
@@ -92,8 +98,10 @@ export class NpcSystem {
     const dt = dtMs / 1000;
     if (dt <= 0) return;
     this.time = this.clock ? this.clock() : this.time + dt;
-    if (this.dirty) this.sync();
+    const dirty = this.dirty;
+    if (dirty) this.sync();
     for (const a of [...this.agents]) this.step(a, dt);
+    this.fleet.update(dt, dirty);
     this.updateBubbles();
   }
 
@@ -174,17 +182,18 @@ export class NpcSystem {
   }
 
   retire(a) {
+    this.world.roadControls.pedForget(a.id);
     this.agents = this.agents.filter((x) => x !== a);
     this.bubbles = this.bubbles.filter((b) => b.agentId !== a.id);
     if (this.state.selected?.kind === 'npc' && this.state.selected.id === a.id) this.bus.emit('npc:changed', { id: a.id });
   }
 
   has(id) {
-    return this.agents.some((a) => a.id === id);
+    return !!this.get(id);
   }
 
   get(id) {
-    return this.agents.find((a) => a.id === id) ?? null;
+    return (id < 0 ? this.fleet.active : this.agents).find((a) => a.id === id) ?? null;
   }
 
   changed(a) {
@@ -197,6 +206,7 @@ export class NpcSystem {
       a.reactAt = null;
       this.react(a);
     }
+    if (a.state === 'pickup') return;
     if (a.state === 'travel') return this.move(a, dt);
     a.timer -= dt;
     if (a.timer <= 0) this.finish(a);
@@ -229,6 +239,7 @@ export class NpcSystem {
     const atHome = a.state === 'home' && a.at === a.homeId;
     if (Math.round(m.health) < 40 && this.time >= a.careAt) {
       const hospital = this.pickDest(a, (d) => d.id === 'hospital');
+      if (hospital && atHome && this.fleet.pickup(a, hospital)) return;
       if (hospital) return this.go(a, 'hospital', hospital);
       if (atHome) {
         a.activity = 'sick';
@@ -352,6 +363,7 @@ export class NpcSystem {
     a.activity = 'stroll';
     a.destId = a.homeId;
     a.route = this.walkRoute(out.concat(back.slice(1)), from, from);
+    if (!a.route) return this.wait(a);
     a.mode = 'walk';
     a.vehicle = null;
     a.onStreet = true;
@@ -379,65 +391,52 @@ export class NpcSystem {
       if (busy >= (mode === 'car' ? lim.cars : lim.motos) || !models.length) mode = 'walk';
       else vehicle = models[Math.floor(this.rand() * models.length)].modelPath;
     }
-    const r = mode === 'walk' ? this.walkRoute(blocks, from, to) : this.rideRoute(blocks, from, to);
+    const r = mode === 'walk' ? this.walkRoute(blocks, from, to) : this.rideRoute(from, to);
+    if (!r) return null;
     r.mode = mode;
     r.vehicle = vehicle;
     return r;
   }
 
-  // Offset polyline through block centres. At a turn both offsets add up to a corner point.
-  offsetLine(blocks, side) {
-    const c = blocks.map((b) => ({ x: b.bx * ROAD_SIZE + ROAD_SIZE / 2, z: b.bz * ROAD_SIZE + ROAD_SIZE / 2 }));
-    const normal = (p, q) => {
-      const dx = Math.sign(q.x - p.x);
-      const dz = Math.sign(q.z - p.z);
-      return { x: -dz * side, z: dx * side };
-    };
-    const pts = [];
-    for (let i = 0; i < c.length; i++) {
-      const nin = i > 0 ? normal(c[i - 1], c[i]) : null;
-      const nout = i < c.length - 1 ? normal(c[i], c[i + 1]) : null;
-      if (nin && nout && nin.x === -nout.x && nin.z === -nout.z) {
-        pts.push({ x: c[i].x + nin.x, z: c[i].z + nin.z }, { x: c[i].x + nout.x, z: c[i].z + nout.z }); // U-turn
-        continue;
-      }
-      const straight = nin && nout && nin.x === nout.x && nin.z === nout.z;
-      const n = straight ? nin : { x: (nin?.x ?? 0) + (nout?.x ?? 0), z: (nin?.z ?? 0) + (nout?.z ?? 0) };
-      pts.push({ x: c[i].x + n.x, z: c[i].z + n.z });
-    }
-    return { pts, c };
-  }
-
   walkRoute(blocks, from, to) {
-    const start = { x: from.x ?? blocks[0].bx * ROAD_SIZE + 2, z: from.z ?? blocks[0].bz * ROAD_SIZE + 2 };
-    const end = { x: to.x, z: to.z };
-    if (blocks.length === 1) return this.finishRoute([start, end].map((p) => ({ ...p, ride: false })), 0);
-    // keep to the sidewalk on the door's side of the first street
-    const c0 = { x: blocks[0].bx * ROAD_SIZE + 2, z: blocks[0].bz * ROAD_SIZE + 2 };
-    const c1 = { x: blocks[1].bx * ROAD_SIZE + 2, z: blocks[1].bz * ROAD_SIZE + 2 };
-    const dx = Math.sign(c1.x - c0.x);
-    const dz = Math.sign(c1.z - c0.z);
-    const side = (start.x - c0.x) * -dz + (start.z - c0.z) * dx < 0 ? -WALK_SIDE : WALK_SIDE;
-    const { pts, c } = this.offsetLine(blocks, side);
-    const last = c[c.length - 1];
-    const tail = pts[pts.length - 1];
-    const out = [start, ...pts];
-    // cross the last street if the destination door is on the far sidewalk
-    if ((end.x - last.x) * (tail.x - last.x) + (end.z - last.z) * (tail.z - last.z) < 0) {
-      out.push({ x: 2 * last.x - tail.x, z: 2 * last.z - tail.z });
+    const { roads, roadControls } = this.world;
+    const start = doorLinks(roads, from, roadControls);
+    const goal = doorLinks(roads, to, roadControls);
+    const point = ({ x, z }) => ({ x, z, ride: false });
+    const prefix = [point(from), point(start.curb)];
+    const suffix = [point(goal.curb), point(to)];
+    if (from === to && blocks.length > 1) {
+      // Stroll to a reachable sidewalk corner, then retrace the same marked crossings.
+      const via = blocks[Math.floor(blocks.length / 2)];
+      const key = roads.key(via.bx, via.bz);
+      const links = [0, 1, 2, 3].map(i => ({ node: key + ':' + i, cost: 0 }));
+      const path = sidewalkPath(roads, roadControls, { ...start, prefix }, { links, suffix: [] });
+      if (!path) return null;
+      const back = path.map((p, i) => ({ ...p, cross: path[i - 1]?.cross })).reverse();
+      return this.finishRoute([...path.slice(0, -1), ...back], blocks.length - 1);
     }
-    out.push(end);
-    return this.finishRoute(out.map((p) => ({ ...p, ride: false })), blocks.length - 1);
+    const sameSide = start.links.every(l => goal.links.some(g => g.node === l.node));
+    const points = sameSide ? [...prefix, ...suffix] : sidewalkPath(roads, roadControls,
+      { ...start, prefix }, { ...goal, suffix });
+    return points && this.finishRoute(points, blocks.length - 1);
   }
 
-  rideRoute(blocks, from, to) {
-    const { pts } = this.offsetLine(blocks, LANE_SIDE);
-    const out = [{ x: from.x, z: from.z, ride: false }, ...pts.map((p) => ({ ...p, ride: true })), { x: to.x, z: to.z, ride: false }];
-    return this.finishRoute(out, blocks.length - 1);
+  rideRoute(from, to) {
+    const leg = vehicleRoute(this.world.roads, from, to);
+    if (!leg) return null;
+    const out = [{ x: from.x, z: from.z, ride: false },
+      { ...leg.points[0], ride: false }, ...leg.points,
+      { ...leg.points.at(-1), ride: false }, { x: to.x, z: to.z, ride: false }];
+    return this.finishRoute(out, leg.blocks.length - 1);
   }
 
   finishRoute(points, blockSteps) {
-    const pts = points.filter((p, i) => i === 0 || Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) > 1e-6);
+    const pts = [];
+    for (const p of points) {
+      const prev = pts.at(-1);
+      if (prev && !!prev.ride === !!p.ride && Math.hypot(p.x - prev.x, p.z - prev.z) < 1e-6) Object.assign(prev, p);
+      else pts.push(p);
+    }
     if (pts.length === 1) pts.push({ ...pts[0] });
     return { points: pts, i: 0, t: 0, blockSteps, rerouted: false };
   }
@@ -450,20 +449,41 @@ export class NpcSystem {
       const p = pts[r.i];
       const q = pts[r.i + 1];
       const len = Math.hypot(q.x - p.x, q.z - p.z);
+      if (!!p.ride !== !!q.ride) {
+        if (q.ride && !this.traffic.canBoard(a, q)) break;
+        r.i++;
+        r.t = 0;
+        continue;
+      }
       const ride = p.ride && q.ride;
-      const speed = ride ? NPC_SPEED[a.mode] : NPC_SPEED.walk;
+      const speed = a.service ? FLEET[a.kind].speed : ride ? NPC_SPEED[a.mode] : NPC_SPEED.walk;
       a.riding = ride;
       if (len > 1e-6) a.heading = Math.atan2(q.x - p.x, q.z - p.z);
       const room = len - r.t;
-      if (left * speed < room) {
+      const controls = this.world.roadControls;
+      if (p.cross && r.t === 0) {
+        if (!controls.crossingExists(p.cross)) return this.repair(a);
+        controls.pedJoin(p.cross, a.id);
+        if (!controls.pedMayStart(p.cross)) break;
+        controls.pedStart(p.cross, a.id, room, speed);
+      }
+      if (ride) {
+        const limit = this.traffic.allowed(a, p, q, r.t, speed * left);
+        if (limit <= 0) break;
+        if (limit < room - 1e-7 && limit < speed * left) left = limit / speed;
+      }
+      if (left * speed < room - 1e-8) {
         r.t += left * speed;
+        if (p.cross) controls.pedProgress(p.cross, a.id, len - r.t);
         if (!ride) a.walked += left * speed;
         left = 0;
       } else {
         left -= room / speed;
         if (!ride) a.walked += room;
+        if (p.cross) controls.pedDone(p.cross, a.id);
         r.i++;
         r.t = 0;
+        if (p.cross && r.checkAfterCross) { this.dirty = true; break; }
       }
     }
     const p = pts[r.i];
@@ -471,7 +491,10 @@ export class NpcSystem {
     const len = Math.hypot(q.x - p.x, q.z - p.z);
     const s = len > 1e-6 ? r.t / len : 0;
     a.pos = { x: p.x + (q.x - p.x) * s, z: p.z + (q.z - p.z) * s };
-    if (r.i >= pts.length - 1) this.arrive(a);
+    if (r.i >= pts.length - 1) {
+      if (a.service) this.fleet.stop(a);
+      else this.arrive(a);
+    }
   }
 
   arrive(a) {
@@ -520,7 +543,14 @@ export class NpcSystem {
     const ahead = r.points.slice(r.i + 1, -1).every(onRoad);
     const here = this.streetBlock(a.pos) ?? { bx: -1, bz: -1 };
     const sameDoor = door && Math.abs(door.x - end.x) < 1e-6 && Math.abs(door.z - end.z) < 1e-6;
-    if (sameDoor && ahead && (dest.active || dest.id === a.homeId)) return;
+    const controls = this.world.roadControls;
+    const pending = r.points.slice(r.i).every(p => !p.cross || controls.crossingExists(p.cross));
+    if (r.points[r.i].cross && r.t > 0 && !street) {
+      r.checkAfterCross = true;
+      return;
+    }
+    if (pending && sameDoor && ahead && (dest.active || dest.id === a.homeId)) return;
+    controls.pedForget(a.id);
     if (!roads.has(here.bx, here.bz)) {
       // the street under them is gone: start over from home
       const home = this.world.buildings.get(a.homeId);
@@ -610,6 +640,7 @@ export class NpcSystem {
   describe(id) {
     const a = this.get(id);
     if (!a) return null;
+    if (a.service) return this.fleet.describe(a);
     const name = (bid) => {
       const b = this.world.buildings.get(bid);
       return b ? BUILDING_BY_ID[b.defId].th : '—';

@@ -1,0 +1,1 @@
+Owner reported vehicle teleporting at destinations. Gus-Update working tree: added direction-aware VehicleRoute for fleet and resident trips, curb motion, turnarounds and continuity tests. Adjusted time budgets to physical route length. All 111 tests and production build passed. Desktop visual review pending. No push or merge.

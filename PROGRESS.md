@@ -1,65 +1,25 @@
-# Little Big Earth — Integration RC (`claude/integration-rc`, local only)
+# Little Big Earth - Vehicle routing on Gus-Update
 
-Shared rules are in AGENTS.md. Replace this handoff each phase and keep it under 70 lines.
-The design source is `Little_Big_Earth_GDD_EN.md` (snapshot of the main checkout, 761 lines). Decisions and gaps are in `GDD_ALIGNMENT.md`. The backlog is `BACKLOG.md`.
+Local working changes in C:/LarpYaso. Package B is still uncommitted here.
+Its source commit ec85838 remains on codex/gus-package-b. Do not apply it again over these files.
 
-## What this branch is
-- Cut from `Gus-Update` 5590e45 (NPC P0, gradual growth D8, face-the-road placement).
-- Merge commits, in order:
-  1. `claude/day-night-cycle-fe9583` (311c03b)
-  2. `claude/milestones-390fcc` (79dc57c)
-  3. `claude/road-crossings-signals` (e6d51f0)
-  4. `claude/managers-docs-5bb492` (docs only)
-- Then a GDD snapshot commit.
-- Not pushed. Nothing merges to master or Gus-Update until the owner approves (release flow below).
-
-## File map
-- `src/main.js` wires Game, input, UI and Three.js: NPC renderer, day/night, traffic lights, inspector anchor and bubbles.
-- `src/config/constants.js` holds the economy bands, VEHICLES, NPC_LIMITS, GROWTH_*, DEMAND_BANDS, DAY_HOURS/DAY_PHASES, MILESTONES and SIGNAL_TIMING.
-- `src/core/`:
-  - Game (commands, alerts, milestones; owns `npcs`), GameState, EventBus, Simulation, WasteSystem and Growth.
-  - CityClock, MilestoneSystem, World (owns `roadControls`), RoadNetwork, RoadControls, GridManager, PlantManager, TreeManager, NpcSystem and SaveManager.
-- `src/render/`: scene, Surfaces, procedural models, NpcRenderer, lighting + DayNight + StreetLights, TrafficLights.
-- `src/ui/`: hud (clock pill, P/beds), dock (🚸 crosswalk tile), inspector (resident card, junction panel), demand, milestones, bubbles, analytics, toast and plantMap.
-- Tests in `src/tests/`: phase1, phase2a, economy, npc, growth, daynight, milestones and roadcontrols.
-
-## One game time
-- `Game.update(dtMs)`: gameMs = dtMs × speed.
-  - RoadControls signals advance by gameMs.
-  - `advanceClock` settles one economy tick per city hour (10 s at 1x).
-  - NpcSystem updates with gameMs. Its `time` comes from the city clock (game seconds since Day 1 00:00).
-- Pause freezes everything and 2x halves real time. Lighting reads `cityTime(state).hourOfDay` each frame and is visual only.
-
-## Features in the RC
-- **Growth (D8):** new homes fill gradually. `state.xpMilestones` holds the two one-time XP flags (first occupied home, first sale).
-- **Milestones (GDD p.03):** `state.milestones` maps id → tick for First home, Powered, Healthy and Sustainable. They come with a banner and the 🎯 drawer, and give no money or XP.
-- **Day/night:** sky, sun arc, shadows, streetlights (not on junction blocks) and window glow. The HUD shows `วันที่ N · HH:MM`.
-- **Road controls:**
-  - Junction crossings come by default, with remembered removals and shared edges. Mid-block crossings on straight roads.
-  - Three-way lights switch on and off; four-way lights are locked on. Signal phases follow SIGNAL_TIMING.
-  - Commands `cmd:toggleCrossing` and `cmd:setLights` (free, no XP).
-- **NPC P0:** door-to-door trips, walk/moto/car, three bubbles, tap a resident.
-
-## Judgement calls at merge
-- T4-1: Gus-Update kept boolean growth XP flags in `state.milestones`, which clashed with the milestone ticks. They are now `state.xpMilestones`.
-  - Saves write both fields.
-  - Gus-Update saves (booleans under `milestones`) migrate. Their `firstHome: true` also marks the First-home milestone at the saved tick without a banner.
-  - New test: `growth.test.js` "Gus-Update saves … migrate".
-- Milestone tests place houses facing the road (rot 2) and use `?growth=0` so homes fill at once. Without that, Gus's face-road and growth rules made them fail. The milestone rules are unchanged.
-- Street lamps skip junction blocks, so they never share a corner with a traffic-light pole.
-- GDD_ALIGNMENT status table: kept the Done rows and added one row for day/night and road controls.
+## Changes
+- VehicleRoute.js searches by road block and heading. Opposite curbs require a loop or turnaround. NpcSystem moves through curb connectors, StreetTraffic measures diagonal travel and ServiceFleet keeps the same position between legs.
+- src/core/ServiceFleet.js schedules patrols, fire inspections, separate recycling and incinerator rounds, deliveries and visitors. Ambulances replace eligible home departures.
+- src/config/constants.js defines limits, speeds, pauses and schedules.
+- NpcSystem shares lane queues, signals and crossing rules with the fleet. A tolerance fixes a vehicle stalling just short of a waypoint.
+- FleetRenderer and NpcRenderer draw reusable procedural vehicles. Click for Thai details in the inspector.
+- GDD page 11 covers dispatch and visitor trips. No changes to accounts, saves or service benefits.
+- Package B includes crosswalk routing and curb signs. NPC social activities were removed. Mobile work remains deferred.
 
 ## Verify
-- `node --test src/tests/*.test.js` gives 80/80 pass. `npm run build` passes. Run `npm install` after pulling.
-- Browser `?cmd=clear&notrees=1&level=6`:
-  - A house plus wind makes the first resident arrive, with the First home and Powered banners.
-  - The clock runs. Placing a road below the main road makes a T-junction with 3 crossings, and the inspector toggles its lights.
-  - No console errors.
+- serviceFleet.test.js checks opposite doors, continuous movement every 50 ms, boarding and returning to base. Test a shop opposite a home, then watch a truck leave the stop and drive back.
+- Run node --test src/tests/*.test.js and npm run build. serviceFleet.test.js includes a 24-hour comparison against the same city without periodic dispatch.
+- In a populated city, add police, fire, hospital, shops, factories and both waste facilities with enough power. Inspect moving and parked vehicles.
+- Supply waste above recycling capacity to see both trucks. Check a patient due for care at home with health below 40.
+- Test a visitor entering, stopping at a shop or park, and leaving. Verify pause/2x, four-way signals, late pedestrians and demolition during a trip.
+- Browser QA pending. The local browser could not reach the test server. Verify signs at night, turns and curb stops on desktop.
 
-## Coordination (Managers chat)
-- Release flow (owner rule): dev chat → Managers → Tester PASS → owner approval → merge and push. Keep branches local until then.
-
-## Next
-- Package B (BACKLOG 1.13a/b/d) on `claude/ped-crossings` from this RC. Pedestrians use marked crossings and curb signals (GDD p.11 "Pedestrian signals at every crosswalk", test 20). Vehicles brake, queue and keep gaps. Design: `chat1-backlog-1.13-design.md` in the shared notes folder.
-- NPC daily routines by city time (GDD p.11 table), service vehicles, visitors.
-- Smog and waste piles, audio, touch tap-to-confirm (GDD p.12). Pacing playtest for D8.
+## Coordination
+Managers to update backlog 1.14 and 2.3 and request Tester review. No push or merge authorized.
+Traffic congestion metrics, overlay and delay-based routing remain separate.
