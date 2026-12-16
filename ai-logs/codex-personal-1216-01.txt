@@ -1,0 +1,41 @@
+Little Big Earth | Phase 1 of 3
+Timestamp: 2026-12-16 22:12:44 +07:00 (Asia/Bangkok)
+Model: GPT-6.3 Astra High
+
+Request
+Establish shared agent instructions, organize models, enforce placement rules, add free moves and stable rotation, refine the UI and river, implement the supplied economy, verify production output and record this session.
+
+Created
+AGENTS.md, PROGRESS.md, .claudeignore
+src/tests/phase1.test.js
+public/assets/models/commercial/.gitkeep, public/assets/models/energy/.gitkeep
+ai-logs/codex-personal-1216-01.txt
+
+Updated
+CLAUDE.md
+src/config/constants.js
+src/core/EventBus.js, Game.js, GameState.js, RoadNetwork.js, Simulation.js, World.js
+src/data/buildings.js
+src/input/InputController.js
+src/render/AssetManager.js, BuildingRenderer.js, ProceduralModels.js, RoadRenderer.js, SceneManager.js, TerrainRenderer.js, WorldFX.js
+src/ui/analytics.js, dock.js, dom.js, hud.js, inspector.js, styles.css, toast.js
+
+Asset moves under public/assets/models/
+house_small.glb, house_medium.glb and house_large.glb into houses/
+factory_chem.glb, factory_mfg.glb and factory_recycle.glb into factories/
+hospital.glb into services/ and park.glb into landscape/
+extras/cars/ (8 files), extras/humans/ (4 files), extras/landscape/ (4 files) into the matching category folders
+Removed the empty extras directory tree. Preserved all 24 models.
+
+Decisions
+Used the existing catalogue, simulation, dock and terrain modules. Kept Git ignore rules unchanged.
+Mapped paths by category and kept procedural fallback. Removed generated pads and entrance meshes while retaining road markers.
+Shared placement validation across move, rotation and initial construction. Retained committed records during move previews. Derived odd rotations from integer base anchors.
+Applied the supplied economy directly. Active homes immediately contribute population. Happiness starts at 80 plus bonuses. Only ticks step health. Rounded currency only for display, preserving the $7.50 road refund.
+Chose a three-tick emergency grant cooldown. Enforced eligibility in the command handler.
+Animated waves, foam and highlights along the existing river mask. Kept the dock tooltip above the full hint stack and compacted the narrow HUD.
+
+Verification
+All 12 Node regression tests passed. npm run build completed successfully. Scoped git diff --check passed.
+Browser checks covered water, the industrial row, tooltip clearance, card deselection, house placement and tax, M, right-click cancellation, toolbar relocation and narrow HUD layout.
+Listed existing log filenames only. Created this file exclusively without overwriting existing entries.

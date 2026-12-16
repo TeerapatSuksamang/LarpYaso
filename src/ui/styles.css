@@ -87,20 +87,34 @@ kbd {
 }
 
 /* ---------- HUD ---------- */
-.hud {
+.hud-bar {
   position: absolute;
-  top: 12px;
+  inset: 12px 12px auto;
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  max-width: calc(100vw - 24px);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
-.hud-left {
-  left: 12px;
+#ui-root > .hud-bar,
+#ui-root > .bottom-stack {
+  pointer-events: none;
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto;
 }
 .hud-right {
-  right: 12px;
+  margin-left: auto;
   justify-content: flex-end;
+}
+.pill.grant {
+  background: #fff0d3;
+  color: #a72d24;
+  border-color: #f5b081;
+  font-weight: 600;
 }
 .pill {
   display: inline-flex;
@@ -261,30 +275,6 @@ kbd {
     opacity: 0;
   }
 }
-.tray .group {
-  flex: none;
-  align-self: center;
-  writing-mode: horizontal-tb;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 0 8px;
-  white-space: nowrap;
-}
-.tray .group small {
-  display: block;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-.tray .group.red {
-  color: #c4574d;
-}
-.tray .group.green {
-  color: #3f9a58;
-  border-left: 1.5px dashed rgba(90, 70, 48, 0.25);
-  margin-left: 4px;
-  padding-left: 12px;
-}
 .tile {
   flex: none;
   position: relative;
@@ -299,6 +289,9 @@ kbd {
   justify-content: flex-end;
   text-align: left;
   transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+}
+.tile[data-id^="factory_"] {
+  width: 126px;
 }
 .tile:hover {
   transform: translateY(-3px);
@@ -407,9 +400,13 @@ kbd {
 }
 
 /* ---------- tooltip ---------- */
-.tip {
-  position: fixed;
-  z-index: 50;
+.bottom-stack > .tip {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  z-index: 30;
+  width: min(280px, calc(100vw - 16px));
+  max-height: max(0px, calc(100dvh - 100% - 32px));
+  overflow: hidden;
   padding: 10px 12px;
   border-radius: 14px;
   max-width: 280px;
@@ -519,7 +516,11 @@ kbd {
 }
 .insp-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+.insp-actions .danger {
+  flex-basis: 100%;
 }
 .btn-s {
   flex: 1;
@@ -642,6 +643,7 @@ kbd {
 }
 .drawer {
   position: absolute;
+  z-index: 25;
   top: 64px;
   right: 12px;
   width: min(92vw, 320px);
@@ -721,21 +723,30 @@ kbd {
   background: var(--red);
 }
 
-@media (max-width: 1280px) {
-  .hud-right {
-    top: 60px;
-  }
+@media (max-width: 1440px) {
   .drawer {
     top: 112px;
   }
 }
 @media (max-width: 720px) {
+  .hud-bar, .hud {
+    gap: 5px;
+  }
+  .sandbox-extra, .pill .bar {
+    display: none;
+  }
   .pill {
+    gap: 5px;
     height: 36px;
     font-size: 13px;
-    padding: 0 10px;
+    padding: 0 8px;
+  }
+  .tabs {
+    max-width: 96vw;
+    overflow-x: auto;
   }
   .tab {
+    flex: none;
     width: 46px;
     height: 50px;
   }

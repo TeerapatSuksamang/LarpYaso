@@ -1,35 +1,8 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { PAD_HEIGHT } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { WorldFX } from './WorldFX.js';
 
-const CURB_COLOR = 0xf7efe1; // cream outer curb
-const LAWN_COLOR = 0x8ce043; // lime inner lawn
-const CURB_MAT = new THREE.MeshStandardMaterial({ color: CURB_COLOR, roughness: 0.9 });
-const LAWN_MAT = new THREE.MeshStandardMaterial({ color: LAWN_COLOR, roughness: 1 });
-const padGeos = new Map();
-const geo = (key, make) => {
-  if (!padGeos.has(key)) padGeos.set(key, make());
-  return padGeos.get(key);
-};
-
-// Raised rounded lot pad: cream curb framing a lime lawn. Lawn top == PAD_HEIGHT (models sit on it).
-function makePad(def) {
-  const g = new THREE.Group();
-  const curb = new THREE.Mesh(geo(`c${def.w}x${def.d}`, () => new RoundedBoxGeometry(def.w - 0.2, 0.34, def.d - 0.2, 3, 0.14)), CURB_MAT);
-  curb.position.y = PAD_HEIGHT + 0.06 - 0.17;
-  const lawn = new THREE.Mesh(geo(`l${def.w}x${def.d}`, () => new RoundedBoxGeometry(def.w - 0.9, 0.14, def.d - 0.9, 3, 0.07)), LAWN_MAT);
-  lawn.position.y = PAD_HEIGHT - 0.07;
-  for (const m of [curb, lawn]) {
-    m.receiveShadow = true;
-    m.castShadow = false;
-    g.add(m);
-  }
-  return g;
-}
-
-// Keeps one 3D object per placed building: lot pad + model (procedural or .glb) + FX badge.
+// One ground-level model and FX badge per building.
 export class BuildingRenderer {
   constructor(scene, world, assets) {
     this.world = world;
@@ -76,7 +49,6 @@ export class BuildingRenderer {
   create(b) {
     const def = BUILDING_BY_ID[b.defId];
     const root = new THREE.Group();
-    root.add(makePad(def));
     const item = { root, model: null, key: '', defId: def.id, glb: false, anim: [], top: 3, fx: null };
     this.setModel(item, def);
     this.fx.attach(item);
@@ -94,6 +66,7 @@ export class BuildingRenderer {
         item = this.create(b);
         this.items.set(b.id, item);
       }
+      item.root.visible = b.id !== this.world.movingId;
       const key = `${b.x0},${b.z0},${b.rot}`;
       if (item.key !== key) {
         const changed = item.key !== '';

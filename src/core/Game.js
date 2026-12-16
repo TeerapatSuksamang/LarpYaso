@@ -1,4 +1,4 @@
-import { SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
+import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState, resetState } from './GameState.js';
 import { Simulation } from './Simulation.js';
@@ -19,6 +19,8 @@ export class Game {
     });
 
     bus.on('cmd:selectTool', (t) => this.setTool(t.type, t.buildingId ?? null));
+    bus.on('cmd:move', () => this.moveSelected());
+    bus.on('cmd:grant', () => this.claimGrant());
     bus.on('cmd:rotate', () => this.rotateAction());
     bus.on('cmd:demolishSelected', () => this.demolishSelected());
     bus.on('cmd:unlockPlant', ({ idx }) => this.unlockPlant(idx));
@@ -52,6 +54,7 @@ export class Game {
   // ---------- tools ----------
   setTool(type, buildingId = null) {
     const st = this.state;
+    if (type !== 'move') this.world.cancelMove();
     st.tool = { type, buildingId };
     if (type === 'build') st.rotation = 0;
     if (type !== 'select') this.select(null);
@@ -66,7 +69,7 @@ export class Game {
 
   rotateAction() {
     const st = this.state;
-    if (st.tool.type === 'build') {
+    if (st.tool.type === 'build' || st.tool.type === 'move') {
       st.rotation = (st.rotation + 1) % 4;
       this.bus.emit('rotation:changed', { rotation: st.rotation });
       return;
@@ -92,10 +95,30 @@ export class Game {
   }
 
   // ---------- actions ----------
+  moveSelected() {
+    const sel = this.state.selected;
+    if (sel?.kind !== 'building') return;
+    const r = this.world.beginMove(sel.id);
+    if (!r.ok) return this.toast(r.reason, 'err');
+    this.state.rotation = r.building.rot;
+    this.setTool('move', r.building.defId);
+  }
+
+  finishMove(x0, z0) {
+    const r = this.world.finishMove(x0, z0, this.state.rotation);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.setTool('select');
+      this.select({ kind: 'building', id: r.building.id });
+      this.toast('ย้ายอาคารแล้ว ฟรี $0', 'ok');
+    }
+    return r;
+  }
+
   placeBuilding(def, x0, z0) {
     const r = this.world.place(def, x0, z0, this.state.rotation);
     if (!r.ok) this.toast(r.reason, 'err');
-    else this.toast(r.warn ? `วาง ${def.th} แล้ว — ${r.warn}` : `วาง ${def.th} แล้ว`, r.warn ? 'warn' : 'ok');
+    else this.toast(`วาง ${def.th} แล้ว`, 'ok');
     return r;
   }
 
@@ -128,6 +151,15 @@ export class Game {
     return r;
   }
 
+  claimGrant() {
+    const s = this.state;
+    if (!needsGrant(s) || s.tick < s.grantReadyTick) return;
+    s.money += GRANT_AMOUNT;
+    s.grantReadyTick = s.tick + GRANT_COOLDOWN_TICKS;
+    this.bus.emit('state:changed');
+    this.toast(`ได้รับเงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}`, 'ok');
+  }
+
   sandbox() {
     this.state.money += SANDBOX_MONEY;
     this.state.bonusPower += SANDBOX_POWER;
@@ -149,6 +181,6 @@ export class Game {
 
   currentBuildDef() {
     const t = this.state.tool;
-    return t.type === 'build' ? BUILDING_BY_ID[t.buildingId] : null;
+    return t.type === 'build' || t.type === 'move' ? BUILDING_BY_ID[t.buildingId] : null;
   }
 }

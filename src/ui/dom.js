@@ -16,5 +16,6 @@ export function h(tag, props = {}, ...kids) {
   return el;
 }
 
-export const fmt = (n) => Math.round(n).toLocaleString('en-US');
-export const signed = (n) => `${n >= 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+export const fmt = (n) => number.format(n);
+export const signedMoney = (n) => n === 0 ? '$0' : `${n > 0 ? '+' : '−'}$${fmt(Math.abs(n))}`;

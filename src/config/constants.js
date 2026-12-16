@@ -15,13 +15,19 @@ export const ROAD_SIZE = 4; // roads are 4x4 and snap to a 4-cell lattice
 export const ROAD_BLOCKS_X = WORLD_CELLS_X / ROAD_SIZE; // 60
 export const ROAD_BLOCKS_Z = WORLD_CELLS_Z / ROAD_SIZE; // 60
 
-export const START_MONEY = 10000;
+export const START_MONEY = 5000;
 export const SANDBOX_MONEY = 9999;
 export const SANDBOX_POWER = 9999;
-export const REFUND_RATE = 0.5;
+export const REFUND_RATE = 0.75;
+export const TAX_PER_CITIZEN = 2;
+export const BASE_HAPPINESS = 80;
+export const GRANT_THRESHOLD = 200;
+export const GRANT_AMOUNT = 500;
+export const GRANT_COOLDOWN_TICKS = 3;
+export const needsGrant = (state) => state.money < GRANT_THRESHOLD && state.metrics.net <= 0;
 
 // Simulation
-export const TICK_MS = 1000; // base tick at 1x speed
+export const TICK_MS = 10000; // base tick at 1x speed
 export const SPEEDS = { pause: 0, x1: 1, x2: 2 };
 
 // Camera
@@ -33,14 +39,13 @@ export const CAMERA_PAN_DAMPING = 4.5; // inertia glide after releasing a drag (
 export const CAMERA_EDGE_MARGIN = 22; // elastic overscroll allowed past the world edge (cells)
 
 // Asset pipeline
-export const PAD_HEIGHT = 0.2; // top of the building lot pad (models sit exactly here)
 export const MODEL_FIT = 0.86; // models fill this fraction of the lot
-export const MODEL_URL = (id) => `/assets/models/${id}.glb`;
+export const MODEL_URL = (modelPath) => `/assets/models/${modelPath}`;
 
 // Main road (P5): row of road blocks, in lattice coordinates
 export const MAIN_ROAD_BZ = 24; // gz = 96
-export const MAIN_ROAD_BX_START = 20; // gx = 80  (entrance arch)
-export const MAIN_ROAD_BX_END = 39; // gx = 156 (exit arch)
+export const MAIN_ROAD_BX_START = 20; // gx = 80  (entrance anchor)
+export const MAIN_ROAD_BX_END = 39; // gx = 156 (exit anchor)
 
 // Helper: plant index (0..8, 'P1'..'P9') from plant coords
 export const plantIndex = (px, pz) => pz * PLANTS_X + px;

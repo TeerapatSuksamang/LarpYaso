@@ -6,6 +6,18 @@ import { RoadNetwork } from './RoadNetwork.js';
 
 const fail = (reason) => ({ ok: false, reason });
 
+// Both odd orientations use the same offset from the unrotated anchor.
+// Invert this offset when placing or moving an already-rotated preview.
+function rotationOffset(def, rot) {
+  if (rot % 2 === 0) return { dx: 0, dz: 0 };
+  return { dx: Math.floor((def.w - def.d) / 2), dz: Math.floor((def.d - def.w) / 2) };
+}
+
+function baseAnchor(def, x0, z0, rot) {
+  const { dx, dz } = rotationOffset(def, rot);
+  return { baseAx: x0 - dx, baseAz: z0 - dz };
+}
+
 // Authoritative city layout: grid + plants + roads + buildings. No rendering, no DOM.
 export class World {
   constructor(state, bus) {
@@ -14,7 +26,8 @@ export class World {
     this.grid = new GridManager();
     this.plants = new PlantManager(state);
     this.roads = new RoadNetwork(this.grid, this.plants);
-    this.buildings = new Map(); // id -> {id, defId, x0, z0, rot, fw, fd, connected, active}
+    this.buildings = new Map(); // id -> {id, defId, baseAx, baseAz, x0, z0, rot, fw, fd, connected, active}
+    this.movingId = null;
     this.nextId = 1;
     this.version = 0;
     this.refreshStatus();
@@ -22,6 +35,7 @@ export class World {
 
   reset() {
     this.buildings.clear();
+    this.movingId = null;
     this.nextId = 1;
     this.grid.clearOccupancy();
     this.plants.reset();
@@ -65,6 +79,7 @@ export class World {
   }
 
   validateRoad(bx, bz) {
+    if (this.movingId != null) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
     const def = BUILDING_BY_ID.road;
     const v = this.roads.canPlace(bx, bz);
     if (!v.ok) return v;
@@ -84,7 +99,7 @@ export class World {
   canDemolishRoad(bx, bz) {
     const block = this.roads.get(bx, bz);
     if (!block) return fail('ไม่มีถนนตรงนี้');
-    if (block.arch) return fail('ซุ้มประตูเมืองรื้อถอนไม่ได้');
+    if (block.arch) return fail('รื้อถนนทางเข้าออกเมืองไม่ได้');
     const wasConnected = this.list().filter((b) => b.connected);
     this.roads.detach(bx, bz);
     let result = { ok: true };
@@ -109,6 +124,8 @@ export class World {
   validate(def, x0, z0, rot, ignoreId = 0) {
     const g = this.grid;
     const { fw, fd } = this.footprint(def, rot);
+    if (this.movingId != null && ignoreId !== this.movingId) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
+    if (!Number.isInteger(x0) || !Number.isInteger(z0)) return fail('ตำแหน่งไม่ตรงช่องที่ดิน');
     if (x0 < 0 || z0 < 0 || x0 + fw > g.w || z0 + fd > g.h) return fail('อยู่นอกแผนที่');
     const corners = [
       [x0, z0],
@@ -143,15 +160,9 @@ export class World {
     if (def.needsRiver) {
       const riverTouch = g.touches(x0, z0, fw, fd, (x, z) => g.river[g.idx(x, z)] === 1);
       if (!riverTouch) return fail('เขื่อนต้องติดริมแม่น้ำ');
-      if (!roadTouch) return fail('เขื่อนต้องติดถนนด้วย');
     }
-    return {
-      ok: true,
-      fw,
-      fd,
-      roadTouch,
-      warn: roadTouch ? null : 'ยังไม่ติดถนน — อาคารจะไม่ทำงานจนกว่าจะเชื่อมถนน',
-    };
+    if (!roadTouch) return fail(def.needsRiver ? 'เขื่อนต้องติดถนนด้วย' : 'อาคารต้องมีด้านที่ติดถนนอย่างน้อย 1 ช่อง');
+    return { ok: true, fw, fd };
   }
 
   place(def, x0, z0, rot) {
@@ -159,54 +170,74 @@ export class World {
     if (!v.ok) return v;
     this.state.money -= def.cost;
     const id = this.nextId++;
-    const b = { id, defId: def.id, x0, z0, rot, fw: v.fw, fd: v.fd, connected: false, active: false, riverOk: true };
+    const b = { id, defId: def.id, ...baseAnchor(def, x0, z0, rot), x0, z0, rot, fw: v.fw, fd: v.fd, connected: false, active: false, riverOk: true };
     this.buildings.set(id, b);
     this.grid.fillRect(x0, z0, v.fw, v.fd, id);
     this.afterChange();
-    return { ok: true, building: b, warn: v.warn };
+    return { ok: true, building: b };
+  }
+
+  // Keep the committed building intact for simulation and cancellation. Only
+  // its grid occupancy and rendered instance are suspended during the preview.
+  beginMove(id) {
+    const b = this.buildings.get(id);
+    if (!b || this.movingId != null) return fail('ย้ายอาคารนี้ไม่ได้');
+    this.movingId = id;
+    this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
+    this.afterChange();
+    return { ok: true, building: b };
+  }
+
+  cancelMove() {
+    const b = this.buildings.get(this.movingId);
+    if (!b) return;
+    this.movingId = null;
+    this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, b.id);
+    this.afterChange();
+  }
+
+  finishMove(x0, z0, rot) {
+    const b = this.buildings.get(this.movingId);
+    if (!b) return fail('ไม่ได้เลือกอาคารที่จะย้าย');
+    const def = BUILDING_BY_ID[b.defId];
+    const v = this.validate(def, x0, z0, rot, b.id);
+    if (!v.ok) return v;
+    this.movingId = null;
+    Object.assign(b, baseAnchor(def, x0, z0, rot), { x0, z0, rot, fw: v.fw, fd: v.fd });
+    this.grid.fillRect(x0, z0, b.fw, b.fd, b.id);
+    this.afterChange();
+    return { ok: true, building: b };
   }
 
   rotate(id) {
     const b = this.buildings.get(id);
-    if (!b) return fail('ไม่พบอาคาร');
+    if (!b || this.movingId != null) return fail('หมุนอาคารนี้ไม่ได้');
     const def = BUILDING_BY_ID[b.defId];
     const rot = (b.rot + 1) % 4;
-    const { fw, fd } = this.footprint(def, rot);
-    const nx = b.x0 + b.fw / 2 - fw / 2;
-    const nz = b.z0 + b.fd / 2 - fd / 2;
-    const xs = [...new Set([Math.floor(nx), Math.ceil(nx)])];
-    const zs = [...new Set([Math.floor(nz), Math.ceil(nz)])];
-    let firstFail = null;
-    for (const x of xs) {
-      for (const z of zs) {
-        const v = this.validate(def, x, z, rot, id);
-        if (v.ok) {
-          this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
-          b.x0 = x;
-          b.z0 = z;
-          b.rot = rot;
-          b.fw = fw;
-          b.fd = fd;
-          this.grid.fillRect(x, z, fw, fd, id);
-          this.afterChange();
-          return { ok: true, building: b };
-        }
-        firstFail = firstFail || v;
-      }
-    }
-    return fail(`หมุนไม่ได้: ${firstFail.reason}`);
+    const { dx, dz } = rotationOffset(def, rot);
+    const x0 = b.baseAx + dx;
+    const z0 = b.baseAz + dz;
+    const v = this.validate(def, x0, z0, rot, id);
+    if (!v.ok) return fail(`หมุนไม่ได้ เพราะ${v.reason}`);
+
+    this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
+    Object.assign(b, { x0, z0, rot, fw: v.fw, fd: v.fd });
+    this.grid.fillRect(x0, z0, b.fw, b.fd, id);
+    this.afterChange();
+    return { ok: true, building: b };
   }
 
   canDemolish(entity) {
+    if (this.movingId != null) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
     if (!entity) return fail('ไม่ได้เลือกอะไร');
     if (entity.kind === 'road') return this.canDemolishRoad(entity.bx, entity.bz);
     return this.buildings.has(entity.id) ? { ok: true } : fail('ไม่พบอาคาร');
   }
 
   refundOf(entity) {
-    if (entity.kind === 'road') return Math.floor(BUILDING_BY_ID.road.cost * REFUND_RATE);
+    if (entity.kind === 'road') return BUILDING_BY_ID.road.cost * REFUND_RATE;
     const b = this.buildings.get(entity.id);
-    return b ? Math.floor(BUILDING_BY_ID[b.defId].cost * REFUND_RATE) : 0;
+    return b ? BUILDING_BY_ID[b.defId].cost * REFUND_RATE : 0;
   }
 
   demolish(entity) {
@@ -255,8 +286,8 @@ export class World {
       const arch = block.arch;
       return {
         kind: 'road',
-        th: arch === 'entrance' ? 'ซุ้มทางเข้าเมือง' : arch === 'exit' ? 'ซุ้มทางออกเมือง' : def.th,
-        en: arch === 'entrance' ? 'City Entrance Arch' : arch === 'exit' ? 'City Exit Arch' : def.en,
+        th: arch === 'entrance' ? 'ทางเข้าเมือง' : arch === 'exit' ? 'ทางออกเมือง' : def.th,
+        en: arch === 'entrance' ? 'City Entrance' : arch === 'exit' ? 'City Exit' : def.en,
         icon: def.icon,
         plant: plantLabel(this.plants.plantOfCell(x0, z0)),
         size: '4×4',
@@ -279,9 +310,9 @@ export class World {
     } else if (!b.riverOk) {
       status = 'bad';
       statusText = 'ไม่ติดแม่น้ำ — ไม่ทำงาน';
-    } else if (this.state.metrics.powerRatio < 1 && def.stats.demand) {
+    } else if (this.state.metrics.powerRatio < 1 && def.stats.income) {
       status = 'warn';
-      statusText = 'ไฟไม่พอ — ทำงานไม่เต็มที่';
+      statusText = 'ไฟไม่พอ — รายได้ลดลง';
     }
     return {
       kind: 'building',

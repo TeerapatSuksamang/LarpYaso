@@ -28,31 +28,49 @@ function checker(light, dark) {
   return tex;
 }
 
-// Soft light streaks that slide over the water to fake gentle ripples.
-function rippleTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const x = c.getContext('2d');
-  x.lineCap = 'round';
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 34; i++) {
-    const px = rnd() * 256;
-    const py = rnd() * 256;
-    const len = 14 + rnd() * 26;
-    x.strokeStyle = `rgba(255,255,255,${0.35 + rnd() * 0.4})`;
-    x.lineWidth = 2 + rnd() * 2.5;
-    for (const ox of [-256, 0, 256]) {
-      x.beginPath();
-      x.moveTo(px + ox, py);
-      x.bezierCurveTo(px + ox + len * 0.3, py - 5, px + ox + len * 0.7, py + 5, px + ox + len, py);
-      x.stroke();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+// UVs store distance downstream and signed distance across the channel (-1..1).
+// Use the same continuous coordinates at shared vertices to keep the surface
+// watertight. Standard material retains the terrain lighting and shadows.
+function riverMaterial(time) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.riverTime = time;
+    const header = 'uniform float riverTime; varying vec2 vFlow;\n';
+    shader.vertexShader = header + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vFlow = uv;
+      float swell = sin(uv.x * 0.94 - riverTime * 1.25 + uv.y * 3.0);
+      float wave = sin(uv.x * 1.75 - riverTime * 2.15 - uv.y * 5.0);
+      transformed.y += 0.026 * swell + 0.015 * wave;
+    `);
+    shader.fragmentShader = header + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float x = vFlow.x;
+      float z = vFlow.y;
+      float drift = x - riverTime * 0.85;
+      float bend = sin(1.45 * drift + 4.0 * z) + 0.5 * sin(2.4 * x - riverTime);
+      float surface = z + 0.023 * bend;
+      float light = 0.5 + 0.5 * sin(1.25 * drift + 10.0 * surface + sin(2.8 * z - riverTime));
+      diffuseColor.rgb *= 0.91 + 0.16 * light;
+      diffuseColor.rgb += vec3(0.11, 0.16, 0.16) * pow(light, 4.0);
+
+      // Broken foam ribbons curl along both banks. Fade subpixel lines at distance.
+      float edge = abs(abs(surface) - 0.79 - 0.035 * sin(drift * 0.83));
+      float aa = max(0.002, fwidth(surface));
+      float foam = 1.0 - smoothstep(0.006, 0.019 + aa, edge);
+      foam *= smoothstep(-0.55, 0.48, sin(drift * 1.6 + z * 3.0) + 0.3 * bend);
+
+      // Short tapered glints slide faster in the centre of the stream.
+      float lane = surface * 3.6 + 0.12 * sin(1.3 * x - riverTime * 1.7);
+      float phase = x * 1.12 - riverTime * 1.45 + floor(lane) * 7.9;
+      float taper = smoothstep(0.3, 1.0, sin(phase + sin(phase * 0.43)));
+      float glint = 1.0 - smoothstep(0.012, 0.048 + aa * 3.6, abs(fract(lane) - 0.5));
+      glint *= taper * (1.0 - smoothstep(0.55, 0.8, abs(z)));
+      float shine = (0.80 * foam + 0.62 * glint) / (1.0 + 12.0 * aa);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.15, 1.28, 1.32), shine);
+    `);
+  };
+  return mat;
 }
 
 // Ground: lime checkerboard Plants (no grid lines), turquoise river with stone canal banks,
@@ -66,7 +84,8 @@ export class TerrainRenderer {
     this.matUnlocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW), roughness: 1 });
     this.matLocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW_LOCKED), roughness: 1 });
     this.borderMat = new THREE.MeshStandardMaterial({ color: 0xffd04a, emissive: 0xe0a21b, emissiveIntensity: 0.6, roughness: 0.5 });
-    this.rippleTex = rippleTexture();
+    this.riverTime = { value: 0 };
+    this.waterMat = riverMaterial(this.riverTime);
 
     this.planes = [];
     this.borders = [];
@@ -118,7 +137,6 @@ export class TerrainRenderer {
     this.group.add(rim);
 
     this.water = null;
-    this.ripples = null;
     this.banks = null;
     this.refresh();
   }
@@ -147,7 +165,7 @@ export class TerrainRenderer {
         acc.pos.push(p[0], p[1], p[2]);
         acc.nor.push(normal[0], normal[1], normal[2]);
         acc.col.push(color.r, color.g, color.b);
-        if (withUv) acc.uv.push(p[0] * 0.09, p[2] * 0.09);
+        if (withUv) acc.uv.push(p[0], (p[2] - g.riverCenterZ(p[0])) / g.riverHalfWidth(p[0]));
       }
     };
 
@@ -184,7 +202,7 @@ export class TerrainRenderer {
         for (const [dx, dz, n, a, b] of sides) {
           const nk = kindAt(x + dx, z + dz);
           if (nk === 'bank') continue;
-          const low = nk === 'river' ? WATER_H : 0;
+          const low = 0; // extend below the troughs
           const c = col(nk === 'river' ? (locked ? STONE.lockedInner : STONE.inner) : locked ? STONE.lockedOuter : STONE.outer);
           quad(B, [[a[0], BANK_H, a[1]], [a[0], low, a[1]], [b[0], low, b[1]], [b[0], BANK_H, b[1]]], n, c, false);
         }
@@ -200,38 +218,22 @@ export class TerrainRenderer {
       return new THREE.Mesh(geo, mat);
     };
 
-    for (const old of [this.water, this.ripples, this.banks]) {
+    for (const old of [this.water, this.banks]) {
       if (old) {
         this.group.remove(old);
         old.geometry.dispose();
       }
     }
-    this.water = make(W, this.waterMat || (this.waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0 })));
+    this.water = make(W, this.waterMat);
     this.water.receiveShadow = true;
     this.banks = make(B, this.bankMat || (this.bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })));
     this.banks.receiveShadow = true;
     this.banks.castShadow = true;
-    this.ripples = make(
-      W,
-      this.rippleMat ||
-        (this.rippleMat = new THREE.MeshBasicMaterial({
-          map: this.rippleTex,
-          transparent: true,
-          opacity: 0.55,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          toneMapped: false,
-          color: 0xffffff,
-        })),
-    );
-    this.ripples.position.y = 0.012;
-    this.ripples.renderOrder = 2;
-    this.group.add(this.banks, this.water, this.ripples);
+    this.group.add(this.banks, this.water);
   }
 
   update(t) {
     this.borderMat.emissiveIntensity = 0.55 + 0.3 * Math.sin(t * 3);
-    this.rippleTex.offset.set((t * 0.018) % 1, (t * 0.007) % 1);
-    this.rippleMat.opacity = 0.42 + 0.14 * Math.sin(t * 1.3);
+    this.riverTime.value = t;
   }
 }

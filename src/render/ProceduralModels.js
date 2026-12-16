@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PAD_HEIGHT } from '../config/constants.js';
 
 // Cute pastel procedural stand-ins for every building. Each builder draws the model
 // centred on the origin, front facing +Z, sized to the building's W x D footprint (1 unit = 1 cell).
@@ -431,30 +430,6 @@ const FALLBACK = (g, W, D, c) => box(g, W - 1.2, 1.6, D - 1.2, c, 0, 0, 0);
 export function createProcedural(def) {
   const root = new THREE.Group();
   root.name = `proc_${def.id}`;
-  const inner = new THREE.Group();
-  inner.position.y = PAD_HEIGHT; // sits on the lot pad
-  (B[def.id] || FALLBACK)(inner, def.w, def.d, def.color);
-  root.add(inner);
+  (B[def.id] || FALLBACK)(root, def.w, def.d, def.color);
   return root;
-}
-
-// City Entrance / Exit arch spanning a road block (road runs along X).
-export function createArch(kind) {
-  const g = new THREE.Group();
-  const accent = kind === 'entrance' ? 0x7fcf9b : 0xf3a86b;
-  const pillar = (z) => {
-    box(g, 0.8, 4.2, 0.8, WHITE, 0, 0.1, z);
-    box(g, 1.0, 0.3, 1.0, accent, 0, 0.1, z);
-    box(g, 1.0, 0.3, 1.0, accent, 0, 4.0, z);
-  };
-  pillar(-1.9);
-  pillar(1.9);
-  box(g, 1.0, 0.9, 4.6, accent, 0, 3.7, 0);
-  box(g, 1.1, 0.25, 4.8, WHITE, 0, 4.6, 0);
-  const lamp = (z) => ball(g, 0.22, YELLOW, 0.0, 4.55, z, { emissive: 0xffd36b, emissiveIntensity: 0.6 });
-  lamp(-1.9);
-  lamp(1.9);
-  const sign = box(g, 0.12, 0.6, 2.4, WHITE, kind === 'entrance' ? -0.5 : 0.5, 3.85, 0);
-  sign.name = 'sign';
-  return g;
 }

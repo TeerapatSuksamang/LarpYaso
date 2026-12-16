@@ -5,7 +5,7 @@
 //   tool:changed {tool}, rotation:changed {rotation}, selection:changed {info|null}
 //   toast {text, kind}, hint {text, kind}
 // Commands emitted by the UI (core listens):
-//   cmd:selectTool, cmd:rotate, cmd:demolishSelected, cmd:unlockPlant,
+//   cmd:selectTool, cmd:move, cmd:grant, cmd:rotate, cmd:demolishSelected, cmd:unlockPlant,
 //   cmd:speed, cmd:sandbox, cmd:reset, cmd:clearSelection
 
 export class EventBus {

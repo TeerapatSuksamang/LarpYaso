@@ -15,7 +15,7 @@ const DIRS = [
 ];
 
 // Road blocks are 4x4 and live on a 4-cell lattice (bx, bz). They stay one connected
-// graph rooted at the City Entrance Arch.
+// graph rooted at the city entrance tile.
 export class RoadNetwork {
   constructor(grid, plants) {
     this.grid = grid;
@@ -31,11 +31,11 @@ export class RoadNetwork {
   }
 
   has(bx, bz) {
-    return this.blocks.has(this.key(bx, bz));
+    return this.inLattice(bx, bz) && this.blocks.has(this.key(bx, bz));
   }
 
   get(bx, bz) {
-    return this.blocks.get(this.key(bx, bz)) || null;
+    return this.inLattice(bx, bz) ? this.blocks.get(this.key(bx, bz)) ?? null : null;
   }
 
   inLattice(bx, bz) {
@@ -99,7 +99,7 @@ export class RoadNetwork {
     this.version++;
   }
 
-  // BFS from the entrance arch: are all blocks reachable?
+  // BFS from the entrance tile: are all blocks reachable?
   isConnected() {
     let start = null;
     for (const b of this.blocks.values()) if (b.arch === 'entrance') start = b;

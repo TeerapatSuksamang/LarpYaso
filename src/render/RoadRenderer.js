@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { ROAD_BLOCKS_X, ROAD_BLOCKS_Z, ROAD_SIZE } from '../config/constants.js';
-import { createArch } from './ProceduralModels.js';
 
 const DIRS = [
   [1, 0],
@@ -41,7 +40,6 @@ export class RoadRenderer {
     this.walk = mk(SIDEWALK, CAP * 8, true);
     this.stripe = mk(STRIPE, CAP * 16);
     this.dash = mk(DASH, CAP * 4);
-    this.arches = new Map();
     this.dummy = new THREE.Object3D();
   }
 
@@ -61,7 +59,6 @@ export class RoadRenderer {
     let nw = 0;
     let nz = 0;
     let nd = 0;
-    const live = new Set();
     for (const b of roads.blocks.values()) {
       const cx = b.bx * ROAD_SIZE + ROAD_SIZE / 2;
       const cz = b.bz * ROAD_SIZE + ROAD_SIZE / 2;
@@ -106,23 +103,6 @@ export class RoadRenderer {
           this.put(this.walk, nw++, px, 0, pz, horiz ? band : ROAD_SIZE, WALK_H, horiz ? ROAD_SIZE : band);
         }
       });
-
-      if (b.arch) {
-        const k = roads.key(b.bx, b.bz);
-        live.add(k);
-        if (!this.arches.has(k)) {
-          const a = createArch(b.arch);
-          a.position.set(cx, WALK_H, cz);
-          this.group.add(a);
-          this.arches.set(k, a);
-        }
-      }
-    }
-    for (const [k, a] of this.arches) {
-      if (!live.has(k)) {
-        this.group.remove(a);
-        this.arches.delete(k);
-      }
     }
     for (const [m, n] of [
       [this.street, ns],

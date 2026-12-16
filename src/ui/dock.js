@@ -13,8 +13,9 @@ export function mountDock({ bus, state, el }) {
   const tray = h('div', { class: 'tray', hidden: true });
   const tip = h('div', { class: 'tip', hidden: true });
   const tabs = h('div', { class: 'tabs' });
-  el.append(tray, tabs);
-  document.body.append(tip);
+  // The tooltip sits outside the top edge of the entire stack. The hint
+  // can change height (including wrapped Thai text) without covering it.
+  el.append(tip, tray, tabs);
 
   const toolBtns = TOOLS.map((t) =>
     h(
@@ -49,8 +50,8 @@ export function mountDock({ bus, state, el }) {
     );
     tip.hidden = false;
     const w = tip.offsetWidth;
-    tip.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
-    tip.style.top = `${r.top - tip.offsetHeight - 10}px`;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    tip.style.left = `${left - el.getBoundingClientRect().left}px`;
   }
 
   function tile(def) {
@@ -59,7 +60,10 @@ export function mountDock({ bus, state, el }) {
       {
         class: 'tile',
         'data-id': def.id,
-        onClick: () => bus.emit('cmd:selectTool', { type: 'build', buildingId: def.id }),
+        onClick: () => {
+          const active = state.tool.type === 'build' && state.tool.buildingId === def.id;
+          bus.emit('cmd:selectTool', active ? { type: 'select' } : { type: 'build', buildingId: def.id });
+        },
         onMouseenter: () => showTip(def, t),
         onMouseleave: () => (tip.hidden = true),
         onFocus: () => showTip(def, t),
@@ -80,16 +84,7 @@ export function mountDock({ bus, state, el }) {
       tray.replaceChildren();
     } else {
       const list = buildingsInCategory(activeCat);
-      const kids = [];
-      if (activeCat === 'industrial') {
-        kids.push(h('div', { class: 'group red' }, '🔴 สายทั่วไป', h('small', {}, 'เศรษฐกิจเร็ว · มลพิษสูง')));
-        kids.push(...list.filter((d) => d.path === 'general').map(tile));
-        kids.push(h('div', { class: 'group green' }, '🟢 สายรักษ์โลก', h('small', {}, 'คุณภาพชีวิตระยะยาว')));
-        kids.push(...list.filter((d) => d.path === 'green').map(tile));
-      } else {
-        kids.push(...list.map(tile));
-      }
-      tray.replaceChildren(...kids);
+      tray.replaceChildren(...list.map(tile));
       tray.hidden = false;
     }
     refresh();
@@ -110,6 +105,8 @@ export function mountDock({ bus, state, el }) {
     }
   }
 
+  window.addEventListener('resize', () => (tip.hidden = true));
+  tray.addEventListener('scroll', () => (tip.hidden = true));
   bus.on('tool:changed', ({ tool }) => {
     if (tool.type === 'build') {
       const def = BUILDING_BY_ID[tool.buildingId];

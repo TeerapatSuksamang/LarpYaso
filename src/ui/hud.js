@@ -1,5 +1,5 @@
-import { PLANT_COUNT, SANDBOX_MONEY } from '../config/constants.js';
-import { fmt, h, signed } from './dom.js';
+import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
+import { fmt, h, signedMoney } from './dom.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
 export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
@@ -7,7 +7,10 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   const money = h('span', { class: 'v' });
   const net = h('small', { class: 'sub' });
   const pop = h('span', { class: 'v' });
-  const popCap = h('small', { class: 'sub' });
+  const health = h('span', { class: 'v' });
+  const grant = h('button', {
+    class: 'pill btn grant', hidden: true, onClick: () => bus.emit('cmd:grant'),
+  });
   const energy = h('span', { class: 'v' });
   const energyFill = h('i');
   const happy = h('span', { class: 'v' });
@@ -18,11 +21,13 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   const left = h(
     'div',
     { class: 'hud hud-left' },
-    pill('💰', 'เงิน / รายได้สุทธิต่อ tick', money, net),
-    pill('👥', 'ประชากร / ความจุที่อยู่อาศัย', pop, popCap),
+    pill('💰', 'เงิน / รายได้สุทธิต่อรอบ', money, net),
+    pill('👥', 'ประชากร', pop),
     pill('⚡', 'ไฟฟ้า ใช้ / ผลิต', energy, h('span', { class: 'bar' }, energyFill)),
+    pill('❤️', 'สุขภาพของประชาชน', health),
     pill('😊', 'ความสุขของประชาชน', happy),
     pill('🌿', 'สิ่งแวดล้อม (100 − มลพิษ)', env),
+    grant,
   );
 
   // ----- right: utilities -----
@@ -48,20 +53,25 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
         onClick: () => bus.emit('cmd:sandbox'),
       },
       h('b', { class: 'ico' }, '🧪'),
-      `Sandbox +$${fmt(SANDBOX_MONEY)} · +9,999⚡`,
+      'Sandbox', h('span', { class: 'sandbox-extra' }, `+$${fmt(SANDBOX_MONEY)} · +9,999⚡`),
     ),
     h('button', { class: 'pill btn ghost', title: 'เริ่มเมืองใหม่ (Reset City)', onClick: () => bus.emit('cmd:reset') }, h('b', { class: 'ico' }, '↺'), 'Reset'),
   );
 
-  root.append(left, right);
+  root.append(h('div', { class: 'hud-bar' }, left, right));
 
   function update() {
     const m = state.metrics;
     money.textContent = `$${fmt(state.money)}`;
-    net.textContent = `${signed(m.net)}/tick`;
+    const interval = state.speed ? `${TICK_MS / (1000 * state.speed)}s` : 'รอบ';
+    net.textContent = `${signedMoney(m.net)}/${interval}`;
     net.className = `sub ${m.net >= 0 ? 'up' : 'down'}`;
     pop.textContent = fmt(m.population);
-    popCap.textContent = `/ ${fmt(m.popCapacity)}`;
+    health.textContent = `${m.health}%`;
+    grant.hidden = !needsGrant(state);
+    const wait = Math.max(0, state.grantReadyTick - state.tick);
+    grant.disabled = wait > 0;
+    grant.textContent = `🆘 เงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}${wait ? ` (รอ ${wait} รอบ)` : ''}`;
     energy.textContent = `${fmt(m.demand)} / ${fmt(m.supply)}`;
     const ratio = m.supply <= 0 ? (m.demand > 0 ? 1 : 0) : Math.min(1, m.demand / m.supply);
     energyFill.style.width = `${Math.round(ratio * 100)}%`;

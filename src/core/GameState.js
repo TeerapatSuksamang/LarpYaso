@@ -1,20 +1,22 @@
-import { PLANT_COUNT, START_MONEY, START_PLANT, plantIndex } from '../config/constants.js';
+import { BASE_HAPPINESS, PLANT_COUNT, START_MONEY, START_PLANT, plantIndex } from '../config/constants.js';
 
 export function emptyMetrics() {
   return {
     population: 0,
-    popCapacity: 0,
-    economy: 0,
-    happiness: 50,
+    happiness: BASE_HAPPINESS,
     pollution: 0,
     environment: 100,
-    waste: 0,
     education: 0,
-    health: 0,
+    health: 100,
+    targetHealth: 100,
     safety: 0,
     supply: 0,
     demand: 0,
     powerRatio: 1,
+    customerRatio: 1,
+    workerRatio: 1,
+    happinessMult: 1,
+    healthMult: 1.1,
     income: 0,
     upkeep: 0,
     net: 0,
@@ -32,9 +34,9 @@ export function createState() {
     speed: 1, // 0 pause, 1, 2
     tick: 0,
     bonusPower: 0,
-    pop: 0,
+    grantReadyTick: 0,
     plants,
-    tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build
+    tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move
     rotation: 0, // pre-placement rotation 0..3
     selected: null, // {kind:'building', id} | {kind:'road', bx, bz}
     metrics: emptyMetrics(),

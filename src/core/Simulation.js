@@ -1,8 +1,25 @@
+import { BASE_HAPPINESS, TAX_PER_CITIZEN } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
+const ratio = (available, needed) => needed === 0 ? 1 : clamp(available / needed, 0, 1);
 
-// Pure city simulation. Reads the world, writes state.metrics / state.money / state.pop.
+function baseHealth(pollution) {
+  if (pollution <= 10) return 100;
+  if (pollution <= 25) return 90;
+  if (pollution <= 50) return 75;
+  if (pollution <= 75) return 55;
+  return 35;
+}
+
+function multiplier(score) {
+  if (score >= 90) return 1.10;
+  if (score >= 75) return 1;
+  if (score >= 50) return 0.85;
+  if (score >= 25) return 0.65;
+  return 0.50;
+}
+
 export class Simulation {
   constructor(state, world, bus) {
     this.state = state;
@@ -10,86 +27,54 @@ export class Simulation {
     this.bus = bus;
   }
 
-  // Recompute all metrics from the current layout without advancing time.
-  recalc() {
+  // Layout changes update the forecast immediately. Only a tick advances health and pays out.
+  recalc(advance = false) {
     const s = this.state;
     const all = this.world.list();
-    const act = all.filter((b) => b.active);
-    const sum = (list, key) => list.reduce((a, b) => a + (BUILDING_BY_ID[b.defId].stats[key] || 0), 0);
-    const industrial = act.filter((b) => BUILDING_BY_ID[b.defId].category === 'industrial');
-    const commercial = act.filter((b) => BUILDING_BY_ID[b.defId].category === 'commercial');
-    const pop = s.pop;
+    const active = all.filter((b) => b.active).map((b) => BUILDING_BY_ID[b.defId]);
+    const sum = (key, category) => active.reduce((total, def) => {
+      if (category && def.category !== category) return total;
+      return total + (def.stats[key] ?? 0);
+    }, 0);
 
-    const popCapacity = sum(act, 'pop');
-    const supply = sum(act, 'supply') + s.bonusPower;
-    const demand = sum(act, 'demand');
-    const powerRatio = demand <= 0 ? 1 : Math.min(1, supply / demand);
+    const population = sum('pop');
+    const supply = sum('supply') + s.bonusPower;
+    const demand = sum('demand');
+    const powerRatio = ratio(supply, demand);
+    const customerRatio = ratio(population, sum('customers'));
+    const workerRatio = ratio(population, sum('workers'));
 
-    const cov = (cap) => (pop <= 0 ? (cap > 0 ? 100 : 0) : Math.min(100, (cap / pop) * 100));
-    const education = cov(sum(act, 'education'));
-    const health = cov(sum(act, 'health'));
-    const safety = (cov(sum(act, 'police')) + cov(sum(act, 'fire'))) / 2;
+    const pollution = clamp(sum('pollution'));
+    const targetHealth = clamp(baseHealth(pollution) + sum('health'));
+    const current = s.metrics.health;
+    const health = advance ? current + clamp(targetHealth - current, -10, 10) : current;
+    const happiness = clamp(BASE_HAPPINESS + sum('happiness'));
+    const healthMult = multiplier(health);
+    const happinessMult = multiplier(happiness);
 
-    const pollution = clamp((sum(act, 'pollution') - sum(act, 'pollutionCut')) * 2);
-    const untreated = Math.max(0, sum(act, 'waste') - sum(act, 'wasteTreat'));
-    const waste = clamp(untreated * 4);
-
-    let happiness = 50 + sum(act, 'happiness');
-    if (pop > 0) happiness += (education - 50) * 0.08 + (health - 50) * 0.08 + (safety - 50) * 0.08;
-    happiness -= pollution * 0.3 + waste * 0.2 + (1 - powerRatio) * 35;
-    happiness = clamp(happiness);
-
-    const taxMul = 0.5 + happiness / 100;
-    const occupancy = popCapacity > 0 ? Math.min(1, pop / popCapacity) : 0;
-    const commerceNeed = sum(commercial, 'need');
-    const industryNeed = sum(industrial, 'need');
-    const commerceFactor = commerceNeed > 0 ? Math.min(1, pop / commerceNeed) : 0;
-    const industryFactor = industryNeed > 0 ? Math.min(1, (pop * 0.5) / industryNeed) : 0;
-
-    const tax = sum(act, 'tax') * taxMul * powerRatio * occupancy;
-    const commerce = sum(commercial, 'income') * commerceFactor * powerRatio;
-    const industry = sum(industrial, 'income') * industryFactor * powerRatio;
-    const economy = (sum(commercial, 'economy') * commerceFactor + sum(industrial, 'economy') * industryFactor) * powerRatio;
+    const tax = population * TAX_PER_CITIZEN;
+    const commerce = sum('income', 'commercial') * customerRatio * happinessMult * powerRatio;
+    const industry = sum('income', 'industrial') * workerRatio * healthMult * powerRatio;
     const income = tax + commerce + industry;
-    const upkeep = sum(all, 'upkeep');
+    const upkeep = sum('upkeep');
+    const net = income - upkeep;
 
     s.metrics = {
-      population: Math.round(pop),
-      popCapacity,
-      economy: Math.round(economy),
-      happiness: Math.round(happiness),
-      pollution: Math.round(pollution),
-      environment: Math.round(100 - pollution),
-      waste: Math.round(waste),
-      education: Math.round(education),
-      health: Math.round(health),
-      safety: Math.round(safety),
-      supply: Math.round(supply),
-      demand: Math.round(demand),
-      powerRatio,
-      income: Math.round(income),
-      upkeep: Math.round(upkeep),
-      net: Math.round(income - upkeep),
-      breakdown: { tax: Math.round(tax), commerce: Math.round(commerce), industry: Math.round(industry) },
-      buildings: all.length,
-      inactive: all.length - act.length,
-      _incomeExact: income - upkeep,
+      population, happiness, pollution, environment: 100 - pollution,
+      health, targetHealth, education: clamp(sum('education')), safety: clamp(sum('safety')),
+      supply, demand, powerRatio, customerRatio, workerRatio, happinessMult, healthMult,
+      income, upkeep, net, breakdown: { tax, commerce, industry },
+      buildings: all.length, inactive: all.length - active.length,
     };
+    if (advance) {
+      s.money = Math.max(0, s.money + net);
+      s.tick++;
+    }
     this.bus.emit('metrics:changed', s.metrics);
     this.bus.emit('state:changed');
   }
 
-  // Advance the city by one tick.
   tick() {
-    const s = this.state;
-    const m = s.metrics;
-    // population drifts toward housing capacity
-    const target = m.popCapacity;
-    if (s.pop < target) s.pop = Math.min(target, s.pop + Math.max(1, Math.ceil((target - s.pop) * 0.15)));
-    else if (s.pop > target) s.pop = Math.max(target, s.pop - Math.max(1, Math.ceil((s.pop - target) * 0.3)));
-    this.recalc();
-    s.money = Math.max(0, s.money + s.metrics._incomeExact);
-    s.tick++;
-    this.bus.emit('state:changed');
+    this.recalc(true);
   }
 }

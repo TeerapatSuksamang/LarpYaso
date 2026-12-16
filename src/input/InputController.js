@@ -1,5 +1,4 @@
 import { ROAD_SIZE } from '../config/constants.js';
-import { BUILDING_BY_ID } from '../data/buildings.js';
 
 const CLICK_SLOP = 5; // px
 
@@ -28,7 +27,14 @@ export class InputController {
     c.addEventListener('pointercancel', (e) => this.onUp(e));
     c.addEventListener('pointerleave', () => this.onLeave());
     c.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
-    c.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('contextmenu', (e) => {
+      if (this.state.tool.type === 'move') {
+        e.preventDefault();
+        this.game.setTool('select');
+      } else if (e.target === c) {
+        e.preventDefault();
+      }
+    });
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => {
@@ -49,8 +55,7 @@ export class InputController {
 
   // ---------- placement preview ----------
   currentDef() {
-    const t = this.state.tool;
-    return t.type === 'build' ? BUILDING_BY_ID[t.buildingId] : null;
+    return this.game.currentBuildDef();
   }
 
   // Where would the current building land if the player clicked right now?
@@ -66,7 +71,7 @@ export class InputController {
     const { fw, fd } = this.world.footprint(def, rot);
     const x0 = Math.round(this.ground.x - fw / 2);
     const z0 = Math.round(this.ground.z - fd / 2);
-    return { def, x0, z0, fw, fd, rot, v: this.world.validate(def, x0, z0, rot) };
+    return { def, x0, z0, fw, fd, rot, v: this.world.validate(def, x0, z0, rot, this.world.movingId ?? 0) };
   }
 
   setHint(text, kind) {
@@ -84,8 +89,9 @@ export class InputController {
       const p = this.placementAt(def);
       this.overlay.setGhost({ ...p, valid: p.v.ok });
       if (p.v.ok) {
-        const extra = def.isRoad ? 'ลากเพื่อวาดต่อเนื่อง' : p.v.warn || 'คลิกเพื่อวาง · R หมุน';
-        this.setHint(`${def.th} ${p.fw}×${p.fd} — ${extra}`, p.v.warn ? 'warn' : 'ok');
+        const extra = def.isRoad ? 'ลากเพื่อวาดต่อเนื่อง'
+          : tool.type === 'move' ? 'ย้ายฟรี · R หมุน · Esc หรือคลิกขวาเพื่อยกเลิก' : 'คลิกเพื่อวาง · R หมุน';
+        this.setHint(`${def.th} ${p.fw}×${p.fd} — ${extra}`, 'ok');
       } else {
         this.setHint(p.v.reason, 'err');
       }
@@ -110,7 +116,7 @@ export class InputController {
 
   updateCursor() {
     const t = this.state.tool.type;
-    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'build' ? 'crosshair' : 'default';
+    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'move' ? 'move' : t === 'build' ? 'crosshair' : 'default';
   }
 
   // ---------- pointer ----------
@@ -129,6 +135,10 @@ export class InputController {
     this.track(e);
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic/unknown pointer */ }
     const tool = this.state.tool;
+    if (e.button === 2 && tool.type === 'move') {
+      this.game.setTool('select');
+      return;
+    }
     if (e.button === 2 || e.button === 1 || (e.button === 0 && (this.spaceHeld || tool.type === 'pan'))) {
       this.startPan(e);
       return;
@@ -144,7 +154,10 @@ export class InputController {
     const gx = Math.floor(this.ground.x);
     const gz = Math.floor(this.ground.z);
 
-    if (tool.type === 'build') {
+    if (tool.type === 'move') {
+      const p = this.placementAt(this.currentDef());
+      if (p) this.game.finishMove(p.x0, p.z0);
+    } else if (tool.type === 'build') {
       const def = this.currentDef();
       if (def.isRoad) {
         this.paint = { bx: Math.floor(this.ground.x / ROAD_SIZE), bz: Math.floor(this.ground.z / ROAD_SIZE) };
@@ -245,6 +258,9 @@ export class InputController {
     }
     if (!down || e.repeat) return;
     switch (e.code) {
+      case 'KeyM':
+        this.game.moveSelected();
+        break;
       case 'KeyR':
         this.game.rotateAction();
         break;

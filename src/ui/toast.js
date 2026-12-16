@@ -1,9 +1,11 @@
+import { REFUND_RATE } from '../config/constants.js';
 import { h } from './dom.js';
 
 const DEFAULT_HINTS = {
-  select: 'คลิกอาคารเพื่อดูรายละเอียด · R หมุนตึก · คลิกขวาลากจอ · Q/E หมุนมุมกล้อง',
+  select: 'คลิกอาคารเพื่อดูรายละเอียด · R หมุน · M ย้าย · คลิกขวาลากจอ · Q/E หมุนมุมกล้อง',
   build: 'R หมุนตึก · คลิกขวาลากจอ · Q/E หมุนมุมกล้อง · Esc ยกเลิก',
-  bulldoze: 'คลิกอาคารหรือถนนที่ต้องการรื้อ (คืนเงิน 50%) · Esc ยกเลิก',
+  move: 'ย้ายฟรี $0 · คลิกเพื่อวาง · R หมุน · Esc หรือคลิกขวาเพื่อยกเลิก',
+  bulldoze: `คลิกอาคารหรือถนนที่ต้องการรื้อ (คืนเงิน ${REFUND_RATE * 100}%) · Esc ยกเลิก`,
   pan: 'ลากเมาส์เพื่อเลื่อนจอ · Esc เพื่อกลับ',
 };
 
@@ -36,7 +38,8 @@ export function mountToast({ bus, state, el }) {
     render();
   });
   bus.on('tool:changed', () => {
-    sticky = null;
+    flash = null;
+    clearTimeout(timer);
     render();
   });
   render();

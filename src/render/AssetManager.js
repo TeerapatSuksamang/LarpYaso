@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { CELL_UNIT, MODEL_FIT, MODEL_URL, PAD_HEIGHT } from '../config/constants.js';
+import { CELL_UNIT, MODEL_FIT, MODEL_URL } from '../config/constants.js';
 import { createProcedural } from './ProceduralModels.js';
 
 // Drop-in .glb pipeline:
-//   public/assets/models/<building.id>.glb  ->  used automatically (front faces +Z).
+//   public/assets/models/<category>/<building.id>.glb  ->  used automatically (front faces +Z).
 //   Missing file  ->  silently falls back to the procedural model.
 // Every loaded model is auto-normalised (see fitToLot) and its materials softened so it blends
 // with the cozy toy-town lighting.
@@ -24,7 +24,8 @@ export class AssetManager {
   }
 
   async tryLoad(def) {
-    const url = MODEL_URL(def.id);
+    if (!def.modelPath) return null;
+    const url = MODEL_URL(def.modelPath);
     // A dev/static server may answer 200 + index.html for unknown paths, so check the content type.
     const head = await fetch(url, { method: 'HEAD' });
     if (!head.ok) return null;
@@ -72,7 +73,7 @@ export class AssetManager {
     return proto ? this.fitToLot(proto.clone(true), def) : createProcedural(def);
   }
 
-  // Centre X/Z, put the bottom exactly on the lot pad top, and scale uniformly so the model
+  // Centre X/Z, put the bottom exactly at grass level, and scale uniformly so the model
   // fits (w*CELL*MODEL_FIT) x (d*CELL*MODEL_FIT).
   fitToLot(obj, def) {
     const wrap = new THREE.Group();
@@ -86,7 +87,7 @@ export class AssetManager {
     const c = box.getCenter(new THREE.Vector3());
     obj.position.x -= c.x;
     obj.position.z -= c.z;
-    obj.position.y += PAD_HEIGHT - box.min.y;
+    obj.position.y -= box.min.y;
     return wrap;
   }
 }

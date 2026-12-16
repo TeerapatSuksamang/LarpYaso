@@ -1,3 +1,4 @@
+import { REFUND_RATE } from '../config/constants.js';
 import { fmt, h } from './dom.js';
 
 // Contextual card shown above the selected building/road.
@@ -20,15 +21,18 @@ export function mountInspector({ bus, root }) {
       '↻ หมุน ',
       h('kbd', {}, 'R'),
     );
+    const moveBtn = h('button', {
+      class: 'btn-s primary', title: 'ย้ายฟรี $0', onClick: () => bus.emit('cmd:move'),
+    }, 'ย้ายตำแหน่ง (M)');
     const demBtn = h(
       'button',
       {
         class: 'btn-s danger',
         onClick: () => bus.emit('cmd:demolishSelected'),
         disabled: !dem.ok,
-        title: dem.ok ? 'รื้อถอนและรับเงินคืน 50%' : dem.reason,
+        title: dem.ok ? `รื้อถอนและรับเงินคืน ${REFUND_RATE * 100}%` : dem.reason,
       },
-      `🗑 รื้อถอน (คืน 50% · $${fmt(info.refund)})`,
+      `🗑 รื้อถอน (คืน ${REFUND_RATE * 100}% · $${fmt(info.refund)})`,
     );
     card.replaceChildren(...[
       h(
@@ -46,7 +50,7 @@ export function mountInspector({ bus, root }) {
         info.rotation != null ? h('span', { class: 'chip' }, `🧭 ${info.rotation}°`) : null,
       ),
       h('div', { class: `status ${info.status}` }, `${badge} ${info.statusText}`),
-      h('div', { class: 'insp-actions' }, rotateBtn, demBtn),
+      h('div', { class: 'insp-actions' }, info.canRotate ? [rotateBtn, moveBtn] : null, demBtn),
       !dem.ok ? h('div', { class: 'why' }, dem.reason) : null,
     ].filter(Boolean));
     card.hidden = false;

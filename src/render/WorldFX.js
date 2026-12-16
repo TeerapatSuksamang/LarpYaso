@@ -98,8 +98,8 @@ export class WorldFX {
     const def = BUILDING_BY_ID[b.defId];
     if (!b.active) return 'road';
     const m = this.world.state.metrics;
-    if (m.powerRatio < 1 && def.stats.demand) return 'power';
-    if ((def.stats.tax || def.stats.income) && m.income > 0) return 'coin';
+    if (m.powerRatio < 1 && def.stats.income) return 'power';
+    if (def.stats.pop || (def.stats.income && m.population > 0)) return 'coin';
     return null;
   }
 
