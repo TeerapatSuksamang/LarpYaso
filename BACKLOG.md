@@ -7,9 +7,11 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | Chat | Session | Branch | Hot files touched |
 | --- | --- | --- | --- |
 | NPC + growth + demand (Gus, main checkout) | main chat | `Gus-Update` (2980ea3, committed locally, not pushed) | Game, GameState, Simulation, SaveManager, World, constants, main, InputController, hud, dock, inspector, styles |
-| day-night | `local_2e4f1398-27d8-42e7-bc82-b452a5008991` | `claude/day-night-cycle-fe9583` (3ad7724) | Game, GameState, SaveManager, constants, main, hud, SceneManager |
-| milestones | `local_15fa8df5-8284-4792-89c0-6503dcc7d470` | `claude/milestones-390fcc` (884ee64) | likely Game, GameState, SaveManager, hud |
+| แชท 1 (was day-night) | `local_2e4f1398-27d8-42e7-bc82-b452a5008991` | `claude/day-night-cycle-fe9583` (3ad7724) | Game, GameState, SaveManager, constants, main, hud, SceneManager |
+| แชท 2 (was milestones) | `local_15fa8df5-8284-4792-89c0-6503dcc7d470` | `claude/milestones-390fcc` (884ee64) | likely Game, GameState, SaveManager, hud |
 | tester | started by Managers | own worktree, report only | none |
+
+Owner rule (2026-12-17): reuse the two dev chats, แชท 1 and แชท 2, for new tasks instead of starting a chat per system. A new task cuts a new branch from the latest master in that chat's own worktree. Start a third dev chat only if both are busy and the task can't wait.
 
 ## P0 — playable prototype
 | # | Item | GDD | Status | Owner |
