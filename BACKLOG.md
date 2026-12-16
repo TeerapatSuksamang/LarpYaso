@@ -39,8 +39,8 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | 1.8 | Gradual occupancy + trial XP (tests 17, 19) | p.06 | in progress (`Gus-Update`, `src/core/Growth.js`); changes the XP invariant in AGENTS.md — needs owner OK | Gus main chat |
 | 1.9 | NPC time-of-day routines (06–08 leave … 22–06 rest), happiness animation bands | p.10–11 | blocked by 0.7 + 1.1 | dev chat later |
 | 1.10 | Park and hospital visits (park visitors visible on benches) | p.10 | partly in `Gus-Update` | Gus main chat |
-| 1.11 | Crosswalks: auto at junctions, editable, saved choices (test 13) | p.03 | todo (branch `claude/road-crossings-signals` exists with no commits, no chat) | dev chat |
-| 1.12 | Junction signals: T on/off, 4-way locked on, timings (test 14) | p.03, p.11 | todo — after 1.11 | dev chat |
+| 1.11 | Crosswalks: auto at junctions, editable, saved choices (test 13) | p.03 | done on branch (`claude/road-crossings-signals` cfd3d6f), awaiting test | day-night chat |
+| 1.12 | Junction signals: T on/off, 4-way locked on, timings (test 14) | p.03, p.11 | done on branch (cfd3d6f); vehicle braking/queues wait for NPC | day-night chat |
 | 1.13 | Pedestrian crossing behaviour, traffic queues, congestion view (tests 15–16) | p.11 | blocked by 0.7 + 1.11–1.12 | later |
 | 1.14 | Service and delivery vehicles (police, ambulance, fire, recycling/incinerator trucks, delivery) | p.11 | blocked by 0.7 | later |
 | 1.15 | Building toggles | p.03, p.07 | blocked — owner decision D4 | owner |
@@ -65,6 +65,7 @@ Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS
 | `Gus-Update` (NPC, growth, demand, face-road) | 2980ea3 | done | pass 2 queued | waiting |
 | `claude/day-night-cycle-fe9583` | 3ad7724 | done, must rebase after Gus-Update | — | waiting |
 | `claude/milestones-390fcc` | 884ee64 | done, must rebase after day-night | — | waiting |
+| `claude/road-crossings-signals` (crosswalks, signals, junction panel; by day-night chat) | cfd3d6f | done (road controls only), rebase after milestones | — | waiting |
 | `claude/managers-docs-5bb492` (docs) | this branch | ongoing | docs only | land after each feature |
 
 ## Merge order
