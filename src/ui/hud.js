@@ -1,4 +1,5 @@
 import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
+import { mountLevels } from './levels.js';
 import { fmt, h, signedMoney } from './dom.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
@@ -18,10 +19,20 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
 
   const pill = (icon, title, ...kids) => h('div', { class: 'pill', title }, h('b', { class: 'ico' }, icon), ...kids);
 
+  const balance = pill('💰', 'เงิน / รายได้สุทธิต่อรอบ', money, net);
+  balance.classList.add('balance');
+  bus.on('economy:tick', ({ income }) => {
+    if (income <= 0) return;
+    const rise = h('span', { class: 'tick-income', title: 'รายได้ก่อนหักค่าบำรุง' }, signedMoney(income));
+    balance.append(rise);
+    setTimeout(() => rise.remove(), 1200);
+  });
+
   const left = h(
     'div',
     { class: 'hud hud-left' },
-    pill('💰', 'เงิน / รายได้สุทธิต่อรอบ', money, net),
+    mountLevels({ bus, state, root }),
+    balance,
     pill('👥', 'ประชากร', pop),
     pill('⚡', 'ไฟฟ้า ใช้ / ผลิต', energy, h('span', { class: 'bar' }, energyFill)),
     pill('❤️', 'สุขภาพของประชาชน', health),
@@ -55,7 +66,12 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
       h('b', { class: 'ico' }, '🧪'),
       'Sandbox', h('span', { class: 'sandbox-extra' }, `+$${fmt(SANDBOX_MONEY)} · +9,999⚡`),
     ),
-    h('button', { class: 'pill btn ghost', title: 'เริ่มเมืองใหม่ (Reset City)', onClick: () => bus.emit('cmd:reset') }, h('b', { class: 'ico' }, '↺'), 'Reset'),
+    h('button', {
+      class: 'pill btn ghost',
+      onClick: () => {
+        if (window.confirm('รีเซ็ตเมืองและลบข้อมูลที่บันทึกไว้ทั้งหมดหรือไม่?')) bus.emit('cmd:reset');
+      },
+    }, '↺ รีเซ็ตเมือง'),
   );
 
   root.append(h('div', { class: 'hud-bar' }, left, right));

@@ -51,7 +51,7 @@ export class BuildingRenderer {
     const root = new THREE.Group();
     const item = { root, model: null, key: '', defId: def.id, glb: false, anim: [], top: 3, fx: null };
     this.setModel(item, def);
-    this.fx.attach(item);
+    if (!def.isTree) this.fx.attach(item);
     this.group.add(root);
     return item;
   }
@@ -61,6 +61,10 @@ export class BuildingRenderer {
     for (const b of this.world.buildings.values()) {
       live.add(b.id);
       let item = this.items.get(b.id);
+      if (item && item.defId !== b.defId) {
+        this.group.remove(item.root);
+        item = null;
+      }
       const isNew = !item;
       if (isNew) {
         item = this.create(b);
@@ -85,8 +89,29 @@ export class BuildingRenderer {
     this.firstSync = false;
   }
 
+  // A canopy projects beyond its occupied grass cells. Hit the nearest model
+  // first, excluding sprites and the hidden source of a move.
+  pick(ray) {
+    let distance = Infinity;
+    let entity = null;
+    for (const [id, item] of this.items) {
+      if (!item.root.visible) continue;
+      const hit = ray.intersectObject(item.model, true)[0];
+      if (hit && hit.distance < distance) {
+        distance = hit.distance;
+        entity = { kind: 'building', id };
+      }
+    }
+    return entity;
+  }
+
   update(t, dt = 0.016) {
-    for (const item of this.items.values()) for (const fn of item.anim) fn(t);
+    for (const [id, item] of this.items) {
+      if (BUILDING_BY_ID[item.defId].isTree) {
+        item.model.rotation.z = 0.027 * Math.sin(1.55 * t + id * 2.4);
+      }
+      for (const fn of item.anim) fn(t);
+    }
     this.fx.update(t, dt, this.items);
   }
 }

@@ -51,3 +51,16 @@ export const MAIN_ROAD_BX_END = 39; // gx = 156 (exit anchor)
 // Helper: plant index (0..8, 'P1'..'P9') from plant coords
 export const plantIndex = (px, pz) => pz * PLANTS_X + px;
 export const plantLabel = (idx) => `P${idx + 1}`;
+
+export const nextLevelXp = (level) => Math.floor(100 * Math.pow(1.35, level - 1));
+export const SMALL_ITEM_XP_CAP = 10; // total road and tree XP per economy tick
+export const VEHICLES = [
+  { unlockLevel: 1, name: 'Classic Compact', modelPath: 'cars/classic_car.glb' },
+  { unlockLevel: 1, name: 'Retro Scooter', modelPath: 'cars/old_scooter.glb' },
+  { unlockLevel: 2, name: 'Vintage Pickup', modelPath: 'cars/old_pickup_truck.glb' },
+  { unlockLevel: 3, name: 'Delivery Rider', modelPath: 'cars/delivery_rider.glb' },
+  { unlockLevel: 4, name: 'Family Wagon', modelPath: 'cars/old_wagon.glb' },
+  { unlockLevel: 5, name: 'Modern SUV', modelPath: 'cars/modern_suv.glb' },
+  { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb' },
+  { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb' },
+];

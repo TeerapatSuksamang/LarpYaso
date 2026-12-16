@@ -5,11 +5,12 @@ const CLICK_SLOP = 5; // px
 // Mouse + keyboard input. Uses e.code so shortcuts work on any keyboard layout
 // (e.g. KeyR is "R" on English and "พ" on a Thai layout).
 export class InputController {
-  constructor({ canvas, sceneMgr, game, overlay }) {
+  constructor({ canvas, sceneMgr, game, overlay, buildings }) {
     this.canvas = canvas;
     this.sceneMgr = sceneMgr;
     this.game = game;
     this.overlay = overlay;
+    this.buildings = buildings;
     this.bus = game.bus;
 
     this.pointer = { x: 0, y: 0, inside: false };
@@ -43,6 +44,7 @@ export class InputController {
 
     for (const ev of ['tool:changed', 'rotation:changed', 'world:changed']) this.bus.on(ev, () => this.refresh());
     this.bus.on('tool:changed', () => this.updateCursor());
+    this.bus.on('level:up', () => { this.paint = null; });
   }
 
   get state() {
@@ -101,11 +103,16 @@ export class InputController {
     }
     // bulldoze hover
     if (tool.type === 'bulldoze' && this.pointer.inside && this.ground) {
-      const e = this.world.entityAt(Math.floor(this.ground.x), Math.floor(this.ground.z));
+      const e = this.pointedEntity();
       this.overlay.setHover(e ? this.entityRect(e) : null);
     } else {
       this.overlay.setHover(null);
     }
+  }
+
+  pointedEntity() {
+    const ray = this.sceneMgr.pointerRay(this.pointer.x, this.pointer.y);
+    return this.buildings.pick(ray) ?? this.world.entityAt(Math.floor(this.ground.x), Math.floor(this.ground.z));
   }
 
   entityRect(e) {
@@ -151,8 +158,6 @@ export class InputController {
       return;
     }
     if (!this.ground) return;
-    const gx = Math.floor(this.ground.x);
-    const gz = Math.floor(this.ground.z);
 
     if (tool.type === 'move') {
       const p = this.placementAt(this.currentDef());
@@ -168,7 +173,7 @@ export class InputController {
         if (p) this.game.placeBuilding(def, p.x0, p.z0);
       }
     } else if (tool.type === 'bulldoze') {
-      const ent = this.world.entityAt(gx, gz);
+      const ent = this.pointedEntity();
       if (ent) this.game.demolishEntity(ent);
     } else if (tool.type === 'select') {
       this.downAt = { x: e.clientX, y: e.clientY };
@@ -204,7 +209,7 @@ export class InputController {
     const tx = Math.floor(this.ground.x / ROAD_SIZE);
     const tz = Math.floor(this.ground.z / ROAD_SIZE);
     let guard = 200;
-    while ((this.paint.bx !== tx || this.paint.bz !== tz) && guard-- > 0) {
+    while (this.paint && (this.paint.bx !== tx || this.paint.bz !== tz) && guard-- > 0) {
       const dx = tx - this.paint.bx;
       const dz = tz - this.paint.bz;
       if (Math.abs(dx) >= Math.abs(dz)) this.paint.bx += Math.sign(dx);
@@ -228,7 +233,7 @@ export class InputController {
     if (this.downAt && e.button === 0) {
       const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
       if (moved <= CLICK_SLOP && this.ground) {
-        const ent = this.world.entityAt(Math.floor(this.ground.x), Math.floor(this.ground.z));
+        const ent = this.pointedEntity();
         this.game.select(ent);
       }
     }
@@ -249,6 +254,7 @@ export class InputController {
 
   // ---------- keyboard ----------
   onKey(e, down) {
+    if (e.target?.closest?.('dialog[open]')) return;
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.code === 'Space') {

@@ -1,3 +1,4 @@
+import { Y, overlayMaterial } from './Surfaces.js';
 import * as THREE from 'three';
 import { PLANT_COUNT, PLANT_UNLOCK_COST, ROAD_SIZE, plantLabel } from '../config/constants.js';
 
@@ -28,16 +29,16 @@ function arrowGeometry() {
 
 function frameMesh(w, d, color, thick = 0.28) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ color, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false });
   const parts = [
     [w + thick, thick, 0, -d / 2],
     [w + thick, thick, 0, d / 2],
-    [thick, d + thick, -w / 2, 0],
-    [thick, d + thick, w / 2, 0],
+    [thick, d - thick, -w / 2, 0],
+    [thick, d - thick, w / 2, 0],
   ];
   for (const [pw, pd, x, z] of parts) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.12, pd), mat);
-    m.position.set(x, 0.2, z);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, pd).rotateX(-Math.PI / 2), mat);
+    m.position.set(x, Y.frame, z);
     m.renderOrder = 900;
     g.add(m);
   }
@@ -45,10 +46,13 @@ function frameMesh(w, d, color, thick = 0.28) {
   return g;
 }
 
+function disposeFrame(frame) {
+  for (const edge of frame.children) edge.geometry.dispose();
+  frame.userData.mat.dispose();
+}
+
 function unlockTexture(label, cost) {
-  const c = document.createElement('canvas');
-  c.width = 384;
-  c.height = 112;
+  const c = new OffscreenCanvas(384, 112);
   const x = c.getContext('2d');
   const r = 36;
   x.fillStyle = 'rgba(255,248,230,0.97)';
@@ -88,15 +92,15 @@ export class OverlayRenderer {
     this.ghostModel = null;
     this.ghostPad = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: OK, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: OK, ...overlayMaterial, opacity: 0.4, toneMapped: false }),
     );
-    this.ghostPad.position.y = 0.3;
+    this.ghostPad.position.y = Y.ghost;
     this.ghostPad.renderOrder = 800;
     this.group.add(this.ghostPad);
     this.ghostPad.visible = false;
-    this.ghostArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfff6d6, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false }));
+    this.ghostArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfff6d6, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false }));
     this.ghostArrow.renderOrder = 950;
-    this.ghostArrow.position.y = 0.25;
+    this.ghostArrow.position.y = Y.arrow;
     this.ghost.add(this.ghostArrow);
 
     // hover / bulldoze highlight
@@ -109,16 +113,16 @@ export class OverlayRenderer {
     this.selection.visible = false;
     this.group.add(this.selection);
     this.selFrame = null;
-    this.selArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false }));
+    this.selArrow = new THREE.Mesh(this.arrowGeo, new THREE.MeshBasicMaterial({ color: GOLD, ...overlayMaterial, opacity: 0.95, depthTest: false, toneMapped: false }));
     this.selArrow.renderOrder = 950;
-    this.selArrow.position.y = 0.3;
+    this.selArrow.position.y = Y.arrow;
     this.selection.add(this.selArrow);
 
     // road mouths
     this.mouthVisible = false;
     this.mouthMesh = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(ROAD_SIZE - 0.3, ROAD_SIZE - 0.3).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: AMBER, ...overlayMaterial, opacity: 0.38, toneMapped: false }),
       3600,
     );
     this.mouthMesh.count = 0;
@@ -132,7 +136,7 @@ export class OverlayRenderer {
     this.hoverButton = -1;
     this.buttonTex = new Map();
     for (let i = 0; i < PLANT_COUNT; i++) {
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textureFor(i), depthTest: false, transparent: true, toneMapped: false }));
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textureFor(i), depthTest: false, ...overlayMaterial, toneMapped: false }));
       spr.renderOrder = 999;
       spr.visible = false;
       const c = world.plants.centerCell(i);
@@ -158,16 +162,21 @@ export class OverlayRenderer {
   // info: {def, x0, z0, fw, fd, rot, valid}
   setGhost(info) {
     const { def, x0, z0, fw, fd, rot, valid } = info;
-    const key = `${def.id}|${rot}|${this.assets.hasGlb(def)}`;
+    const key = `${def.id}|${this.assets.hasGlb(def)}`;
     if (key !== this.ghostKey) {
       this.ghostKey = key;
-      if (this.ghostModel) this.ghost.remove(this.ghostModel);
+      if (this.ghostModel) {
+        this.ghost.remove(this.ghostModel);
+        this.ghostModel.traverse((o) => {
+          if (o.isMesh) for (const mat of [o.material].flat()) mat.dispose();
+        });
+      }
       this.ghostModel = def.isRoad ? this.roadGhost() : this.assets.createModel(def);
       this.ghostModel.traverse((o) => {
         if (o.isMesh) {
-          o.material = o.material.clone();
-          o.material.transparent = true;
-          o.material.opacity = 0.72;
+          const clone = (mat) => Object.assign(mat.clone(), overlayMaterial, { opacity: 0.72 });
+          o.material = Array.isArray(o.material) ? o.material.map(clone) : clone(o.material);
+          o.renderOrder = 850;
           o.castShadow = false;
           o.userData.update = undefined;
         }
@@ -178,17 +187,19 @@ export class OverlayRenderer {
     const color = valid ? OK : BAD;
     this.ghostModel.traverse((o) => {
       if (o.isMesh) {
-        o.material.emissive = new THREE.Color(color);
-        o.material.emissiveIntensity = 0.28;
+        for (const mat of [o.material].flat()) {
+          mat.emissive?.setHex(color);
+          mat.emissiveIntensity = 0.28;
+        }
       }
     });
     this.ghostPad.material.color.setHex(color);
     this.ghostPad.scale.set(fw, 1, fd);
-    this.ghostPad.position.set(x0 + fw / 2, 0.3, z0 + fd / 2);
+    this.ghostPad.position.set(x0 + fw / 2, Y.ghost, z0 + fd / 2);
     this.ghostPad.visible = true;
     this.ghost.position.set(x0 + fw / 2, 0, z0 + fd / 2);
     this.ghost.rotation.y = (rot * Math.PI) / 2;
-    this.ghostArrow.position.set(0, 0.25, def.d / 2 + 1.0);
+    this.ghostArrow.position.set(0, Y.arrow, def.d / 2 + 1.0);
     this.ghost.visible = true;
   }
 
@@ -210,6 +221,7 @@ export class OverlayRenderer {
       return;
     }
     this.group.remove(this.hover);
+    disposeFrame(this.hover);
     this.hover = frameMesh(rect.w, rect.d, BAD);
     this.hover.position.set(rect.x + rect.w / 2, 0, rect.z + rect.d / 2);
     this.group.add(this.hover);
@@ -219,6 +231,7 @@ export class OverlayRenderer {
   setSelection(entity) {
     if (this.selFrame) {
       this.selection.remove(this.selFrame);
+      disposeFrame(this.selFrame);
       this.selFrame = null;
     }
     if (!entity || !this.world.entityExists(entity)) {
@@ -242,7 +255,7 @@ export class OverlayRenderer {
       w = b.fw;
       d = b.fd;
       rot = b.rot;
-      arrow = true;
+      arrow = !b.wild;
     }
     this.selFrame = frameMesh(w, d, GOLD, 0.34);
     this.selection.add(this.selFrame);
@@ -259,7 +272,7 @@ export class OverlayRenderer {
         [-1, 0],
       ][rot];
       const half = (dir[0] !== 0 ? w : d) / 2 + 1.0;
-      this.selArrow.position.set(dir[0] * half, 0.3, dir[1] * half);
+      this.selArrow.position.set(dir[0] * half, Y.arrow, dir[1] * half);
       this.selArrow.rotation.y = (rot * Math.PI) / 2;
     }
     this.selection.visible = true;
@@ -270,7 +283,7 @@ export class OverlayRenderer {
     const list = this.world.roads.mouths;
     const d = new THREE.Object3D();
     list.forEach((m, i) => {
-      d.position.set(m.bx * ROAD_SIZE + ROAD_SIZE / 2, 0.08, m.bz * ROAD_SIZE + ROAD_SIZE / 2);
+      d.position.set(m.bx * ROAD_SIZE + ROAD_SIZE / 2, Y.mouth, m.bz * ROAD_SIZE + ROAD_SIZE / 2);
       d.updateMatrix();
       this.mouthMesh.setMatrixAt(i, d.matrix);
     });

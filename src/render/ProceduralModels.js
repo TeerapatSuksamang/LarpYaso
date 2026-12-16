@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Cute pastel procedural stand-ins for every building. Each builder draws the model
 // centred on the origin, front facing +Z, sized to the building's W x D footprint (1 unit = 1 cell).
@@ -100,7 +101,7 @@ function tree(g, x, z, s = 1, c = LEAF) {
 function puff(g, x, y, z, phase = 0, speed = 0.35, rise = 2.2) {
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(0.4, 10, 8),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.7, roughness: 1 }),
   );
   m.position.set(x, y, z);
   m.castShadow = false;
@@ -121,6 +122,39 @@ function spin(g, obj, axis, speed) {
 }
 
 const B = {};
+
+// Bake the trunk and rounded tiers into one cached, vertex-colored mesh per
+// tree type. One draw per cluster keeps the forest light at city-wide zoom.
+function forest(g, key, trees) {
+  const geometry = geo(key, () => {
+    const parts = [];
+    function layer(shape, x, y, z, color) {
+      shape.translate(x, y, z);
+      const rgb = new THREE.Color(color);
+      const colors = new Float32Array(shape.attributes.position.count * 3);
+      for (let i = 0; i < colors.length; i += 3) rgb.toArray(colors, i);
+      shape.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      parts.push(shape);
+    }
+    for (const [x, z, size, color] of trees) {
+      layer(new THREE.CylinderGeometry(0.11 * size, 0.16 * size, size, 8),
+        x, size / 2, z, 0xb17a52);
+      for (let i = 0; i < 3; i++) {
+        const radius = (0.78 - i * 0.13) * size;
+        const crown = new THREE.SphereGeometry(1, 10, 7).scale(radius, size * 0.63, radius);
+        layer(crown, x + 0.045 * i, (1.07 + i * 0.49) * size, z, new THREE.Color(color).lerp(new THREE.Color(0xc2ec73), i * 0.21).getHex());
+      }
+    }
+    return mergeGeometries(parts);
+  });
+  put(g, new THREE.Mesh(geometry, mat(0xffffff, { vertexColors: true })), 0, 0, 0);
+}
+
+B.single_tree = (g) => forest(g, 'single_tree', [[0, 0, 1.1, 0x48ad72]]);
+B.tree_grove = (g) => forest(g, 'tree_grove', [
+  [-0.83, -0.66, 1.16, 0x3b9968], [0.76, -0.8, 0.9, 0x8ac959],
+  [-0.68, 0.85, 0.77, 0x95be48], [0.85, 0.72, 1.03, 0x45b483],
+]);
 
 // ---------- Residential ----------
 B.house_small = (g, W, D, c) => {
@@ -338,7 +372,7 @@ B.hydro = (g, W, D, c) => {
   box(g, 7.2, 2.6, 1.3, tint(c, 0.4), 0, 0, 0.3);
   box(g, 7.4, 0.2, 1.5, GRAY, 0, 2.6, 0.3);
   for (let i = 0; i < 3; i++) box(g, 1.0, 1.7, 0.2, 0x7aa6c9, -2.0 + i * 2.0, 0.2, 1.0);
-  box(g, 7.2, 1.9, 2.0, WATER, 0, 0, -1.6, { roughness: 0.2, transparent: true, opacity: 0.9 });
+  box(g, 7.2, 1.9, 2.0, WATER, 0, 0, -1.6, { roughness: 0.2, transparent: true, depthWrite: false, opacity: 0.9 });
   for (let i = 0; i < 3; i++) box(g, 0.8, 0.5, 1.0, WATER, -2.0 + i * 2.0, 0, 1.9, { roughness: 0.2 });
   box(g, 1.5, 1.3, 1.2, WHITE, 2.7, 2.8, 0.3);
   box(g, 1.7, 0.2, 1.4, ROOF_BLUE, 2.7, 4.1, 0.3);

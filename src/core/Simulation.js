@@ -1,4 +1,4 @@
-import { BASE_HAPPINESS, TAX_PER_CITIZEN } from '../config/constants.js';
+import { BASE_HAPPINESS, TAX_PER_CITIZEN, nextLevelXp, SMALL_ITEM_XP_CAP } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -25,6 +25,27 @@ export class Simulation {
     this.state = state;
     this.world = world;
     this.bus = bus;
+    bus.on('world:placed', (def) => {
+      let xp = Math.max(2, Math.floor(def.cost * 0.03));
+      if (def.isRoad || def.isTree) {
+        xp = Math.min(xp, SMALL_ITEM_XP_CAP - state.smallItemXp);
+        state.smallItemXp += xp;
+      }
+      this.gainXp(xp);
+    });
+  }
+
+  gainXp(amount) {
+    const s = this.state;
+    s.xp += amount;
+    while (s.xp >= s.nextLevelXp) {
+      s.xp -= s.nextLevelXp;
+      s.level++;
+      s.nextLevelXp = nextLevelXp(s.level);
+      const bonus = s.level * 250;
+      s.money += bonus;
+      this.bus.emit('level:up', { level: s.level, bonus });
+    }
   }
 
   // Layout changes update the forecast immediately. Only a tick advances health and pays out.
@@ -38,13 +59,13 @@ export class Simulation {
     }, 0);
 
     const population = sum('pop');
-    const supply = sum('supply') + s.bonusPower;
+    const supply = sum('supply') + s.bonusPowerSupply;
     const demand = sum('demand');
     const powerRatio = ratio(supply, demand);
     const customerRatio = ratio(population, sum('customers'));
     const workerRatio = ratio(population, sum('workers'));
 
-    const pollution = clamp(sum('pollution'));
+    const pollution = clamp(sum('pollution') + s.deforestationPollution);
     const targetHealth = clamp(baseHealth(pollution) + sum('health'));
     const current = s.metrics.health;
     const health = advance ? current + clamp(targetHealth - current, -10, 10) : current;
@@ -69,6 +90,11 @@ export class Simulation {
     if (advance) {
       s.money = Math.max(0, s.money + net);
       s.tick++;
+      s.smallItemXp = 0;
+      const schools = active.filter((def) => def.id === 'school').length;
+      const xp = Math.max(5, Math.floor(income * 0.15 * (1 + 0.15 * schools)));
+      this.gainXp(xp);
+      this.bus.emit('economy:tick', { income, net, xp });
     }
     this.bus.emit('metrics:changed', s.metrics);
     this.bus.emit('state:changed');

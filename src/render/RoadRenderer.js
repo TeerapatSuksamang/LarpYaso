@@ -1,3 +1,4 @@
+import { Y } from './Surfaces.js';
 import * as THREE from 'three';
 import { ROAD_BLOCKS_X, ROAD_BLOCKS_Z, ROAD_SIZE } from '../config/constants.js';
 
@@ -15,8 +16,8 @@ const STRIPE = 0xfffaf0;
 const DASH = 0xfff1cf;
 
 const HALF = 1.2; // half street width
-const STREET_H = 0.1;
-const WALK_H = 0.2; // raised sidewalk
+const STREET_H = Y.street;
+const WALK_H = Y.walk; // raised sidewalk
 
 // Draws every road block with instanced meshes: terracotta street, raised cream sidewalks,
 // lane dashes and zebra crosswalks at intersections. Neighbouring blocks connect automatically.
@@ -74,33 +75,31 @@ export class RoadRenderer {
       const count = has.filter(Boolean).length;
       const band = 2 - HALF; // 0.8 sidewalk depth
 
+      // Emit each sidewalk corner once, even at bends and junctions.
+      for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) {
+        this.put(this.walk, nw++, cx + x, 0, cz + z, band, WALK_H, band);
+      }
       DIRS.forEach(([dx, dz], i) => {
         const horiz = dx !== 0;
         if (has[i]) {
           // street arm
           addStreet(cx + dx * 1.6, cz + dz * 1.6, horiz ? 0.8 : HALF * 2, horiz ? HALF * 2 : 0.8);
-          // two sidewalk corner segments flanking the arm
-          for (const s of [-1, 1]) {
-            const px = horiz ? cx + dx * (HALF + band / 2) : cx + s * (HALF + band / 2);
-            const pz = horiz ? cz + s * (HALF + band / 2) : cz + dz * (HALF + band / 2);
-            this.put(this.walk, nw++, px, 0, pz, band, WALK_H, band);
-          }
           if (count >= 3) {
             // zebra crosswalk on this arm (stripes run along the street)
             for (let k = -1.5; k <= 1.5; k += 1) {
               const off = k * 0.5;
               const sx = horiz ? cx + dx * 1.55 : cx + off;
               const sz = horiz ? cz + off : cz + dz * 1.55;
-              this.put(this.stripe, nz++, sx, STREET_H, sz, horiz ? 0.55 : 0.2, 0.015, horiz ? 0.2 : 0.55);
+              this.put(this.stripe, nz++, sx, Y.marking, sz, horiz ? 0.55 : 0.2, 0.015, horiz ? 0.2 : 0.55);
             }
           } else {
-            this.put(this.dash, nd++, cx + dx * 1.35, STREET_H, cz + dz * 1.35, horiz ? 0.55 : 0.12, 0.015, horiz ? 0.12 : 0.55);
+            this.put(this.dash, nd++, cx + dx * 1.35, Y.marking, cz + dz * 1.35, horiz ? 0.55 : 0.12, 0.015, horiz ? 0.12 : 0.55);
           }
         } else {
-          // closed side: full-width raised sidewalk
+          // closed side: fill only the gap between corners
           const px = cx + dx * (HALF + band / 2);
           const pz = cz + dz * (HALF + band / 2);
-          this.put(this.walk, nw++, px, 0, pz, horiz ? band : ROAD_SIZE, WALK_H, horiz ? ROAD_SIZE : band);
+          this.put(this.walk, nw++, px, 0, pz, horiz ? band : HALF * 2, WALK_H, horiz ? HALF * 2 : band);
         }
       });
     }

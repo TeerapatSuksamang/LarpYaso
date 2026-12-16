@@ -1,0 +1,35 @@
+Little Big Earth | Phase 2A
+Timestamp: 2026-12-17 00:31:15 +07:00
+Model: GPT-6.3 Astra High
+
+Prompt summary
+Polish terrain and placement, implement smart rotation, wild and plantable trees, clearing and pollution offsets, city XP, unlock tiers, HUD feedback, browser saves and developer URL overrides. Verify tests and build and update the shared guides.
+
+Created
+src/core/TreeManager.js
+src/core/SaveManager.js
+src/render/Surfaces.js
+src/ui/levels.js
+src/tests/phase2a.test.js
+ai-logs/codex-personal-1217-01.txt
+
+Modified
+AGENTS.md, PROGRESS.md, src/main.js, src/config/constants.js, src/data/buildings.js
+src/core/ (EventBus.js, Game.js, GameState.js, RoadNetwork.js, Simulation.js, World.js)
+src/input/InputController.js
+src/render/ (BuildingRenderer.js, OverlayRenderer.js, ProceduralModels.js, RoadRenderer.js, SceneManager.js, TerrainRenderer.js, WorldFX.js)
+src/ui/ (analytics.js, dock.js, hud.js, inspector.js, styles.css, toast.js)
+src/tests/phase1.test.js
+
+Decisions
+Validate every nudge within two cells per axis against the same occupancy and adjacency rules. Preserve original orientation anchors.
+Share positive grid IDs between trees and buildings. Wild trees have no passive bonuses. Planted trees receive the standard 75 percent refund. Use cached procedural tree meshes because no matching tree models are present.
+Separate surface heights and remove duplicate corners. Use ray hits before ground fallback to select tree crowns. Show gross income briefly on the HUD.
+Cap combined road and tree placement XP at 10 per economy tick. Queue each level reward. Keep NPC vehicle data ready for later traffic.
+Validate a detached city before restoring schema 2. Save committed placements during moves. Process clear first and apply numeric overrides last.
+Keep this phase local. No commit or deployment requested.
+
+Verification
+node --test: 22 passed, 0 failed. Includes all 16 road neighbor combinations, nudge, tree clearing and blocking, XP, unlocks, save recovery and URL precedence.
+npm run build: passed, 42 modules transformed. Scoped git diff --check passed. PROGRESS.md is 36 lines.
+Isolated browser preview verified locks, forest, inspector and bulldoze chopping, pollution recovery, level bonus and unlock popup, reload without replay, canopy selection and a rotated zoomed-out map. No browser errors or warnings observed in the final checks.

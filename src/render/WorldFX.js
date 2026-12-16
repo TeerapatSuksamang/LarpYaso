@@ -1,3 +1,4 @@
+import { overlayMaterial } from './Surfaces.js';
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 
@@ -6,9 +7,7 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 
 function bubbleTexture(kind) {
   const S = 160;
-  const c = document.createElement('canvas');
-  c.width = S;
-  c.height = S + 24;
+  const c = new OffscreenCanvas(S, S + 24);
   const x = c.getContext('2d');
   const cx = S / 2;
   const cy = S / 2 - 4;
@@ -40,7 +39,6 @@ function bubbleTexture(kind) {
   x.stroke();
   // icon
   const icon = {
-    coin: { fill: ['#ffe27a', '#f5b81c'], text: '$', color: '#a8650a' },
     road: { fill: ['#ff9a8a', '#e5493b'], text: '!', color: '#ffffff' },
     power: { fill: ['#fff0a0', '#f7c62b'], text: '⚡', color: '#b87400' },
   }[kind];
@@ -74,14 +72,14 @@ export class WorldFX {
   constructor(world) {
     this.world = world;
     this.mats = {};
-    for (const k of ['coin', 'road', 'power']) {
-      this.mats[k] = new THREE.SpriteMaterial({ map: bubbleTexture(k), transparent: true, depthTest: false, toneMapped: false });
+    for (const k of ['road', 'power']) {
+      this.mats[k] = new THREE.SpriteMaterial({ map: bubbleTexture(k), ...overlayMaterial, depthTest: false, toneMapped: false });
     }
     this.accum = 1;
   }
 
   attach(item) {
-    const sprite = new THREE.Sprite(this.mats.coin);
+    const sprite = new THREE.Sprite(this.mats.road);
     sprite.scale.set(1.9, 2.1, 1);
     sprite.renderOrder = 998;
     sprite.visible = false;
@@ -91,15 +89,15 @@ export class WorldFX {
   }
 
   bounce(item) {
-    item.fx.bounceT = 0;
+    if (item.fx) item.fx.bounceT = 0;
   }
 
   badgeFor(b) {
     const def = BUILDING_BY_ID[b.defId];
+    if (def.requiresRoad === false) return null;
     if (!b.active) return 'road';
     const m = this.world.state.metrics;
     if (m.powerRatio < 1 && def.stats.income) return 'power';
-    if (def.stats.pop || (def.stats.income && m.population > 0)) return 'coin';
     return null;
   }
 
