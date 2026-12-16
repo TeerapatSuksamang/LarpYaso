@@ -5,7 +5,7 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 ## Workspace safety
 
 - Never run destructive Git commands. Preserve unrelated work.
-- Never read, edit, delete or overwrite existing files in `ai-logs/`. When a session log is requested, list filenames only and create a new, uniquely numbered, secret-free file.
+- Never read, edit, delete or overwrite existing files in `ai-logs/`. When a session log is requested, list filenames only and create a new, uniquely numbered, secret-free file. Every chat writes one at the end of each task, named `<ai>-<chat>-<MMDD>-<NN>.txt` (for example `claude-managers-1217-01.txt`), and commits it on its own branch.
 - Limit inspection to relevant source under `src/`, required project instructions and directory listings. Never scan `ai-logs/`, `node_modules/`, `dist/` or binary GLB contents. Scope searches and diffs explicitly.
 - Keep `node_modules/` and `dist/` ignored by Git. Keep `ai-logs/` and `public/assets/` trackable. Claude's context exclusions live in `.claudeignore`.
 
@@ -20,6 +20,8 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 - Before committing, pushing or opening a PR, the code must contain no conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`), `node --test src/tests/*.test.js` must pass and `npm run build` must pass. Resolve conflicts by keeping both features, then fix the tests. Never commit a half-resolved merge.
 - Shared hot files are `src/data/buildings.js`, `src/core/GameState.js`, `src/core/Simulation.js`, `src/config/constants.js`, AGENTS.md and PROGRESS.md. Keep edits there small and say in the PR what you changed.
 - Design changes that contradict the GDD or a decision in `GDD_ALIGNMENT.md` need the owner's approval first. Record the decision there.
+- `docs/ai-workflow/` holds the chronological AI workflow logs (instruction, chat, result, issues, resolution): `demo-log.md` for the playable demo and `gdd-log.md` for GDD writing. Only the Managers chat appends to them, after each owner instruction and each team report. Collect missing history with `docs/prompts/recall-demo.md` or `recall-gdd.md`; answers are free-form text.
+- Release flow: the owner instructs only the Managers chat, which keeps `BACKLOG.md`. A dev chat reports completion to Managers and waits. Managers sends the branch to the Tester chat. Nothing is merged into `master` or `Gus-Update`, and nothing is pushed, until the owner explicitly approves it after the final report. Once approved, land one branch at a time: rebase on the latest `master`, rerun the tests and the build, then merge and push.
 
 ## Development
 

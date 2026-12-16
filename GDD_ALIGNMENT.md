@@ -73,8 +73,9 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 | --- | --- | --- |
 | Done (2A) | Waste | Stats, backlog, incinerator, recycling center, HUD pill and analytics row. |
 | Done | Milestones | Four GDD p.03 milestones are checked after each tick, celebrated once with a pointer-transparent banner and listed in the 🎯 objectives panel. No money or XP. The banner respects `prefers-reduced-motion`. |
-| Missing | Save / load | No localStorage code yet (Phase 2). |
+| Done (2A) | Save / load | Schema-2 localStorage save `little_big_earth_save_v2` (Mix). |
 | Done (NPC P0) | NPCs, travel, speech bubbles | Door-to-door BFS trips, walk/moto/car bands, GDD draw limits, three-bubble limit, tap for details. Service vehicles and visitors remain. |
+| Done | Day/night, crosswalks, signals | One city clock drives economy, lighting and NPC time. RoadControls adds crossings and junction lights; pedestrians and vehicles do not use them yet (BACKLOG 1.13). |
 | Missing | Audio, reduced motion, sound toggle | No audio or motion settings. |
 | Missing | Pollution visuals | No smog, haze or terrain tint driven by pollution. |
 | Done (2A) | Happiness | Uses the GDD formula. |
@@ -90,3 +91,9 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 - The owner has answered D1–D7.
 - AGENTS.md invariants match the decisions.
 - The GDD tests pass, together with `node --test src/tests/phase1.test.js` and `npm run build`.
+
+## GDD v4.0 update (newer copy in the main checkout, 2026-12-17)
+New sections not yet in code: city clock and daily report (p.06, p.12), crosswalks and junction signals (p.03, p.11), traffic queues and congestion (p.11), demand bars and the gradual-growth trial (p.06), service vehicles (p.11). The live backlog and owners are in `BACKLOG.md`.
+- Open for the owner: the growth trial replaces tick and construction XP (AGENTS.md says 15% of gross, min 5, and 10 XP road/tree cap). It is a P1 trial in the GDD, so adopting it changes an AGENTS.md invariant and needs approval.
+- Open for the owner: "local service coverage" (P1) has no rules in the GDD yet.
+- Review 2026-12-17 (details in `BACKLOG.md`, R1–R5): traffic lights and editable crosswalks exist only on `claude/road-crossings-signals` (not merged). NPC pedestrians on `Gus-Update` jaywalk and ignore signals, and vehicles ignore lights and pedestrians. GDD p.11 asks for curb waiting, crossing on stripes and vehicle yielding.

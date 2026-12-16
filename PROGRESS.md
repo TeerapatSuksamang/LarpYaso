@@ -91,6 +91,10 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - Browser: `__city.game.state.tick = 22` shows night with readable roads and ghosts. Reload keeps the time.
 - Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
+## Coordination (Managers chat)
+- `BACKLOG.md` holds the prioritized P0/P1/P2 backlog, owners, branches and the proposed merge order. A Tester chat reports passes in the shared notes folder.
+- Release flow (owner rule): dev chat → Managers → Tester PASS → the team rebases, retests and pushes to master. See AGENTS.md "Working together".
+
 ## Next
 - Playtest pacing against the GDD target (level 2 in 2–4 minutes at 1×). Owner decides whether the trial stays the default (D8).
 - NPC P1: day clock, happiness animation bands, park benches. Then service vehicles and visitors.
