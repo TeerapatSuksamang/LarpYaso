@@ -2,9 +2,9 @@
 
 One chronological record of AI work on the playable demo (code, tests, builds, releases). GDD writing has its own log, `docs/ai-workflow/gdd-log.md`.
 Each entry gives the instruction, who did it, the result, the issues and how they were resolved.
-- **Who writes it:** the Managers chat only. It appends new entries and never rewrites old ones.
+- **Who writes it:** the AI Workflow log keeper chat (from 2026-12-17; Managers before that). Managers sends it short updates. It appends new entries and never rewrites old ones.
 - **Detail:** per-chat details live in `ai-logs/` (never edited). Live status lives in `BACKLOG.md`.
-- **Missing history:** to collect history from other chats, give them `docs/prompts/recall-demo.md` and paste their answer here.
+- **Missing history:** to collect history from other chats, give them `docs/prompts/recall-demo.md` and paste their answer to the log keeper chat.
 
 Entry format: date · title, then Chat/Branch, Instruction (given by), Work done, Result, Issues, Resolution, Docs, Pushed.
 

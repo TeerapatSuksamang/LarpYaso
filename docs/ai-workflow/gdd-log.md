@@ -1,6 +1,6 @@
 # AI Workflow Log — Game Design Document (Little Big Earth)
 
-This log records the GDD and design work done by AI chats. The Managers chat put it in order from three free-form recall answers the owner pasted on 2026-12-17.
+This log records the GDD and design work done by AI chats. The Managers chat put it in order from three free-form recall answers the owner pasted on 2026-12-17. From then on the AI Workflow log keeper chat maintains it.
 - **Sources:** the answers had no dates or commit hashes, so the order below is reconstructed from their content.
 - **Not in git:** none of these chats used git. Their work reached the repo through the development commits (see `demo-log.md`).
 
