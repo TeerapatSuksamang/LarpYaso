@@ -60,7 +60,7 @@ Run this before the existing Phase 2 items (trees, smog, level, SFX, save), beca
 - D8 is implemented. Both GDD worked examples reproduce: level 2 at tick 13 (medium house, grocery, factory) and tick 23 (powered medium house alone). GDD checks 17 and 18 are in `growth.test.js`. The Plant purchase still gives 50 XP, because the GDD only replaces placement XP.
 
 ## C. Later GDD items (map onto existing phases)
-- **Phase 2:** milestones (First home, Powered, Healthy, Sustainable) stored with level progression. Reduced-motion and sound toggles. Waste piles in render.
+- **Phase 2:** ~~milestones (First home, Powered, Healthy, Sustainable)~~ done: `state.milestones`, separate from levels and with no rewards. Reduced-motion and sound toggles. Waste piles in render.
 - **Phase 3:** NPC P0 is done (NpcSystem, NpcRenderer, bubbles). Still open: daily routine clock, happiness animation bands, household variety, service and delivery vehicles, visitors through the entrance and exit.
 - **Out of scope** (per GDD): multiplayer, disasters, traffic simulation, loans, research and the other items listed on GDD page 15.
 
@@ -72,7 +72,7 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 | Status | System | Finding |
 | --- | --- | --- |
 | Done (2A) | Waste | Stats, backlog, incinerator, recycling center, HUD pill and analytics row. |
-| Missing | Milestones | No milestone state or celebration. |
+| Done | Milestones | Four GDD p.03 milestones are checked after each tick, celebrated once with a pointer-transparent banner and listed in the 🎯 objectives panel. No money or XP. The banner respects `prefers-reduced-motion`. |
 | Missing | Save / load | No localStorage code yet (Phase 2). |
 | Done (NPC P0) | NPCs, travel, speech bubbles | Door-to-door BFS trips, walk/moto/car bands, GDD draw limits, three-bubble limit, tap for details. Service vehicles and visitors remain. |
 | Missing | Audio, reduced motion, sound toggle | No audio or motion settings. |

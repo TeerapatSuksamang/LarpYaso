@@ -149,9 +149,9 @@ export class Simulation {
       const reached = [];
       if (s.growth) {
         // One-time city milestones replace placement XP in the trial.
-        if (!s.milestones.firstHome && population > 0) reached.push('firstHome');
-        if (!s.milestones.firstSales && commerce + industry > 0) reached.push('firstSales');
-        for (const key of reached) s.milestones[key] = true;
+        if (!s.xpMilestones.firstHome && population > 0) reached.push('firstHome');
+        if (!s.xpMilestones.firstSales && commerce + industry > 0) reached.push('firstSales');
+        for (const key of reached) s.xpMilestones[key] = true;
         xp += reached.length * GROWTH_MILESTONE_XP;
       }
       this.gainXp(xp);

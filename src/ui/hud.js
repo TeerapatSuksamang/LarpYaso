@@ -4,7 +4,7 @@ import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 import { mountLevels } from './levels.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
-export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
+export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, toggleObjectives }) {
   // ----- left: resources -----
   const money = h('span', { class: 'v' });
   const net = h('small', { class: 'sub' });
@@ -79,6 +79,7 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     clock,
     plantBtn,
     h('button', { class: 'pill btn', title: 'สถิติเมือง (Analytics)', onClick: toggleAnalytics }, h('b', { class: 'ico' }, '📊'), 'สถิติ'),
+    h('button', { class: 'pill btn objectives-btn', title: 'ดูเป้าหมายเมือง', onClick: toggleObjectives }, h('b', { class: 'ico' }, '🎯'), 'เป้าหมาย'),
     h('div', { class: 'pill seg-group' }, ...speedBtns),
     h(
       'button',

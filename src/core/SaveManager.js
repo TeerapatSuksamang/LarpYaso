@@ -5,6 +5,7 @@ import {
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { cityTime } from './CityClock.js';
 import { createState } from './GameState.js';
+import { isMilestoneId } from './MilestoneSystem.js';
 import { World } from './World.js';
 
 export const SAVE_KEY = 'little_big_earth_save_v2';
@@ -30,9 +31,10 @@ function snapshot({ state: s, world }) {
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
-    growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, milestones: { ...s.milestones },
+    growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, xpMilestones: { ...s.xpMilestones },
     // City clock: completed ticks (above), time inside the current tick and the Day 1 origin.
     clock: { day: cityTime(s).day, tickMs: s.tickMs, originTick: s.clockOriginTick },
+    milestones: { ...s.milestones }, // GDD p.03 sandbox milestones: id -> tick
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -68,6 +70,20 @@ function restore(data, bus) {
     check(Number.isSafeInteger(originTick) && originTick >= 0 && originTick <= state.tick);
     state.tickMs = tickMs;
     state.clockOriginTick = originTick;
+  }
+  // Saves made before milestones have none reached. Unknown ids are dropped; loading never celebrates.
+  if (data.milestones !== undefined) {
+    check(data.milestones !== null && typeof data.milestones === 'object' && !Array.isArray(data.milestones));
+    for (const [id, tick] of Object.entries(data.milestones)) {
+      // Gus-Update saves stored the growth XP flags here as booleans: they move to xpMilestones
+      // (restoreGrowth). A legacy first home counts as reached quietly, without a celebration.
+      if (typeof tick === 'boolean') {
+        if (id === 'firstHome' && tick) state.milestones.firstHome = state.tick;
+        continue;
+      }
+      check(Number.isSafeInteger(tick) && tick >= 0 && tick <= state.tick);
+      if (isMilestoneId(id)) state.milestones[id] = tick;
+    }
   }
   state.nextLevelXp = nextLevelXp(state.level);
   check(state.level >= 1 && state.xp < state.nextLevelXp && state.smallItemXp <= SMALL_ITEM_XP_CAP);
@@ -114,7 +130,7 @@ function restore(data, bus) {
 }
 
 // Occupants and fractional progress (GDD p.06). A save from before the trial counted every
-// active bed as occupied: keep those homes full and mark reached milestones, so no XP is retroactive.
+// active bed as occupied: keep those homes full and mark the XP milestones reached, so no XP is retroactive.
 function restoreGrowth(data, world) {
   const { state } = world;
   world.refreshStatus();
@@ -123,7 +139,7 @@ function restoreGrowth(data, world) {
   if (data.residents === undefined) {
     state.growth = true;
     state.residents = capacity;
-    state.milestones = {
+    state.xpMilestones = {
       firstHome: capacity > 0,
       firstSales: world.list().some((b) => b.active && ['commercial', 'industrial'].includes(BUILDING_BY_ID[b.defId].category)),
     };
@@ -132,12 +148,13 @@ function restoreGrowth(data, world) {
   check(typeof data.growth === 'boolean');
   check(Number.isSafeInteger(data.residents) && data.residents >= 0);
   check(Number.isFinite(data.arrivalProgress) && data.arrivalProgress >= 0 && data.arrivalProgress < 1);
-  const m = data.milestones;
+  // Integrated saves use xpMilestones; Gus-Update saves kept the same flags under `milestones`.
+  const m = data.xpMilestones ?? data.milestones;
   check(m && typeof m.firstHome === 'boolean' && typeof m.firstSales === 'boolean');
   state.growth = data.growth;
   state.residents = Math.min(data.residents, capacity);
   state.arrivalProgress = data.arrivalProgress;
-  state.milestones = { firstHome: m.firstHome, firstSales: m.firstSales };
+  state.xpMilestones = { firstHome: m.firstHome, firstSales: m.firstSales };
 }
 
 export class SaveManager {

@@ -52,8 +52,9 @@ export function createState({ growth = false } = {}) {
     growth, // GDD p.06 gradual growth trial; false keeps the baseline (homes fill at once)
     residents: 0, // trial population, saved
     arrivalProgress: 0, // fractional arrivals carried while eligible
-    milestones: { firstHome: false, firstSales: false },
+    xpMilestones: { firstHome: false, firstSales: false }, // growth-trial one-time XP flags
     grantReadyTick: 0,
+    milestones: {}, // reached milestone id -> tick (GDD p.03), never revoked
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move
     rotation: 0, // pre-placement rotation 0..3

@@ -1,7 +1,7 @@
 // Tiny pub/sub. The only channel between the UI layer and the 3D/simulation core.
 //
 // Events emitted by the core (UI listens):
-//   world:placed (definition), economy:tick {income, net, xp}, level:up {level, bonus}
+//   world:placed (definition), economy:tick {income, net, xp}, level:up {level, bonus}, milestone:reached {id, tick}
 //   state:changed, metrics:changed, plants:changed, world:changed, reset
 //   tool:changed {tool}, rotation:changed {rotation}, selection:changed {info|null}
 //   toast {text, kind}, hint {text, kind}
