@@ -43,7 +43,9 @@ Owner rule (2026-12-17): reuse the two dev chats, แชท 1 and แชท 2, f
 | 1.10 | Park and hospital visits (park visitors visible on benches) | p.10 | partly in `Gus-Update` | Gus main chat |
 | 1.11 | Crosswalks: auto at junctions, editable, saved choices (test 13) | p.03 | done on branch (`claude/road-crossings-signals` cfd3d6f), awaiting test | day-night chat |
 | 1.12 | Junction signals: T on/off, 4-way locked on, timings (test 14) | p.03, p.11 | done on branch (cfd3d6f); vehicle braking/queues wait for NPC | day-night chat |
-| 1.13 | Pedestrian crossing behaviour, traffic queues, congestion view (tests 15–16) | p.11 | blocked by 0.7 + 1.11–1.12 | later |
+| 1.13a | **Pedestrians use crosswalks and obey signals** (walk to the nearest marked crossing, wait at the curb, cross on stripes, ped phase only when someone waits) | p.11, test 15 | todo — top P1 per owner. Blocked by landing 0.7 + 1.11. See review R1–R4 | แชท 1 |
+| 1.13b | Vehicles stop on red/amber and before occupied crossings, keep gaps, queue | p.11, test 16 | todo — with 1.13a | แชท 1 |
+| 1.13c | Traffic view (flowing/busy/congested) and reroute once | p.11, test 16 | todo — after 1.13b | later |
 | 1.14 | Service and delivery vehicles (police, ambulance, fire, recycling/incinerator trucks, delivery) | p.11 | blocked by 0.7 | later |
 | 1.15 | Building toggles | p.03, p.07 | blocked — owner decision D4 | owner |
 | 1.16 | Emergency grant rule | p.06 | done with current rule; GDD rule is owner decision D3 | owner |
@@ -75,6 +77,15 @@ Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS
 2. `claude/day-night-cycle-fe9583` — `git merge-tree` against Gus-Update shows conflicts in AGENTS.md, PROGRESS.md, constants.js, Game.js, SaveManager.js and main.js (GameState and hud auto-merge). The day-night chat should rebase on Gus-Update once it lands. NPC speed already uses `dtMs × speed`; the clock should drive both.
 3. `claude/milestones-390fcc` — likely conflicts in Game/SaveManager/hud.
 Then start 0.9/0.10 (touch + narrow HUD), 1.2 (daily report) and 1.4/1.5 (visuals) from the merged master.
+
+## Managers code review (2026-12-17): roads, signals, NPC crossing
+Checked master, `Gus-Update` 2980ea3 and `claude/road-crossings-signals` cfd3d6f against GDD p.03 and p.11.
+- R1 (missing, master): there are no traffic lights on master, and none on Gus-Update, day-night or milestones either. `RoadRenderer.js` only draws decorative zebra stripes on every 3- or 4-arm junction. They have no data, can't be edited and aren't saved.
+- R2 (incomplete, road-crossings branch): crosswalks, T-junction on/off and locked 4-way lights, phase timing, the inspector panel and the save all exist (40/40 tests). Nothing is connected to NPCs: `RoadControls.pedWaiting` is a stub that returns false, so the pedestrian phase is always skipped. `signalAt()` has no caller.
+- R3 (incorrect vs GDD, Gus-Update): pedestrians jaywalk. `NpcSystem.walkRoute` keeps a fixed sidewalk offset, so a resident walks straight across every side-street mouth at junctions without a crossing. It then crosses the last street mid-block wherever the door is (`out.push(2*last - tail)`). Movement (`move`) is constant speed with no waiting state, so nobody stops at a curb or a light.
+- R4 (incorrect vs GDD, Gus-Update): cars and motorcycles (`rideRoute`) drive through junctions, red lights and pedestrians. They have no braking, gaps or queues.
+- R5 (note): NPC routines use their own timers, not the city clock (1.9 waits for day-night).
+- Other systems unchanged from the tables above: no smog or haze (1.4), no waste piles (1.5), no audio (1.6), no touch or pinch (0.9), no daily report (1.2), no service vehicles (1.14). Reduced motion exists only on the milestones branch.
 
 ## Tester findings
 Pending the first pass (see `tester` chat). Findings are deduped into the tables above.
