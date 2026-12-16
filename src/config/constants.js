@@ -140,3 +140,6 @@ export const MILESTONES = [
   { id: 'healthy', icon: '💚', th: 'ชุมชนสุขภาพดี', desc: 'มีประชากร สุขภาพและความสุขอย่างน้อย 80%' },
   { id: 'sustainable', icon: '🌏', th: 'เมืองยั่งยืน', desc: 'ประชากร 100 คนขึ้นไป ไฟพอ สุขภาพและความสุข 80%+ มลพิษไม่เกิน 20%' },
 ];
+
+// Crosswalks and traffic lights (GDD p.04 and p.11). Signal times are game seconds at 1x.
+export const SIGNAL_TIMING = { green: 5, amber: 1, clearance: 1, pedStart: 3, pedFinish: 4 };

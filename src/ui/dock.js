@@ -87,6 +87,19 @@ export function mountDock({ bus, state, el, demand = null }) {
     return t;
   }
 
+  // Crosswalk tool lives in the Roads menu next to the road tile (GDD). Free, no XP.
+  const crosswalkTile = () => h(
+    'button',
+    {
+      class: 'tile', 'data-tool': 'crosswalk', title: 'วางหรือลบทางม้าลาย (ฟรี)',
+      onClick: () => bus.emit('cmd:selectTool', { type: state.tool.type === 'crosswalk' ? 'select' : 'crosswalk' }),
+    },
+    h('span', { class: 'tile-ico' }, '🚸'),
+    h('span', { class: 'badge' }, 'ฟรี'),
+    h('span', { class: 'tile-name' }, 'ทางม้าลาย'),
+    h('span', { class: 'tile-price' }, '$0'),
+  );
+
   function renderTray() {
     tip.hidden = true;
     if (!activeCat) {
@@ -94,7 +107,7 @@ export function mountDock({ bus, state, el, demand = null }) {
       tray.replaceChildren();
     } else {
       const list = buildingsInCategory(activeCat);
-      tray.replaceChildren(...list.map(tile));
+      tray.replaceChildren(...list.map(tile), ...(list.some((d) => d.isRoad) ? [crosswalkTile()] : []));
       tray.hidden = false;
     }
     refresh();
@@ -106,9 +119,10 @@ export function mountDock({ bus, state, el, demand = null }) {
     for (const b of catBtns) {
       const def = t.type === 'build' ? BUILDING_BY_ID[t.buildingId] : null;
       b.classList.toggle('open', b.dataset.cat === activeCat);
-      b.classList.toggle('on', !!def && def.category === b.dataset.cat);
+      b.classList.toggle('on', (!!def && def.category === b.dataset.cat) || (t.type === 'crosswalk' && b.dataset.cat === BUILDING_BY_ID.road.category));
     }
-    for (const b of tray.querySelectorAll('.tile')) {
+    for (const b of tray.querySelectorAll('[data-tool="crosswalk"]')) b.classList.toggle('on', t.type === 'crosswalk');
+    for (const b of tray.querySelectorAll('.tile[data-id]')) {
       const def = BUILDING_BY_ID[b.dataset.id];
       b.classList.toggle('on', t.type === 'build' && t.buildingId === def.id);
       const locked = state.level < def.unlockLevel;

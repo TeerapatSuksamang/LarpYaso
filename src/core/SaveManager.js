@@ -35,6 +35,7 @@ function snapshot({ state: s, world }) {
     // City clock: completed ticks (above), time inside the current tick and the Day 1 origin.
     clock: { day: cityTime(s).day, tickMs: s.tickMs, originTick: s.clockOriginTick },
     milestones: { ...s.milestones }, // GDD p.03 sandbox milestones: id -> tick
+    roadControls: world.roadControls.toJSON(),
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -125,6 +126,8 @@ function restore(data, bus) {
       Object.assign(b, { baseAx, baseAz });
     }
   }
+  // Crossing and signal choices are additive: older saves get the defaults once at start.
+  if (data.roadControls !== undefined) world.roadControls.load(data.roadControls);
   restoreGrowth(data, world);
   return world;
 }

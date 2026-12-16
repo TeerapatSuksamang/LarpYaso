@@ -53,6 +53,8 @@ export class Game {
     bus.on('economy:tick', () => {
       for (const id of evaluateMilestones(this.state)) bus.emit('milestone:reached', { id, tick: this.state.tick });
     });
+    bus.on('cmd:toggleCrossing', ({ x, z }) => this.toggleCrossing(x, z));
+    bus.on('cmd:setLights', ({ bx, bz, on }) => this.setLights(bx, bz, on));
   }
 
   start() {
@@ -63,12 +65,15 @@ export class Game {
   }
 
   // The city clock's accumulator is the economy's: one settlement per city hour, in order.
+  // Signals and residents run on the same game time (dt × speed), so pause freezes them all.
   update(dtMs) {
+    const gameMs = this.state.speed > 0 ? dtMs * this.state.speed : 0;
+    if (gameMs > 0) this.world.roadControls.advance(gameMs / 1000);
     advanceClock(this.state, dtMs, () => {
       this.sim.tick();
       this.alerts();
     });
-    if (this.state.speed > 0) this.npcs.update(dtMs * this.state.speed);
+    if (gameMs > 0) this.npcs.update(gameMs);
   }
 
   // Resident comments (GDD p.12). Each fires once when its condition starts, not every tick.
@@ -192,6 +197,27 @@ export class Game {
     this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();
+    return r;
+  }
+
+  // Crosswalks and traffic lights: free, no XP, no refund (GDD).
+  toggleCrossing(x, z) {
+    const r = this.world.roadControls.toggle(x, z);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(r.added ? 'วางทางม้าลายแล้ว' : 'ลบทางม้าลายแล้ว', 'ok');
+      this.world.afterChange();
+    }
+    return r;
+  }
+
+  setLights(bx, bz, on) {
+    const r = this.world.roadControls.setLights(bx, bz, on);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(on ? '🚦 เปิดไฟจราจรแล้ว' : 'ปิดไฟจราจรแล้ว', 'ok');
+      this.world.afterChange();
+    }
     return r;
   }
 

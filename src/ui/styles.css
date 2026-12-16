@@ -517,6 +517,11 @@ kbd {
   background: rgba(229, 100, 90, 0.18);
   color: #b33b32;
 }
+.inspector .junction {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
 .insp-actions {
   display: flex;
   flex-wrap: wrap;

@@ -54,8 +54,10 @@ export class RoadRenderer {
 
   sync() {
     const roads = this.world.roads;
-    if (roads.version === this.seenVersion) return;
-    this.seenVersion = roads.version;
+    const controls = this.world.roadControls;
+    const version = `${roads.version}|${controls?.version}`;
+    if (version === this.seenVersion) return;
+    this.seenVersion = version;
     let ns = 0;
     let nw = 0;
     let nz = 0;
@@ -84,15 +86,8 @@ export class RoadRenderer {
         if (has[i]) {
           // street arm
           addStreet(cx + dx * 1.6, cz + dz * 1.6, horiz ? 0.8 : HALF * 2, horiz ? HALF * 2 : 0.8);
-          if (count >= 3) {
-            // zebra crosswalk on this arm (stripes run along the street)
-            for (let k = -1.5; k <= 1.5; k += 1) {
-              const off = k * 0.5;
-              const sx = horiz ? cx + dx * 1.55 : cx + off;
-              const sz = horiz ? cz + off : cz + dz * 1.55;
-              this.put(this.stripe, nz++, sx, Y.marking, sz, horiz ? 0.55 : 0.2, 0.015, horiz ? 0.2 : 0.55);
-            }
-          } else {
+          // Junction arms get crossings from RoadControls (below); other arms get a lane dash.
+          if (count < 3) {
             this.put(this.dash, nd++, cx + dx * 1.35, Y.marking, cz + dz * 1.35, horiz ? 0.55 : 0.12, 0.015, horiz ? 0.12 : 0.55);
           }
         } else {
@@ -102,6 +97,16 @@ export class RoadRenderer {
           this.put(this.walk, nw++, px, 0, pz, horiz ? band : HALF * 2, WALK_H, horiz ? HALF * 2 : band);
         }
       });
+    }
+    // Zebra crossings (stripes run along the street, spanning sidewalk to sidewalk).
+    for (const mark of controls ? controls.markings() : []) {
+      const horiz = mark.axis === 'x';
+      for (let k = -1.5; k <= 1.5; k += 1) {
+        const off = k * 0.5;
+        const sx = horiz ? mark.x : mark.x + off;
+        const sz = horiz ? mark.z + off : mark.z;
+        this.put(this.stripe, nz++, sx, Y.marking, sz, horiz ? 0.55 : 0.2, 0.015, horiz ? 0.2 : 0.55);
+      }
     }
     for (const [m, n] of [
       [this.street, ns],

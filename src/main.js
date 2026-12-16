@@ -12,6 +12,7 @@ import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
+import { TrafficLights } from './render/TrafficLights.js';
 import { UIManager } from './ui/UIManager.js';
 
 // ---- core (no rendering, no DOM) ----
@@ -38,6 +39,7 @@ const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 const people = new NpcRenderer(sceneMgr.scene, game.npcs, assets);
+const trafficLights = new TrafficLights(sceneMgr.scene, game.world);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
 const dayNight = new DayNightRenderer(sceneMgr, game.world, assets);
 dayNight.update(cityTime(game.state).hourOfDay); // a loaded save shows its saved light at once
@@ -51,6 +53,7 @@ let anchorNpc = null;
 bus.on('world:changed', () => {
   roads.sync();
   dayNight.sync();
+  trafficLights.sync();
   buildings.sync();
   overlay.refreshMouths();
   overlay.refreshPlants();
@@ -61,12 +64,13 @@ bus.on('plants:changed', () => {
 });
 bus.on('selection:changed', ({ entity, info }) => {
   overlay.setSelection(entity);
+  trafficLights.setSelection(entity);
   anchor = info ? info.anchor : null;
   anchorNpc = entity?.kind === 'npc' ? entity.id : null;
 });
 
 // Refresh pointer hits only after the renderers have synced a grid edit.
-new InputController({ canvas, sceneMgr, game, overlay, buildings, people });
+new InputController({ canvas, sceneMgr, game, overlay, buildings, people, trafficLights });
 game.start();
 saves.watch(game);
 
@@ -84,6 +88,7 @@ function frame(now) {
   buildings.update(t, dt);
   overlay.update(t);
   people.update();
+  trafficLights.update();
   overlay.updateButtons(t, sceneMgr.cameraCtl);
 
   const walker = anchorNpc && game.npcs.get(anchorNpc);

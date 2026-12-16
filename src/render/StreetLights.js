@@ -48,7 +48,8 @@ export class StreetLights {
     let n = 0;
     const d = this.dummy;
     for (const b of roads.blocks.values()) {
-      if ((b.bx + b.bz) & 1 || n >= CAP) continue;
+      // Junction corners hold traffic-light poles (TrafficLights.js), so lamps skip junction blocks.
+      if ((b.bx + b.bz) & 1 || n >= CAP || roads.neighborCount(b.bx, b.bz) >= 3) continue;
       const x = b.bx * ROAD_SIZE + ROAD_SIZE / 2 + CORNER;
       const z = b.bz * ROAD_SIZE + ROAD_SIZE / 2 + CORNER;
       d.position.set(x, Y.walk, z);
