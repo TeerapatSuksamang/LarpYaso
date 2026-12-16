@@ -1,6 +1,6 @@
 # Prompt: recall your GDD work history (for docs/ai-workflow/gdd-log.md)
 
-Copy the text below the line into any AI chat that helped write the Little Big Earth GDD (Word, PDF or Markdown). Paste its answer back to the Managers chat.
+Copy the text below the line into any AI chat that helped write the Little Big Earth GDD (Word, PDF or Markdown). Paste its answer back to the AI Workflow log keeper chat.
 
 ---
 

@@ -1,6 +1,6 @@
 # AI Workflow Log — Game Design Document (Little Big Earth)
 
-This log records the GDD and design work done by AI chats. The Managers chat put it in order from three free-form recall answers the owner pasted on 2026-12-17.
+This log records the GDD and design work done by AI chats. The Managers chat put it in order from three free-form recall answers the owner pasted on 2026-12-17. From then on the AI Workflow log keeper chat maintains it.
 - **Sources:** the answers had no dates or commit hashes, so the order below is reconstructed from their content.
 - **Not in git:** none of these chats used git. Their work reached the repo through the development commits (see `demo-log.md`).
 
@@ -135,6 +135,7 @@ Instruction (owner): act only as Game Designer and edit only `Little_Big_Earth_G
     - **Design:** paired curb signals on every crossing, including straight roads. Red standing figure, green walking figure, and a countdown. The request-based crossing works even with vehicle lights off.
     - **Issue:** traffic restarting while a slow walker is still crossing.
     - **Resolution:** vehicles wait for the last pedestrian.
+    - **Update (Managers):** this 761-line GDD is snapshotted into `claude/integration-rc` (54ad621) for the dev chats. It is still uncommitted in `C:\LarpYaso`.
 34. **Smog question.**
     - p.08 already specifies haze, desaturation and recovery.
     - The extra ideas (yellow-grey smog, dimmer sun, coughing, masks) were **not** added and await the owner's decision.
@@ -145,5 +146,5 @@ Instruction (owner): act only as Game Designer and edit only `Little_Big_Earth_G
 - Signal and crossing timings and congestion thresholds, after playtest.
 - Depth of the service-vehicle simulation, and which optional features ship.
 - Whether to add the extended smog proposal.
-- Commit the newest GDD edit (item 33) so the dev chats can use it.
+- Commit the newest GDD edit (item 33) in `C:\LarpYaso`. The dev chats already have a snapshot in integration-rc (54ad621).
 - From development (see BACKLOG): D3, D4, T1-8, T1-19 and T4-3.

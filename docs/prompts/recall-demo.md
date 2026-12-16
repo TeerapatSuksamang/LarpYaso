@@ -1,6 +1,6 @@
-# Prompt: recall your AI work history (for AI_WORKFLOW_LOG.md)
+# Prompt: recall your AI work history (for docs/ai-workflow/demo-log.md)
 
-Copy the text below the line into any AI chat that worked on Little Big Earth. Paste its answer back to the Managers chat. Managers turns it into entries in `AI_WORKFLOW_LOG.md`.
+Copy the text below the line into any AI chat that worked on the Little Big Earth demo code. Paste its answer back to the AI Workflow log keeper chat, which turns it into entries in `docs/ai-workflow/demo-log.md`.
 
 ---
 
