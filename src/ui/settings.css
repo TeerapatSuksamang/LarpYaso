@@ -1,0 +1,10 @@
+/* Reduced motion (settings.js): stop CSS animation and transitions, keep every message visible. */
+:root[data-reduced-motion] *,
+:root[data-reduced-motion] *::before,
+:root[data-reduced-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root[data-reduced-motion] .tick-income { transform: translate(-50%, 4px); }
+.settings-group .seg { min-width: 34px; font-size: 15px; }

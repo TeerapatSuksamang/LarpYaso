@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { WorldFX } from './WorldFX.js';
+import { smokePlume } from './ProceduralModels.js';
 
 // One ground-level model and FX badge per building.
 export class BuildingRenderer {
@@ -38,8 +39,18 @@ export class BuildingRenderer {
     item.model = this.assets.createModel(def);
     item.glb = this.assets.hasGlb(def);
     item.root.add(item.model);
+    if (item.plume) item.root.remove(item.plume);
+    item.plume = null;
+    // A .glb brings no puffs, so polluting sources get a stack plume that follows the haze levels.
+    if (item.glb && ((def.stats.pollution ?? 0) > 0 || def.stats.burnCap)) {
+      item.plume = new THREE.Group();
+      const box = new THREE.Box3().setFromObject(item.model);
+      const y = Number.isFinite(box.max.y) ? box.max.y : 3;
+      smokePlume(item.plume, def.w * 0.28, y, -def.d * 0.28, def.stats.burnCap ? 'burnSmoke' : 'smoke');
+      item.root.add(item.plume);
+    }
     item.anim = [];
-    item.model.traverse((o) => {
+    item.root.traverse((o) => {
       if (o.userData?.update) item.anim.push(o.userData.update);
     });
     const box = new THREE.Box3().setFromObject(item.model);

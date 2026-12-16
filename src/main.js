@@ -3,8 +3,12 @@ import { EventBus } from './core/EventBus.js';
 import { SaveManager } from './core/SaveManager.js';
 import { Game } from './core/Game.js';
 import { cityTime } from './core/CityClock.js';
+import { FixedStep } from './core/FixedStep.js';
+import { Settings } from './core/Settings.js';
+import { SoundFx } from './audio/SoundFx.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
+import { Atmosphere } from './render/Atmosphere.js';
 import { BuildingRenderer } from './render/BuildingRenderer.js';
 import { NpcRenderer } from './render/NpcRenderer.js';
 import { DayNightRenderer } from './render/DayNight.js';
@@ -14,6 +18,7 @@ import { SceneManager } from './render/SceneManager.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
 import { TrafficLights } from './render/TrafficLights.js';
 import { UIManager } from './ui/UIManager.js';
+import { WastePiles } from './render/WastePiles.js';
 
 // ---- core (no rendering, no DOM) ----
 const bus = new EventBus();
@@ -22,6 +27,12 @@ try { storage = window.localStorage; } catch { /* private browsing */ }
 const saves = new SaveManager(storage);
 const options = saves.boot(bus, new URL(window.location.href), (url) => history.replaceState(history.state, '', url));
 const game = new Game(bus, options);
+// Sound and reduced motion live under their own key; reduced motion defaults to the OS preference.
+const prefersReduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const settings = new Settings(bus, storage, prefersReduced);
+const sound = new SoundFx(bus, settings);
+// Browsers allow audio only after a gesture, so the AudioContext starts on the first one.
+for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock(), { capture: true });
 window.addEventListener('pagehide', () => saves.flush(true));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saves.flush(true);
@@ -42,10 +53,18 @@ const people = new NpcRenderer(sceneMgr.scene, game.npcs, assets);
 const trafficLights = new TrafficLights(sceneMgr.scene, game.world);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
 const dayNight = new DayNightRenderer(sceneMgr, game.world, assets);
-dayNight.update(cityTime(game.state).hourOfDay); // a loaded save shows its saved light at once
+const atmosphere = new Atmosphere(game.state, new WastePiles(sceneMgr.scene, game.world));
+dayNight.update(cityTime(game.state).hourOfDay, atmosphere.update(0, 0)); // a loaded save shows its light at once
+const applyMotion = (on) => {
+  buildings.fx.setReducedMotion(on);
+  atmosphere.setReducedMotion(on);
+};
+applyMotion(settings.get('reducedMotion'));
+bus.on('settings:changed', (v) => applyMotion(v.reducedMotion));
+bus.on('reset', () => atmosphere.snap());
 
 // ---- input + UI ----
-const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root') });
+const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root'), settings: settings.values });
 
 // ---- wire core events to the 3D layer ----
 let anchor = null;
@@ -75,14 +94,18 @@ game.start();
 saves.watch(game);
 
 // ---- main loop ----
+// Simulation runs on a fixed-step accumulator fed by real time (GDD p.14), so the clock, economy,
+// signals and residents keep real time at any frame rate. Visual easing uses a clamped frame dt.
+const simClock = new FixedStep();
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const realMs = Math.max(0, now - last);
+  const dt = Math.min(0.1, realMs / 1000);
   last = now;
   const t = now / 1000;
 
-  game.update(dt * 1000);
-  dayNight.update(cityTime(game.state).hourOfDay);
+  simClock.advance(realMs, (stepMs) => game.update(stepMs));
+  dayNight.update(cityTime(game.state).hourOfDay, atmosphere.update(t, dt));
   sceneMgr.update(dt);
   terrain.update(t);
   buildings.update(t, dt);
@@ -111,4 +134,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // handy for debugging in the browser console
-window.__city = { game, sceneMgr, bus, overlay, people, dayNight };
+window.__city = { game, sceneMgr, bus, overlay, people, dayNight, atmosphere, settings, sound, simClock };

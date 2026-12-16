@@ -1,4 +1,5 @@
 import { Y } from './Surfaces.js';
+import { FX, addWilt } from './fxShared.js';
 import * as THREE from 'three';
 import { PLANTS_X, PLANT_COUNT, PLANT_SIZE, WORLD_CELLS_X, WORLD_CELLS_Z } from '../config/constants.js';
 
@@ -82,8 +83,9 @@ export class TerrainRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
 
-    this.matUnlocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW), roughness: 1 });
-    this.matLocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW_LOCKED), roughness: 1 });
+    // Grass yellows with pollution (GDD p.08); Atmosphere.js drives FX.grassWilt.
+    this.matUnlocked = addWilt(new THREE.MeshStandardMaterial({ map: checker(...MEADOW), roughness: 1 }), FX.grassWilt);
+    this.matLocked = addWilt(new THREE.MeshStandardMaterial({ map: checker(...MEADOW_LOCKED), roughness: 1 }), FX.grassWilt);
     this.borderMat = new THREE.MeshStandardMaterial({ color: 0xffd04a, emissive: 0xe0a21b, emissiveIntensity: 0.6, roughness: 0.5 });
     this.riverTime = { value: 0 };
     this.waterMat = riverMaterial(this.riverTime);
@@ -132,7 +134,7 @@ export class TerrainRenderer {
     this.group.add(base);
     const rim = new THREE.Mesh(
       new THREE.BoxGeometry(WORLD_CELLS_X + 1.6, 1.2, WORLD_CELLS_Z + 1.6),
-      new THREE.MeshStandardMaterial({ color: 0x6fcb3c, roughness: 1 }),
+      addWilt(new THREE.MeshStandardMaterial({ color: 0x6fcb3c, roughness: 1 }), FX.grassWilt),
     );
     rim.position.set(WORLD_CELLS_X / 2, -0.61, WORLD_CELLS_Z / 2);
     this.group.add(rim);

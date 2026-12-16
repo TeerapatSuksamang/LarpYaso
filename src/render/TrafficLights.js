@@ -38,7 +38,7 @@ export class TrafficLights {
     this.dummy = new THREE.Object3D();
 
     // crosswalk preview: four stripes
-    this.previewMat = new THREE.MeshBasicMaterial({ color: 0xffffff, ...overlayMaterial, opacity: 0.85, depthTest: false, toneMapped: false });
+    this.previewMat = new THREE.MeshBasicMaterial({ color: 0xffffff, ...overlayMaterial, opacity: 0.85, depthTest: false, toneMapped: false, fog: false });
     this.preview = new THREE.Group();
     const stripe = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.previewStripes = [0, 1, 2, 3].map(() => {
@@ -51,7 +51,7 @@ export class TrafficLights {
     this.group.add(this.preview);
 
     // approach highlight for a selected junction
-    this.armMat = new THREE.MeshBasicMaterial({ color: 0xffc53d, ...overlayMaterial, opacity: 0.45, depthTest: false, toneMapped: false });
+    this.armMat = new THREE.MeshBasicMaterial({ color: 0xffc53d, ...overlayMaterial, opacity: 0.45, depthTest: false, toneMapped: false, fog: false });
     this.armQuads = [0, 1, 2, 3].map(() => {
       const q = new THREE.Mesh(stripe, this.armMat);
       q.renderOrder = 820;
