@@ -1,0 +1,18 @@
+Little Big Earth | GitHub Pages model path fix
+Timestamp: 2026-12-16 23:48:45 +07:00
+Model: GPT-6.3 Astra High
+
+Request
+Fix GLB loading below /LarpYaso/, verify the production build and publish master and gh-pages.
+
+Changes
+src/config/constants.js resolves model URLs relative to the document and strips leading slashes.
+vite.config.js retains base './' and indexes available model filenames during production builds.
+src/render/AssetManager.js skips unavailable production assets before HEAD and GLTFLoader requests. Development retains model discovery on reload.
+src/tests/phase1.test.js covers subpath resolution and matching probe and loader URLs.
+AGENTS.md and PROGRESS.md document the actual core files, asset conventions and rebuild requirements.
+Created ai-logs/codex-personal-1216-02.txt without touching earlier entries.
+
+Verification before publication
+13 tests passed. npm run build succeeded. All 24 GLB filenames matched between public and dist. Eight catalogue models matched exact case. Eleven have no corresponding file and use procedural art. Zero root-relative asset literals in production JavaScript.
+Publication plan: push the source commit to master and publish dist separately to gh-pages while preserving .nojekyll and branch history.

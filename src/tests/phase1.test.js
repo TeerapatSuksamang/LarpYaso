@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { nextLevelXp } from '../config/constants.js';
 import { EventBus } from '../core/EventBus.js';
 import { Game } from '../core/Game.js';
 import { BUILDINGS, BUILDING_BY_ID as defs } from '../data/buildings.js';
 import { AssetManager } from '../render/AssetManager.js';
 
 function city() {
-  const game = new Game(new EventBus());
+  const game = new Game(new EventBus(), { noTrees: true });
+  game.state.level = 6;
+  game.state.nextLevelXp = nextLevelXp(game.state.level);
   game.start();
   return game;
 }
@@ -19,7 +22,7 @@ function place(world, id, x, z, rot = 0) {
 
 test('road adjacency, 4×4 mouth, protected endpoints, connectivity and exact road refund', () => {
   const { world, state } = city();
-  for (const def of BUILDINGS.filter((b) => !b.isRoad)) {
+  for (const def of BUILDINGS.filter((b) => !b.isRoad && b.requiresRoad !== false)) {
     assert.equal(world.place(def, 110, 110, 0).ok, false, def.id);
   }
   assert.equal(state.money, 5000);
@@ -43,7 +46,9 @@ test('dam needs a bank and a road on initial placement and relocation', () => {
   for (let bz = 25; bz <= 30; bz++) assert.ok(world.placeRoad(26, bz).ok);
   const dam = place(world, 'hydro', 108, 120);
   assert.ok(dam.active);
-  assert.equal(world.rotate(dam.id).ok, false);
+  assert.ok(world.rotate(dam.id).ok);
+  assert.ok(dam.connected && dam.riverOk);
+  assert.ok(world.rotate(dam.id).ok);
   world.beginMove(dam.id);
   assert.equal(world.finishMove(108, 100, 0).ok, false);
   world.cancelMove();
@@ -77,6 +82,7 @@ for (const id of ['house_medium', 'house_large', 'factory_chem', 'mall']) {
 test('blocked rotation is atomic and emits Thai feedback', () => {
   const game = city();
   const b = place(game.world, 'house_medium', 110, 100);
+  place(game.world, 'tree_grove', 110, 104);
   game.select({ kind: 'building', id: b.id });
   const before = { ...b };
   const grid = game.world.grid.occ.slice();
@@ -209,7 +215,20 @@ test('missing models fall back to procedural meshes without reading GLB data', a
   const head = t.mock.method(globalThis, 'fetch', async () => ({ ok: false }));
   for (const def of BUILDINGS.filter((b) => !b.isRoad)) {
     assert.equal(await assets.ensure(def), null);
-    assert.equal(head.mock.calls.at(-1).arguments[0], '/assets/models/' + def.modelPath);
+    const url = head.mock.calls.at(-1).arguments[0];
+    assert.equal(url, './assets/models/' + def.modelPath);
+    assert.equal(new URL(url, 'https://example.org/LarpYaso/').pathname, '/LarpYaso/assets/models/' + def.modelPath);
     assert.equal(assets.createModel(def).name, 'proc_' + def.id);
+  }
+});
+
+test('the model probe and loader use the same subpath-safe URL', async (t) => {
+  const assets = new AssetManager();
+  const head = t.mock.method(globalThis, 'fetch', async () => ({ ok: true, headers: new Headers() }));
+  const load = t.mock.method(assets.loader, 'loadAsync', async () => ({ scene: { traverse() {} } }));
+  const def = defs.house_small;
+  assert.ok(await assets.ensure({ ...def, modelPath: '/' + def.modelPath }));
+  for (const mock of [head, load]) {
+    assert.equal(mock.mock.calls[0].arguments[0], './assets/models/' + def.modelPath);
   }
 });

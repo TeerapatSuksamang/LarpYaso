@@ -61,6 +61,7 @@ export function mountDock({ bus, state, el }) {
         class: 'tile',
         'data-id': def.id,
         onClick: () => {
+          if (state.level < def.unlockLevel) return;
           const active = state.tool.type === 'build' && state.tool.buildingId === def.id;
           bus.emit('cmd:selectTool', active ? { type: 'select' } : { type: 'build', buildingId: def.id });
         },
@@ -101,6 +102,9 @@ export function mountDock({ bus, state, el }) {
     for (const b of tray.querySelectorAll('.tile')) {
       const def = BUILDING_BY_ID[b.dataset.id];
       b.classList.toggle('on', t.type === 'build' && t.buildingId === def.id);
+      const locked = state.level < def.unlockLevel;
+      b.disabled = locked;
+      b.querySelector('.badge').textContent = locked ? `🔒 Lv.${def.unlockLevel}` : `${def.w}×${def.d}`;
       b.classList.toggle('poor', state.money < def.cost);
     }
   }

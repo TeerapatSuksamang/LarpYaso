@@ -1,5 +1,6 @@
 import { BUILDINGS } from './data/buildings.js';
 import { EventBus } from './core/EventBus.js';
+import { SaveManager } from './core/SaveManager.js';
 import { Game } from './core/Game.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
@@ -12,11 +13,22 @@ import { UIManager } from './ui/UIManager.js';
 
 // ---- core (no rendering, no DOM) ----
 const bus = new EventBus();
-const game = new Game(bus);
+let storage;
+try { storage = window.localStorage; } catch { /* private browsing */ }
+const saves = new SaveManager(storage);
+const options = saves.boot(bus, new URL(window.location.href), (url) => history.replaceState(history.state, '', url));
+const game = new Game(bus, options);
+window.addEventListener('pagehide', () => saves.flush());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saves.flush();
+});
 
 // ---- 3D layer ----
 const canvas = document.getElementById('game-canvas');
-const sceneMgr = new SceneManager(canvas);
+const sceneMgr = new SceneManager(canvas, window.devicePixelRatio);
+const resize = () => sceneMgr.resize(canvas.getBoundingClientRect());
+resize();
+window.addEventListener('resize', resize);
 const assets = new AssetManager();
 const terrain = new TerrainRenderer(sceneMgr.scene, game.world);
 const roads = new RoadRenderer(sceneMgr.scene, game.world);
@@ -25,7 +37,6 @@ const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
 
 // ---- input + UI ----
-new InputController({ canvas, sceneMgr, game, overlay });
 const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root') });
 
 // ---- wire core events to the 3D layer ----
@@ -45,7 +56,10 @@ bus.on('selection:changed', ({ entity, info }) => {
   anchor = info ? info.anchor : null;
 });
 
+// Refresh pointer hits only after the renderers have synced a grid edit.
+new InputController({ canvas, sceneMgr, game, overlay, buildings });
 game.start();
+saves.watch(game);
 
 // ---- main loop ----
 let last = performance.now();

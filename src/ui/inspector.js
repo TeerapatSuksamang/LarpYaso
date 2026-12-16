@@ -30,9 +30,9 @@ export function mountInspector({ bus, root }) {
         class: 'btn-s danger',
         onClick: () => bus.emit('cmd:demolishSelected'),
         disabled: !dem.ok,
-        title: dem.ok ? `รื้อถอนและรับเงินคืน ${REFUND_RATE * 100}%` : dem.reason,
+        title: info.chopCost ? 'ตัดต้นไม้' : dem.ok ? `รื้อถอนและรับเงินคืน ${REFUND_RATE * 100}%` : dem.reason,
       },
-      `🗑 รื้อถอน (คืน ${REFUND_RATE * 100}% · $${fmt(info.refund)})`,
+      info.chopCost ? `🪓 ตัดต้นไม้ (−$${fmt(info.chopCost)})` : `🗑 รื้อถอน (คืน ${REFUND_RATE * 100}% · $${fmt(info.refund)})`,
     );
     card.replaceChildren(...[
       h(

@@ -754,3 +754,82 @@ kbd {
     display: none;
   }
 }
+
+/* City progression */
+.level-pill {
+  background: #fff4cf;
+  color: #795225;
+}
+.level-pill small, .level-pill progress {
+  display: block;
+}
+.level-pill small {
+  font: 600 11px var(--font);
+  margin-bottom: 2px;
+}
+.level-pill progress {
+  width: 100%;
+  min-width: 76px;
+  height: 7px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  accent-color: #d6832b;
+}
+.level-pill progress::-webkit-progress-bar { background: #ebd5aa; }
+.level-pill progress::-webkit-progress-value { background: #dc8c33; }
+.balance { position: relative; }
+.tick-income {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  pointer-events: none;
+  padding: 2px 9px;
+  border-radius: 16px;
+  background: #f4ffe7;
+  color: #26733a;
+  font-weight: 700;
+  animation: collect 1.2s ease-out forwards;
+}
+@keyframes collect {
+  from { transform: translate(-50%, 34px); opacity: 0; }
+  18%, 65% { opacity: 1; }
+  to { transform: translate(-50%, -6px); opacity: 0; }
+}
+.level-dialog {
+  width: min(390px, 92vw);
+  max-height: 90dvh;
+  background: linear-gradient(#fff1bf, #fffbef 48%);
+  padding: 20px 24px 24px;
+  border: 3px solid #fff;
+  border-radius: 26px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  color: var(--ink);
+}
+.level-dialog[open] { animation: pop 0.25s ease-out; }
+.level-dialog::backdrop { background: #24394670; backdrop-filter: blur(3px); }
+.level-star { font-size: 42px; }
+.level-dialog h2 { font-size: 22px; margin: 4px 0; }
+.level-dialog h3 { font-size: 14px; margin: 15px 0 6px; }
+.level-dialog .chips { justify-content: center; }
+.level-dialog .chip { font-size: 13px; padding: 4px 9px; }
+.level-bonus { color: #257447; font-size: 17px; }
+.level-dialog .btn-s { margin-top: 20px; height: 40px; font-size: 15px; font-weight: 600; }
+.tile:disabled { opacity: 1; background: #ede8dd; color: #675e52; transform: none; }
+.tile:disabled .tile-ico { filter: grayscale(1); opacity: 0.55; }
+.tile:disabled .badge { background: #695649; color: white; }
+@media (min-width: 721px) {
+  .tab[data-cat="nature"] { width: 94px; }
+  .tab[data-cat="nature"] .tab-label { max-width: none; }
+}
+@media (max-width: 820px) {
+  .hud-left .bar, .sandbox-extra { display: none; }
+  .hud { gap: 4px; }
+  .hud .pill { padding: 0 7px; font-size: 12px; gap: 4px; }
+  .hud .pill .ico { font-size: 15px; }
+}
+@media (max-width: 720px) {
+  .tab[data-cat="nature"] { width: 86px; }
+  .tab[data-cat="nature"] .tab-label { display: block; max-width: none; font-size: 10px; }
+}

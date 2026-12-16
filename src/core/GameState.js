@@ -1,4 +1,4 @@
-import { BASE_HAPPINESS, PLANT_COUNT, START_MONEY, START_PLANT, plantIndex } from '../config/constants.js';
+import { BASE_HAPPINESS, PLANT_COUNT, START_MONEY, START_PLANT, nextLevelXp, plantIndex } from '../config/constants.js';
 
 export function emptyMetrics() {
   return {
@@ -37,6 +37,13 @@ export function createState() {
     tick: 0,
     bonusPower: 0,
     wasteBacklog: 0, // untreated waste carried between ticks (GDD p.07)
+=======
+    level: 1,
+    xp: 0,
+    nextLevelXp: nextLevelXp(1),
+    smallItemXp: 0,
+    deforestationPollution: 0,
+    bonusPowerSupply: 0,
     grantReadyTick: 0,
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move

@@ -3,6 +3,13 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 import { GridManager } from './GridManager.js';
 import { PlantManager } from './PlantManager.js';
 import { RoadNetwork } from './RoadNetwork.js';
+import { TreeManager } from './TreeManager.js';
+
+const nudges = [];
+for (let x = -2; x <= 2; x++) {
+  for (let z = -2; z <= 2; z++) nudges.push({ x, z, distance: Math.abs(x) + Math.abs(z) });
+}
+nudges.sort((a, b) => a.distance - b.distance);
 
 const fail = (reason) => ({ ok: false, reason });
 
@@ -26,20 +33,22 @@ export class World {
     this.grid = new GridManager();
     this.plants = new PlantManager(state);
     this.roads = new RoadNetwork(this.grid, this.plants);
-    this.buildings = new Map(); // id -> {id, defId, baseAx, baseAz, x0, z0, rot, fw, fd, connected, active}
+    this.buildings = new Map(); // shared building and tree IDs match positive grid occupancy
+    this.trees = new TreeManager(this);
     this.movingId = null;
     this.nextId = 1;
     this.version = 0;
     this.refreshStatus();
   }
 
-  reset() {
+  reset(noTrees) {
     this.buildings.clear();
     this.movingId = null;
     this.nextId = 1;
     this.grid.clearOccupancy();
     this.plants.reset();
     this.roads.reset();
+    if (!noTrees) this.trees.scatter();
     this.afterChange();
   }
 
@@ -49,7 +58,7 @@ export class World {
   }
 
   list() {
-    return [...this.buildings.values()];
+    return [...this.buildings.values()].filter((b) => !b.wild);
   }
 
   afterChange() {
@@ -64,10 +73,10 @@ export class World {
     const g = this.grid;
     for (const b of this.buildings.values()) {
       const def = BUILDING_BY_ID[b.defId];
-      b.connected = g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.occ[g.idx(x, z)] === -1);
+      b.connected = def.requiresRoad !== false && g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.occ[g.idx(x, z)] === -1);
       const riverOk = def.needsRiver ? g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.river[g.idx(x, z)] === 1) : true;
       b.riverOk = riverOk;
-      b.active = b.connected && riverOk;
+      b.active = !b.wild && (def.requiresRoad === false || b.connected) && riverOk;
     }
   }
 
@@ -92,6 +101,7 @@ export class World {
     if (!v.ok) return v;
     this.state.money -= BUILDING_BY_ID.road.cost;
     this.roads.place(bx, bz);
+    this.bus.emit('world:placed', BUILDING_BY_ID.road);
     this.afterChange();
     return { ok: true };
   }
@@ -121,10 +131,12 @@ export class World {
   }
 
   // ---------- buildings ----------
-  validate(def, x0, z0, rot, ignoreId = 0) {
+  validate(def, x0, z0, rot = 0, ignoreId = 0) {
     const g = this.grid;
+    if (!ignoreId && this.state.level < def.unlockLevel) return fail(`ปลดล็อกที่ Lv.${def.unlockLevel}`);
     const { fw, fd } = this.footprint(def, rot);
     if (this.movingId != null && ignoreId !== this.movingId) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
+    if (!Number.isInteger(rot) || rot < 0 || rot > 3) return fail('มุมหมุนไม่ถูกต้อง');
     if (!Number.isInteger(x0) || !Number.isInteger(z0)) return fail('ตำแหน่งไม่ตรงช่องที่ดิน');
     if (x0 < 0 || z0 < 0 || x0 + fw > g.w || z0 + fd > g.h) return fail('อยู่นอกแผนที่');
     const corners = [
@@ -144,6 +156,7 @@ export class World {
         const v = g.occ[i];
         if (v !== 0 && v !== ignoreId) {
           if (v === -1) overlapRoad = true;
+          else if (BUILDING_BY_ID[this.buildings.get(v)?.defId]?.isTree) return fail('ต้องตัดหรือย้ายต้นไม้ก่อน');
           else overlapBuilding = true;
         }
         if (g.river[i]) onRiver = true;
@@ -161,27 +174,38 @@ export class World {
       const riverTouch = g.touches(x0, z0, fw, fd, (x, z) => g.river[g.idx(x, z)] === 1);
       if (!riverTouch) return fail('เขื่อนต้องติดริมแม่น้ำ');
     }
-    if (!roadTouch) return fail(def.needsRiver ? 'เขื่อนต้องติดถนนด้วย' : 'อาคารต้องมีด้านที่ติดถนนอย่างน้อย 1 ช่อง');
+    if (def.requiresRoad !== false && !roadTouch) return fail(def.needsRiver ? 'เขื่อนต้องติดถนนด้วย' : 'อาคารต้องมีด้านที่ติดถนนอย่างน้อย 1 ช่อง');
     return { ok: true, fw, fd };
   }
 
-  place(def, x0, z0, rot) {
+  place(def, x0, z0, rot = 0) {
     const v = this.validate(def, x0, z0, rot);
     if (!v.ok) return v;
     this.state.money -= def.cost;
-    const id = this.nextId++;
-    const b = { id, defId: def.id, ...baseAnchor(def, x0, z0, rot), x0, z0, rot, fw: v.fw, fd: v.fd, connected: false, active: false, riverOk: true };
-    this.buildings.set(id, b);
-    this.grid.fillRect(x0, z0, v.fw, v.fd, id);
+    const building = this.insert(def, x0, z0, rot);
+    this.bus.emit('world:placed', def);
     this.afterChange();
-    return { ok: true, building: b };
+    return { ok: true, building };
+  }
+
+  // Shared by placement, forest generation and validated save restoration.
+  insert(def, x0, z0, rot, options = {}) {
+    const id = options.id ?? this.nextId;
+    this.nextId = Math.max(this.nextId, id + 1);
+    const b = {
+      id, defId: def.id, x0, z0, rot, wild: !!options.wild,
+      ...this.footprint(def, rot), ...baseAnchor(def, x0, z0, rot),
+    };
+    this.buildings.set(id, b);
+    this.grid.fillRect(x0, z0, b.fw, b.fd, id);
+    return b;
   }
 
   // Keep the committed building intact for simulation and cancellation. Only
   // its grid occupancy and rendered instance are suspended during the preview.
   beginMove(id) {
     const b = this.buildings.get(id);
-    if (!b || this.movingId != null) return fail('ย้ายอาคารนี้ไม่ได้');
+    if (!b || b.wild || this.movingId != null) return fail('ย้ายอาคารนี้ไม่ได้');
     this.movingId = id;
     this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
     this.afterChange();
@@ -211,14 +235,26 @@ export class World {
 
   rotate(id) {
     const b = this.buildings.get(id);
-    if (!b || this.movingId != null) return fail('หมุนอาคารนี้ไม่ได้');
+    if (!b || b.wild || this.movingId != null) return fail('หมุนอาคารนี้ไม่ได้');
     const def = BUILDING_BY_ID[b.defId];
     const rot = (b.rot + 1) % 4;
     const { dx, dz } = rotationOffset(def, rot);
-    const x0 = b.baseAx + dx;
-    const z0 = b.baseAz + dz;
-    const v = this.validate(def, x0, z0, rot, id);
-    if (!v.ok) return fail(`หมุนไม่ได้ เพราะ${v.reason}`);
+    // Always try the canonical position first, independent of previous nudges.
+    let target;
+    let reason;
+    for (const offset of nudges) {
+      const x0 = b.baseAx + dx + offset.x;
+      const z0 = b.baseAz + dz + offset.z;
+      const v = this.validate(def, x0, z0, rot, id);
+      if (v.ok) {
+        target = { x0, z0, v };
+        break;
+      }
+      reason ??= v.reason;
+      if (def.w === def.d) break;
+    }
+    if (!target) return fail(`หมุนไม่ได้ เพราะ${reason}`);
+    const { x0, z0, v } = target;
 
     this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
     Object.assign(b, { x0, z0, rot, fw: v.fw, fd: v.fd });
@@ -231,30 +267,34 @@ export class World {
     if (this.movingId != null) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
     if (!entity) return fail('ไม่ได้เลือกอะไร');
     if (entity.kind === 'road') return this.canDemolishRoad(entity.bx, entity.bz);
-    return this.buildings.has(entity.id) ? { ok: true } : fail('ไม่พบอาคาร');
+    const b = this.buildings.get(entity.id);
+    if (b?.wild) return this.trees.canChop(b);
+    return b ? { ok: true } : fail('ไม่พบอาคาร');
   }
 
   refundOf(entity) {
     if (entity.kind === 'road') return BUILDING_BY_ID.road.cost * REFUND_RATE;
     const b = this.buildings.get(entity.id);
-    return b ? BUILDING_BY_ID[b.defId].cost * REFUND_RATE : 0;
+    return b && !b.wild ? BUILDING_BY_ID[b.defId].cost * REFUND_RATE : 0;
   }
 
   demolish(entity) {
     const check = this.canDemolish(entity);
     if (!check.ok) return check;
     const refund = this.refundOf(entity);
+    let chopCost = 0;
     if (entity.kind === 'road') {
       this.roads.detach(entity.bx, entity.bz);
       this.roads.version++;
     } else {
       const b = this.buildings.get(entity.id);
       this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
+      if (b.wild) chopCost = this.trees.chop(b);
       this.buildings.delete(entity.id);
     }
     this.state.money += refund;
     this.afterChange();
-    return { ok: true, refund };
+    return { ok: true, refund, chopCost };
   }
 
   // ---------- queries ----------
@@ -304,7 +344,9 @@ export class World {
     const def = BUILDING_BY_ID[b.defId];
     let status = 'ok';
     let statusText = 'เชื่อมต่อถนนแล้ว — ทำงานปกติ';
-    if (!b.connected) {
+    if (def.isTree) {
+      statusText = b.wild ? `ต้นไม้ป่า · ตัดแล้วมลพิษ +${def.chopPollution}%` : `ลดมลพิษ ${-def.stats.pollution}% · ความสุข +${def.stats.happiness}`;
+    } else if (!b.connected) {
       status = 'bad';
       statusText = 'ไม่ติดถนน — ไม่ทำงาน';
     } else if (!b.riverOk) {
@@ -325,12 +367,13 @@ export class World {
       icon: def.icon,
       plant: plantLabel(this.plants.plantOfCell(b.x0, b.z0)),
       size: `${b.fw}×${b.fd}`,
-      rotation: b.rot * 90,
+      rotation: b.wild ? null : b.rot * 90,
+      chopCost: b.wild ? def.chopCost : 0,
       connected: b.connected,
       status,
       statusText,
-      canRotate: true,
-      canDemolish: { ok: true },
+      canRotate: !b.wild,
+      canDemolish: this.canDemolish(entity),
       refund: this.refundOf(entity),
       anchor: { x: b.x0 + b.fw / 2, z: b.z0 + b.fd / 2, h: 4 },
     };

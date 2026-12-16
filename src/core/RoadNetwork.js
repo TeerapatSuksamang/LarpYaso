@@ -87,7 +87,7 @@ export class RoadNetwork {
     if (!this.plants.isCellUnlocked(x0, z0)) return { ok: false, reason: 'Plant นี้ยังล็อกอยู่ — ซื้อปลดล็อกก่อน' };
     if (this.has(bx, bz)) return { ok: false, reason: 'มีถนนอยู่แล้ว', silent: true };
     const free = this.grid.rectEvery(x0, z0, ROAD_SIZE, ROAD_SIZE, (i) => this.grid.occ[i] === 0);
-    if (!free) return { ok: false, reason: 'ทับอาคารอื่น' };
+    if (!free) return { ok: false, reason: 'ทับอาคารหรือต้นไม้' };
     let touching = false;
     for (const [dx, dz] of DIRS) if (this.has(bx + dx, bz + dz)) touching = true;
     if (!touching) return { ok: false, reason: 'ถนนต้องเชื่อมต่อกับเครือข่ายถนนเดิม' };

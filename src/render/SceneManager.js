@@ -6,10 +6,9 @@ const SHADOW_SNAP = 2; // snap the shadow frustum centre so shadows don't swim w
 
 // Owns the renderer, scene, orthographic camera, lights and screen<->world helpers.
 export class SceneManager {
-  constructor(canvas) {
-    this.canvas = canvas;
+  constructor(canvas, pixelRatio = 1) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(pixelRatio, 2));
     // vibrant toy-town colour pipeline
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -41,39 +40,40 @@ export class SceneManager {
     this._ray = new THREE.Raycaster();
     this._v = new THREE.Vector3();
     this._lastShadowKey = '';
-
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
   }
 
-  resize() {
-    const w = this.canvas.clientWidth || window.innerWidth;
-    const h = this.canvas.clientHeight || window.innerHeight;
+  resize(rect) {
+    this.viewport = rect;
+    const w = Math.max(1, rect.width);
+    const h = Math.max(1, rect.height);
     this.renderer.setSize(w, h, false);
     this.cameraCtl.resize(w, h);
   }
 
-  // Convert a client (mouse) position to a world point on the ground plane (y = 0).
-  groundPoint(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
+  // Selection and ground placement share the same camera ray.
+  pointerRay(clientX, clientY) {
+    const rect = this.viewport;
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this._ray.setFromCamera(ndc, this.camera);
-    const hit = new THREE.Vector3();
-    return this._ray.ray.intersectPlane(this.raycastPlane, hit) ? hit : null;
+    return this._ray;
+  }
+
+  groundPoint(clientX, clientY) {
+    return this.pointerRay(clientX, clientY).ray.intersectPlane(this.raycastPlane, new THREE.Vector3());
   }
 
   // Cursor-centred zoom: the ground point under the cursor stays put while zooming.
   zoomAt(factor, clientX, clientY) {
     const g = this.groundPoint(clientX, clientY);
     if (!g) return this.cameraCtl.zoomBy(factor);
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.viewport;
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.cameraCtl.zoomBy(factor, g, ndc);
   }
 
   // World position -> client pixel position (and whether it's in front of the camera)
   toScreen(x, y, z) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.viewport;
     this._v.set(x, y, z).project(this.camera);
     return {
       x: rect.left + ((this._v.x + 1) / 2) * rect.width,

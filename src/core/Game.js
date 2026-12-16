@@ -6,10 +6,12 @@ import { World } from './World.js';
 
 // Orchestrates state + world + simulation. Handles UI commands arriving over the bus.
 export class Game {
-  constructor(bus) {
+  constructor(bus, { noTrees = false, world } = {}) {
     this.bus = bus;
-    this.state = createState();
-    this.world = new World(this.state, bus);
+    this.state = world?.state ?? createState();
+    this.world = world ?? new World(this.state, bus);
+    if (!world && !noTrees) this.world.trees.scatter();
+    this.noTrees = noTrees;
     this.sim = new Simulation(this.state, this.world, bus);
     this.acc = 0;
 
@@ -18,6 +20,9 @@ export class Game {
       this.refreshSelection();
     });
 
+    bus.on('state:changed', () => {
+      if (this.world.buildings.get(this.state.selected?.id)?.wild) this.refreshSelection();
+    });
     bus.on('cmd:selectTool', (t) => this.setTool(t.type, t.buildingId ?? null));
     bus.on('cmd:move', () => this.moveSelected());
     bus.on('cmd:grant', () => this.claimGrant());
@@ -69,6 +74,7 @@ export class Game {
   // ---------- tools ----------
   setTool(type, buildingId = null) {
     const st = this.state;
+    if (type === 'build' && st.level < BUILDING_BY_ID[buildingId]?.unlockLevel) return;
     if (type !== 'move') this.world.cancelMove();
     st.tool = { type, buildingId };
     if (type === 'build') st.rotation = 0;
@@ -146,6 +152,7 @@ export class Game {
   demolishEntity(entity) {
     const r = this.world.demolish(entity);
     if (!r.ok) this.toast(r.reason, 'err');
+    else if (r.chopCost) this.toast(`ตัดต้นไม้แล้ว · จ่าย $${r.chopCost}`, 'ok');
     else this.toast(`รื้อถอนแล้ว · คืนเงิน $${r.refund}`, 'ok');
     return r;
   }
@@ -160,6 +167,7 @@ export class Game {
       this.toast(r.reason, 'err');
       return r;
     }
+    this.sim.gainXp(50);
     this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();
@@ -177,7 +185,7 @@ export class Game {
 
   sandbox() {
     this.state.money += SANDBOX_MONEY;
-    this.state.bonusPower += SANDBOX_POWER;
+    this.state.bonusPowerSupply += SANDBOX_POWER;
     this.sim.recalc();
     this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');
   }
@@ -187,6 +195,9 @@ export class Game {
     this.acc = 0;
     this.alertState = {};
     this.world.reset();
+=======
+    this.world.reset(this.noTrees);
+
     this.bus.emit('reset');
     this.bus.emit('plants:changed');
     this.bus.emit('tool:changed', { tool: this.state.tool });

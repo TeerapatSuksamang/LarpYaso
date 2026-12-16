@@ -1,3 +1,4 @@
+import { Y } from './Surfaces.js';
 import * as THREE from 'three';
 import { PLANTS_X, PLANT_COUNT, PLANT_SIZE, WORLD_CELLS_X, WORLD_CELLS_Z } from '../config/constants.js';
 
@@ -8,8 +9,8 @@ const MEADOW = [0x8ee04a, 0x7bd138];
 const MEADOW_LOCKED = [0xa9c58f, 0x9ebb85];
 const WATER = { edge: 0x6fe3ef, mid: 0x4dd4e8, lockedEdge: 0x9fd2d8, lockedMid: 0x8ec7d0 };
 const STONE = { top: 0xdce8ec, inner: 0xbfd3da, outer: 0xcddde2, lockedTop: 0xc4cdc9, lockedInner: 0xaab7b5, lockedOuter: 0xb6c1bd };
-const BANK_H = 0.22;
-const WATER_H = 0.05;
+const BANK_H = Y.bank;
+const WATER_H = Y.water;
 
 // 2x2 texture repeated so every texel is exactly one sub-cell (crisp COC-style checkerboard).
 function checker(light, dark) {
@@ -97,7 +98,7 @@ export class TerrainRenderer {
       const cz = pz * PLANT_SIZE + PLANT_SIZE / 2;
       const m = new THREE.Mesh(planeGeo, this.matLocked);
       m.rotation.x = -Math.PI / 2;
-      m.position.set(cx, 0, cz);
+      m.position.set(cx, Y.grass, cz);
       m.receiveShadow = true;
       this.group.add(m);
       this.planes.push(m);
@@ -107,12 +108,12 @@ export class TerrainRenderer {
       const parts = [
         [PLANT_SIZE, t, 0, -(PLANT_SIZE - t) / 2],
         [PLANT_SIZE, t, 0, (PLANT_SIZE - t) / 2],
-        [t, PLANT_SIZE, -(PLANT_SIZE - t) / 2, 0],
-        [t, PLANT_SIZE, (PLANT_SIZE - t) / 2, 0],
+        [t, PLANT_SIZE - 2 * t, -(PLANT_SIZE - t) / 2, 0],
+        [t, PLANT_SIZE - 2 * t, (PLANT_SIZE - t) / 2, 0],
       ];
       for (const [w, d, ox, oz] of parts) {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, d), this.borderMat);
-        b.position.set(ox, 0.13, oz);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, Y.border, d), this.borderMat);
+        b.position.set(ox, Y.border / 2, oz);
         frame.add(b);
       }
       frame.position.set(cx, 0, cz);

@@ -14,32 +14,12 @@ const METRICS = [
 export function mountAnalytics({ bus, state, root }) {
   const list = h('div', { class: 'metric-list' });
   const money = h('div', { class: 'money-box' });
-  let resetArmed = 0;
-  const resetBtn = h('button', {
-    class: 'btn-s danger wide',
-    onClick: () => {
-      if (!resetArmed) {
-        resetArmed = setTimeout(() => {
-          resetArmed = 0;
-          resetBtn.textContent = '↺ Reset City';
-        }, 3000);
-        resetBtn.textContent = 'แน่ใจไหม? กดอีกครั้งเพื่อเริ่มใหม่';
-        return;
-      }
-      clearTimeout(resetArmed);
-      resetArmed = 0;
-      resetBtn.textContent = '↺ Reset City';
-      bus.emit('cmd:reset');
-    },
-  }, '↺ Reset City');
-
   const drawer = h(
     'aside',
     { class: 'drawer', hidden: true },
     h('div', { class: 'card-head' }, h('h2', {}, '📊 สถิติเมือง'), h('button', { class: 'x', onClick: () => toggle(false) }, '✕')),
     money,
     list,
-    resetBtn,
   );
   root.append(drawer);
 
@@ -57,6 +37,7 @@ export function mountAnalytics({ bus, state, root }) {
       h('div', { class: 'money-sub' }, `ตัวคูณร้านค้า ×${m.happinessMult.toFixed(2)} · โรงงาน ×${m.healthMult.toFixed(2)}`),
       h('div', { class: 'money-row' }, h('span', {}, '🔧 ค่าบำรุง / รอบ'), h('b', { class: 'down' }, signedMoney(-m.upkeep))),
       h('div', { class: 'money-row total' }, h('span', {}, 'สุทธิ'), h('b', { class: m.net >= 0 ? 'up' : 'down' }, `${signedMoney(m.net)} / รอบ`)),
+      state.deforestationPollution > 0 ? h('div', { class: 'money-sub' }, `🪓 มลพิษจากการตัดไม้ +${fmt(state.deforestationPollution)}% ก่อนหักพื้นที่สีเขียว`) : null,
       m.inactive > 0 ? h('div', { class: 'warn-line' }, `⚠️ มี ${m.inactive} อาคารที่ยังไม่ทำงาน (ไม่ติดถนน/แม่น้ำ)`) : null,
     ].filter(Boolean));
     list.replaceChildren(
