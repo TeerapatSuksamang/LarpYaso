@@ -24,6 +24,8 @@ export const SIGNAL_PHASES = [
   { id: 'ped', ns: 'red', ew: 'red', walk: true, time: T.pedStart + T.pedFinish },
 ];
 const PED_PHASE = SIGNAL_PHASES.length - 1;
+const CLEAR_BEFORE_PED = 5; // the second clearance: a pending walk request is served after it
+const CAR_TURN_MAX = 4; // game seconds a single waiting vehicle gets between pedestrian groups
 const START_PHASE = 5; // a newly lit signal starts all-red so current movements clear first
 
 // Edge id between a block and its neighbour in direction d (same id from either side).
@@ -34,10 +36,20 @@ export function edgeId(bx, bz, d) {
   return `${bx},${bz - 1},z`;
 }
 
+// The two curb points of a crossing that spans a road running along `axis`.
+function curbEnds(x, z, axis) {
+  const w = 1.6; // sidewalk line, as in the NPC sidewalk graph
+  return axis === 'x' ? [{ x, z: z - w }, { x, z: z + w }] : [{ x: x - w, z }, { x: x + w, z }];
+}
+
 export class RoadControls {
   constructor(roads) {
     this.roads = roads;
-    this.pedWaiting = () => false; // hook for pedestrians waiting at a marked crossing (NPC system)
+    // Junction has a pedestrian request (derived from the curb queues; tests may override).
+    this.pedWaiting = (key) => this.junctionRequested(key);
+    // Vehicle hooks set by the NPC system: a vehicle is on the stripes / waits at the stripes.
+    this.vehicleAt = () => false;
+    this.vehicleQueued = () => false;
     this.reset();
   }
 
@@ -48,6 +60,7 @@ export class RoadControls {
     this.arms = new Map(); // junction block key -> arm bit mask at the last sync
     this.lights3 = new Map(); // junction block key -> three-way preference (kept while four-way)
     this.signals = new Map(); // junction block key -> {i, t}; live only, never saved
+    this.ped = new Map(); // crossing id -> {state, t, waiting:Set, crossers:Map, passed}; live only
     this.seenRoadVersion = -1;
     this.version = 0;
   }
@@ -187,25 +200,190 @@ export class RoadControls {
 
   // Every marking to draw, one per crossing: {x, z, axis}. axis = direction of the road it spans.
   markings() {
-    const out = [];
-    const drawn = new Set();
-    for (const [key, m] of this.arms) {
-      const b = this.roads.blocks.get(key);
-      for (let d = 0; d < 4; d++) {
-        if (!(m & (1 << d))) continue;
-        const e = edgeId(b.bx, b.bz, d);
-        if (!this.crossings.has(e) || drawn.has(e)) continue;
-        drawn.add(e);
-        out.push(this.armMark(b.bx, b.bz, d));
+    return this.crossingIds().map((id) => this.crossingGeom(id));
+  }
+
+  // ---------- crossing identity and geometry (shared by NPCs and render) ----------
+  // Ids: a junction edge "bx,bz,axis", or "m:<blockKey>" for a mid-block crossing.
+  crossingIds() {
+    return [...this.crossings, ...[...this.mid].map((k) => `m:${k}`)];
+  }
+
+  crossingExists(id) {
+    return id.startsWith('m:') ? this.mid.has(Number(id.slice(2))) : this.crossings.has(id);
+  }
+
+  // The two blocks an edge joins, and the junction that draws it (the lower key), with the
+  // direction from that junction towards the other block.
+  edgeOwner(e) {
+    const [bx, bz, axis] = e.split(',');
+    const a = { bx: Number(bx), bz: Number(bz) };
+    const b = axis === 'x' ? { bx: a.bx + 1, bz: a.bz } : { bx: a.bx, bz: a.bz + 1 };
+    const ka = this.roads.key(a.bx, a.bz);
+    const kb = this.roads.key(b.bx, b.bz);
+    const junctions = [ka, kb].filter((k) => this.arms.has(k));
+    const own = junctions.length ? Math.min(...junctions) : ka;
+    return own === ka
+      ? { ...a, key: ka, dir: axis === 'x' ? 0 : 2, junctions }
+      : { ...b, key: kb, dir: axis === 'x' ? 1 : 3, junctions };
+  }
+
+  // {x, z, axis, ends:[p, q], junctions}: centre, the road direction it spans, and its two curbs.
+  crossingGeom(id) {
+    if (id.startsWith('m:')) {
+      const b = this.roads.blocks.get(Number(id.slice(2)));
+      const x = b.bx * ROAD_SIZE + ROAD_SIZE / 2;
+      const z = b.bz * ROAD_SIZE + ROAD_SIZE / 2;
+      const axis = this.mask(b.bx, b.bz) === 0b0011 ? 'x' : 'z';
+      return { id, x, z, axis, ends: curbEnds(x, z, axis), junctions: [] };
+    }
+    const o = this.edgeOwner(id);
+    const mark = this.armMark(o.bx, o.bz, o.dir);
+    return { id, ...mark, ends: curbEnds(mark.x, mark.z, mark.axis), junctions: o.junctions, owner: o };
+  }
+
+  litJunctionsOf(id) {
+    return id.startsWith('m:') ? [] : this.edgeOwner(id).junctions.filter((k) => this.lightsOn(k));
+  }
+
+  // ---------- pedestrian signals at every crossing (GDD p.11, test 20) ----------
+  pedEntry(id) {
+    let p = this.ped.get(id);
+    if (!p) this.ped.set(id, (p = { state: 'idle', t: 0, waiting: new Set(), crossers: new Map(), passed: false }));
+    return p;
+  }
+
+  pedJoin(id, who) { this.pedEntry(id).waiting.add(who); }
+
+  pedLeave(id, who) { this.ped.get(id)?.waiting.delete(who); }
+
+  // Forget a resident everywhere (retired, rerouted or arrived).
+  pedForget(who) {
+    for (const p of this.ped.values()) {
+      p.waiting.delete(who);
+      p.crossers.delete(who);
+    }
+  }
+
+  pedMayStart(id) { return this.ped.get(id)?.state === 'walk'; }
+
+  pedStart(id, who, remaining, speed) {
+    const p = this.pedEntry(id);
+    p.waiting.delete(who);
+    p.crossers.set(who, { remaining, speed });
+  }
+
+  pedProgress(id, who, remaining) {
+    const c = this.ped.get(id)?.crossers.get(who);
+    if (c) c.remaining = remaining;
+  }
+
+  pedDone(id, who) { this.ped.get(id)?.crossers.delete(who); }
+
+  // Whole game seconds until the last crosser reaches the far curb (rounded up).
+  clearanceLeft(p) {
+    let t = 0;
+    for (const c of p.crossers.values()) t = Math.max(t, c.remaining / c.speed);
+    return Math.ceil(t - 1e-9);
+  }
+
+  // What both curb signals show: {figure: 'stand'|'walk', countdown: whole seconds or null}.
+  pedSignal(id) {
+    const p = this.ped.get(id);
+    if (!p || p.state !== 'walk') {
+      const countdown = p && p.state === 'clear' ? this.clearanceLeft(p) : null;
+      return { figure: 'stand', countdown, state: p?.state ?? 'idle', queue: p?.waiting.size ?? 0 };
+    }
+    return { figure: 'walk', countdown: null, state: 'walk', queue: p.waiting.size };
+  }
+
+  // Must vehicles stop before these stripes? Committed vehicles (past the line) ignore it.
+  vehicleHold(id) {
+    const p = this.ped.get(id);
+    if (!p) return false;
+    if (p.crossers.size > 0 || p.state === 'walk' || p.state === 'clear') return true;
+    // A request makes drivers yield, except where vehicle lights already decide (signalised).
+    return p.state === 'requested' && this.litJunctionsOf(id).length === 0;
+  }
+
+  // During the one-car turn between groups the vehicle reports that it went through.
+  notePass(id) {
+    const p = this.ped.get(id);
+    if (p?.state === 'car') p.passed = true;
+  }
+
+  junctionRequested(key) {
+    for (const [id, p] of this.ped) {
+      if (!p.waiting.size || id.startsWith('m:')) continue;
+      if (this.edgeOwner(id).junctions.includes(key)) return true;
+    }
+    return false;
+  }
+
+  junctionCrossers(key) {
+    for (const [id, p] of this.ped) {
+      if (!p.crossers.size || id.startsWith('m:')) continue;
+      if (this.edgeOwner(id).junctions.includes(key)) return true;
+    }
+    return false;
+  }
+
+  // A shared crossing needs every lit junction it touches to reach its pedestrian phase together.
+  partnersReady(key) {
+    for (const [id, p] of this.ped) {
+      if (!p.waiting.size || id.startsWith('m:')) continue;
+      const lit = this.litJunctionsOf(id);
+      if (!lit.includes(key)) continue;
+      for (const other of lit) {
+        const s = this.signals.get(other);
+        if (other !== key && !(s && (s.i === CLEAR_BEFORE_PED || s.i === PED_PHASE))) return false;
       }
     }
-    for (const key of this.mid) {
-      const b = this.roads.blocks.get(key);
-      const cx = b.bx * ROAD_SIZE + ROAD_SIZE / 2;
-      const cz = b.bz * ROAD_SIZE + ROAD_SIZE / 2;
-      out.push({ x: cx, z: cz, axis: this.mask(b.bx, b.bz) === 0b0011 ? 'x' : 'z' });
+    return true;
+  }
+
+  // Advance every crossing's pedestrian signal (after the vehicle signals).
+  advancePed(dt) {
+    for (const [id, p] of this.ped) {
+      const exists = this.crossingExists(id);
+      if (!exists) {
+        // Removed stripes: the pair goes once anyone crossing reaches the sidewalk.
+        p.waiting.clear();
+        if (!p.crossers.size) this.ped.delete(id);
+        else p.state = 'clear';
+        continue;
+      }
+      const lit = this.litJunctionsOf(id);
+      if (lit.length) {
+        const walk = lit.every((k) => {
+          const s = this.signals.get(k);
+          return s && s.i === PED_PHASE && s.t < T.pedStart;
+        });
+        const inPed = lit.some((k) => this.signals.get(k)?.i === PED_PHASE);
+        p.state = walk ? 'walk' : p.crossers.size || inPed ? 'clear' : p.waiting.size ? 'requested' : 'idle';
+        continue;
+      }
+      const next = () => {
+        p.state = p.waiting.size ? 'requested' : 'idle';
+        p.t = 0;
+      };
+      p.t += dt;
+      if (p.state === 'idle') {
+        if (p.waiting.size) next();
+      } else if (p.state === 'requested') {
+        if (!p.waiting.size) next(); // nobody left: cancel the request
+        else if (!this.vehicleAt(id)) { p.state = 'walk'; p.t = 0; } // committed vehicles have passed
+      } else if (p.state === 'walk') {
+        if (p.t >= T.pedStart) { p.state = 'clear'; p.t = 0; }
+      } else if (p.state === 'clear') {
+        if (!p.crossers.size) {
+          if (this.vehicleQueued(id)) Object.assign(p, { state: 'car', t: 0, passed: false });
+          else next();
+        }
+      } else if (p.state === 'car') {
+        if (p.passed || !this.vehicleQueued(id) || p.t >= CAR_TURN_MAX) next();
+      }
     }
-    return out;
   }
 
   // ---------- traffic lights ----------
@@ -249,12 +427,28 @@ export class RoadControls {
       let s = this.signals.get(key);
       if (!s) this.signals.set(key, (s = { i: START_PHASE, t: 0 }));
       s.t += dtSec;
-      while (s.t >= SIGNAL_PHASES[s.i].time) {
-        s.t -= SIGNAL_PHASES[s.i].time;
+      for (;;) {
+        if (s.i === PED_PHASE) {
+          // Walk for 3 s, then hold every vehicle until the last pedestrian has crossed.
+          if (s.t < T.pedStart || this.junctionCrossers(key)) break;
+          s.t -= T.pedStart;
+          s.i = 0;
+          continue;
+        }
+        const time = SIGNAL_PHASES[s.i].time;
+        if (s.t < time) break;
+        if (s.i === CLEAR_BEFORE_PED && this.pedWaiting(key)) {
+          if (!this.partnersReady(key)) { s.t = time; break; } // wait for the other junction
+          s.t -= time;
+          s.i = PED_PHASE;
+          continue;
+        }
+        s.t -= time;
         s.i = (s.i + 1) % SIGNAL_PHASES.length;
-        if (s.i === PED_PHASE && !this.pedWaiting(key)) s.i = 0;
+        if (s.i === PED_PHASE) s.i = 0;
       }
     }
+    this.advancePed(dtSec);
   }
 
   // {phase, ns, ew, walk} for a lit junction, null when it has no lights.
