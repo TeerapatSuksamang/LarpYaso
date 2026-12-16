@@ -7,10 +7,12 @@ import { SoundManager } from './core/SoundManager.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
 import { BuildingRenderer } from './render/BuildingRenderer.js';
+import { CitizenSystem } from './render/CitizenSystem.js';
 import { EcoAtmosphere } from './render/EcoAtmosphere.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
+import { TrafficSystem } from './render/TrafficSystem.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
 import { UIManager } from './ui/UIManager.js';
 
@@ -33,7 +35,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- 3D layer ----
 const canvas = document.getElementById('game-canvas');
-const sceneMgr = new SceneManager(canvas, window.devicePixelRatio);
+const sceneMgr = new SceneManager(canvas, Math.min(window.devicePixelRatio || 1, 2));
 const resize = () => sceneMgr.resize(canvas.getBoundingClientRect());
 resize();
 window.addEventListener('resize', resize);
@@ -43,6 +45,8 @@ const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
+const traffic = new TrafficSystem({ scene: sceneMgr.scene, world: game.world, assets, state: game.state });
+const citizens = new CitizenSystem({ scene: sceneMgr.scene, world: game.world, assets, state: game.state });
 const atmosphere = new EcoAtmosphere({
   bus, sceneMgr, terrain, world: game.world, initialEco: game.state.metrics.environment,
 });
@@ -90,6 +94,8 @@ function frame(now) {
   sceneMgr.update(dt);
   terrain.update(t);
   atmosphere.update(t, dt);
+  traffic.update(dt);
+  citizens.update(dt);
   buildings.update(t, dt);
   overlay.update(t);
   overlay.updateButtons(t, sceneMgr.cameraCtl);
@@ -107,4 +113,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // handy for debugging in the browser console
-window.__city = { game, sceneMgr, bus, overlay };
+window.__city = { game, sceneMgr, bus, overlay, traffic, citizens };

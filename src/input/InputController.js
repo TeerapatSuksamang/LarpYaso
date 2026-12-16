@@ -1,4 +1,5 @@
 import { ROAD_SIZE } from '../config/constants.js';
+import { TouchTracker } from './touchGesture.js';
 
 const CLICK_SLOP = 5; // px
 
@@ -20,6 +21,7 @@ export class InputController {
     this.paint = null; // {bx, bz}
     this.downAt = null;
     this.lastHint = '';
+    this.touch = new TouchTracker(CLICK_SLOP + 3); // fingers pan and pinch; only a still tap acts
 
     const c = canvas;
     c.addEventListener('pointerdown', (e) => this.onDown(e));
@@ -139,6 +141,7 @@ export class InputController {
   }
 
   onDown(e) {
+    if (e.pointerType === 'touch') return this.touchDown(e);
     this.track(e);
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic/unknown pointer */ }
     const tool = this.state.tool;
@@ -181,6 +184,7 @@ export class InputController {
   }
 
   onMove(e) {
+    if (e.pointerType === 'touch') return this.touchMove(e);
     this.track(e);
     if (this.pan) {
       this.sceneMgr.cameraCtl.dragBy(e.clientX - this.pan.x, e.clientY - this.pan.y);
@@ -223,6 +227,7 @@ export class InputController {
   }
 
   onUp(e) {
+    if (e.pointerType === 'touch') return this.touchUp(e);
     try { this.canvas.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
     if (this.pan) {
       this.pan = null;
@@ -238,6 +243,39 @@ export class InputController {
       }
     }
     this.downAt = null;
+  }
+
+  // ---------- touch ----------
+  // 1 finger drag pans, 2 fingers pinch-zoom (and pan), and a short still tap places or selects exactly
+  // like a click. Nothing is placed on finger-down, so starting a pan never drops a building or road.
+  touchDown(e) {
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    this.touch.down(e.pointerId, e.clientX, e.clientY);
+  }
+
+  touchMove(e) {
+    const g = this.touch.move(e.pointerId, e.clientX, e.clientY);
+    if (!g) return;
+    if (!this.pan) {
+      this.pan = { x: e.clientX, y: e.clientY };
+      this.sceneMgr.cameraCtl.beginDrag();
+    }
+    if (g.type === 'pinch' && g.factor > 0 && Math.abs(g.factor - 1) > 0.002) this.sceneMgr.zoomAt(g.factor, g.cx, g.cy);
+    this.sceneMgr.cameraCtl.dragBy(g.dx, g.dy);
+  }
+
+  touchUp(e) {
+    try { this.canvas.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+    const result = e.type === 'pointercancel' ? (this.touch.cancel(), null) : this.touch.up(e.pointerId);
+    if (this.touch.count === 0 && this.pan) {
+      this.pan = null;
+      this.sceneMgr.cameraCtl.endDrag();
+    }
+    if (result === 'tap') {
+      const click = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, button: 0, pointerType: 'mouse' };
+      this.onDown(click);
+      this.onUp(click);
+    }
   }
 
   startPan(e) {
