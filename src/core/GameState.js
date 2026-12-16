@@ -35,9 +35,7 @@ export function createState() {
     money: START_MONEY,
     speed: 1, // 0 pause, 1, 2
     tick: 0,
-    bonusPower: 0,
     wasteBacklog: 0, // untreated waste carried between ticks (GDD p.07)
-=======
     level: 1,
     xp: 0,
     nextLevelXp: nextLevelXp(1),

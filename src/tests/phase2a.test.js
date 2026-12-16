@@ -121,18 +121,19 @@ test('catalogue gates, cumulative rewards, placement cap and Plant XP', () => {
   assert.equal(world.validate(defs.oil, 120, 100, 0).ok, false);
 });
 
-test('economy event uses gross revenue and school multiplier, with minimum tick XP', () => {
+// School was removed with GDD decision D5, so tick XP is 15% of gross income with no multiplier.
+test('economy event uses gross revenue, with minimum tick XP', () => {
   const { game, state, world } = boot('?notrees=1&level=4');
   const ticks = [];
   game.bus.on('economy:tick', (e) => ticks.push(e));
   game.update(10000);
   assert.equal(state.xp, 5);
-  place(world, 'school', 100, 100);
+  place(world, 'police', 100, 100);
   place(world, 'house_large', 105, 100);
   const xp = state.xp;
   game.update(10000);
-  assert.equal(state.xp - xp, 10);
-  assert.deepEqual(ticks.at(-1), { income: 60, net: 45, xp: 10 });
+  assert.equal(state.xp - xp, 9);
+  assert.deepEqual(ticks.at(-1), { income: 60, net: 45, xp: 9 });
 });
 
 test('save preserves committed nudge, trees, roads, grants and health without replaying rewards', () => {

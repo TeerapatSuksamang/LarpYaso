@@ -1,8 +1,6 @@
 import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
 import { fmt, fmtMoney, h, signedMoney } from './dom.js';
-=======
 import { mountLevels } from './levels.js';
-import { fmt, h, signedMoney } from './dom.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
 export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {

@@ -1,11 +1,8 @@
-
 import {
   BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
-  HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, TAX_PER_CITIZEN, WASTE_BANDS, WASTE_METER_UNITS,
+  HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, SMALL_ITEM_XP_CAP, TAX_PER_CITIZEN,
+  WASTE_BANDS, WASTE_METER_UNITS, nextLevelXp,
 } from '../config/constants.js';
-=======
-import { BASE_HAPPINESS, TAX_PER_CITIZEN, nextLevelXp, SMALL_ITEM_XP_CAP } from '../config/constants.js';
-
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { processWaste } from './WasteSystem.js';
 
@@ -56,10 +53,8 @@ export class Simulation {
 
     // 1 Snapshot
     const population = sum('pop');
-=======
-    const supply = sum('supply') + s.bonusPowerSupply;
     const demand = sum('demand');
-    const plantSupply = sum('supply') + s.bonusPower;
+    const plantSupply = sum('supply') + s.bonusPowerSupply;
 
     // 2 Waste and power
     const totals = Object.fromEntries(WASTE_KEYS.map((k) => [k, sum(k)]));
@@ -68,13 +63,9 @@ export class Simulation {
     const meter = Math.min(100, Math.round((w.left / WASTE_METER_UNITS) * 100));
     const band = WASTE_BANDS.find((b) => meter <= b.max);
 
-
-    // 3 Quality of life
-    const pollution = clamp(sum('pollution') + w.pollution + band.pollution);
+    // 3 Quality of life. Chopped trees add lasting deforestation pollution on top of the GDD sources.
+    const pollution = clamp(sum('pollution') + s.deforestationPollution + w.pollution + band.pollution);
     const targetHealth = clamp(baseHealth(pollution) + sum('health') - band.health);
-=======
-    const pollution = clamp(sum('pollution') + s.deforestationPollution);
-    const targetHealth = clamp(baseHealth(pollution) + sum('health'));
 
     const current = s.metrics.health;
     const health = advance ? current + clamp(targetHealth - current, -HEALTH_STEP, HEALTH_STEP) : current;
@@ -116,8 +107,7 @@ export class Simulation {
       s.money = Math.max(0, s.money + net);
       s.tick++;
       s.smallItemXp = 0;
-      const schools = active.filter((def) => def.id === 'school').length;
-      const xp = Math.max(5, Math.floor(income * 0.15 * (1 + 0.15 * schools)));
+      const xp = Math.max(5, Math.floor(income * 0.15));
       this.gainXp(xp);
       this.bus.emit('economy:tick', { income, net, xp });
     }

@@ -8,6 +8,11 @@ Decision status:
 - D1, D2, D4 and D6: still on the current rules, as recommended.
 - D3: grant condition still open. The current rule is kept.
 - The waste penalty uses the closing backlog, as proposed.
+- Merge with Mix's Phase 2A (`fix/merge-gus-mix`):
+  - D5 also removed the school XP multiplier.
+  - Trees are decoration on top of the 20 GDD types.
+  - Deforestation pollution adds to GDD pollution.
+  - Bringing the school back needs a new owner decision.
 
 ## A. Owner decisions (D1–D7)
 

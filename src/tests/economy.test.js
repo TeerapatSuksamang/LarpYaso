@@ -35,17 +35,18 @@ const CITY_A = [...BASE, 'factory_chem', 'coal'];
 const CITY_B = [...BASE, 'factory_chem', 'solar'];
 const CITY_C = [...BASE, 'factory_green', 'solar'];
 
-test('catalogue has 8 categories and 20 types, as listed on GDD page 05', () => {
+test('catalogue has 8 categories and 20 types, as listed on GDD page 05 (trees are decor on top)', () => {
+  const types = BUILDINGS.filter((b) => !b.isTree);
   assert.equal(CATEGORIES.length, 8);
-  assert.equal(BUILDINGS.length, 20);
-  const count = (cat) => BUILDINGS.filter((b) => b.category === cat).length;
+  assert.equal(types.length, 20);
+  const count = (cat) => types.filter((b) => b.category === cat).length;
   assert.deepEqual(CATEGORIES.map((c) => count(c.id)), [3, 2, 3, 5, 1, 3, 1, 2]);
   assert.equal(defs.school, undefined);
   assert.equal(defs.factory_recycle, undefined);
 });
 
 test('01 new game: $5,000, nothing built, one tick leaves cash unchanged', () => {
-  const game = new Game(new EventBus());
+  const game = new Game(new EventBus(), { noTrees: true });
   game.start();
   const { state } = game;
   assert.deepEqual([state.money, game.world.list().length, state.metrics.population], [5000, 0, 0]);
@@ -55,7 +56,7 @@ test('01 new game: $5,000, nothing built, one tick leaves cash unchanged', () =>
 });
 
 test('02 build a small house and demolish it before settlement: $4,950, single refund', () => {
-  const game = new Game(new EventBus());
+  const game = new Game(new EventBus(), { noTrees: true });
   game.start();
   const r = game.world.place(defs.house_small, 82, 100, 0);
   assert.ok(r.ok, r.reason);
@@ -67,8 +68,8 @@ test('02 build a small house and demolish it before settlement: $4,950, single r
 
 test('03 power shortage: demand 40, output 20 halves business revenue, tax unchanged', () => {
   const ids = ['house_medium', 'house_medium', 'factory_chem', 'police', 'fire'];
-  const full = cityOf(ids, { bonusPower: 40 }).m();
-  const half = cityOf(ids, { bonusPower: 20 }).m();
+  const full = cityOf(ids, { bonusPowerSupply: 40 }).m();
+  const half = cityOf(ids, { bonusPowerSupply: 20 }).m();
   assert.deepEqual([half.demand, half.supply, half.powerRatio], [40, 20, 0.5]);
   assert.equal(half.breakdown.industry, full.breakdown.industry / 2);
   assert.equal(half.breakdown.tax, full.breakdown.tax);
@@ -131,7 +132,7 @@ test('06 accounts: cities A, B and C match the page-09 worked example at steady 
 });
 
 test('waste overflow: a full meter adds pollution and costs health and happiness', () => {
-  const city = cityOf(['factory_chem'], { wasteBacklog: 90, bonusPower: 20 });
+  const city = cityOf(['factory_chem'], { wasteBacklog: 90, bonusPowerSupply: 20 });
   const m = city.m();
   assert.equal(m.waste.meter, 100);
   assert.equal(m.waste.level, 3);
@@ -149,14 +150,14 @@ test('incinerator power counts toward the power ratio; idle facilities still pay
 });
 
 test('09 pause freezes cash and the waste backlog', () => {
-  const game = new Game(new EventBus());
+  const game = new Game(new EventBus(), { noTrees: true });
   game.start();
-  assert.ok(game.world.place(defs.house_medium, 82, 100, 0).ok);
+  assert.ok(game.world.place(defs.house_small, 82, 100, 0).ok); // level 1 building
   game.setSpeed(0);
   const before = [game.state.money, game.state.wasteBacklog, game.state.tick];
   game.update(60000);
   assert.deepEqual([game.state.money, game.state.wasteBacklog, game.state.tick], before);
   game.setSpeed(1);
   game.update(10000);
-  assert.equal(game.state.wasteBacklog, 3);
+  assert.equal(game.state.wasteBacklog, 1);
 });
