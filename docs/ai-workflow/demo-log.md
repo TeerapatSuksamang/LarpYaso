@@ -1,9 +1,10 @@
-# AI Workflow Log — Little Big Earth
+# AI Workflow Log — Demo project (Little Big Earth)
 
-One chronological record of AI work: the instruction, who did it, the result, the issues and how they were resolved.
+One chronological record of AI work on the playable demo (code, tests, builds, releases). GDD writing has its own log, `docs/ai-workflow/gdd-log.md`.
+Each entry gives the instruction, who did it, the result, the issues and how they were resolved.
 - **Who writes it:** the Managers chat only. It appends new entries and never rewrites old ones.
 - **Detail:** per-chat details live in `ai-logs/` (never edited). Live status lives in `BACKLOG.md`.
-- **Missing history:** to collect history from other chats, give them `docs/prompts/ai-history-recall.md` and paste their answer here.
+- **Missing history:** to collect history from other chats, give them `docs/prompts/recall-demo.md` and paste their answer here.
 
 Entry format: date · title, then Chat/Branch, Instruction (given by), Work done, Result, Issues, Resolution, Docs, Pushed.
 
@@ -128,7 +129,7 @@ Entry format: date · title, then Chat/Branch, Instruction (given by), Work done
 
 ### Workflow log and recall prompt
 - **Instruction:** owner: create a document of the AI workflow history, and a prompt for other AIs to recall theirs
-- **Work done:** this file, and `docs/prompts/ai-history-recall.md`
+- **Work done:** this file, and `docs/prompts/recall-demo.md`
 
 ## Still open
 - Owner: approve the local integration branch (package A). Then B–F can start.
