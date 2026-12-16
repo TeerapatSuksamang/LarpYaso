@@ -1,6 +1,7 @@
 import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
 import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 import { mountLevels } from './levels.js';
+import { mountStatTooltips } from './statTooltips.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
 export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
@@ -31,6 +32,14 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     setTimeout(() => rise.remove(), 1200);
   });
 
+  const tips = mountStatTooltips({ bus, root });
+  const healthPill = pill('❤️', 'สุขภาพของประชาชน', health);
+  const happyPill = pill('😊', 'ความสุขของประชาชน', happy);
+  const envPill = pill('🌿', 'สิ่งแวดล้อม (100 − มลพิษ)', env);
+  tips.attach(healthPill, 'health');
+  tips.attach(happyPill, 'happiness');
+  tips.attach(envPill, 'eco');
+
   const left = h(
     'div',
     { class: 'hud hud-left' },
@@ -38,9 +47,9 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     balance,
     pill('👥', 'ประชากร', pop),
     pill('⚡', 'ไฟฟ้า ใช้ / ผลิต', energy, h('span', { class: 'bar' }, energyFill)),
-    pill('❤️', 'สุขภาพของประชาชน', health),
-    pill('😊', 'ความสุขของประชาชน', happy),
-    pill('🌿', 'สิ่งแวดล้อม (100 − มลพิษ)', env),
+    healthPill,
+    happyPill,
+    envPill,
     wastePill,
     grant,
   );
@@ -54,9 +63,17 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   ].map(([label, sp, title]) =>
     h('button', { class: 'seg', title, 'data-speed': sp, onClick: () => bus.emit('cmd:speed', { speed: sp }) }, label),
   );
+  const muteBtn = h('button', {
+    class: 'pill btn mute', title: 'เปิด/ปิดเสียง', 'aria-label': 'เปิด/ปิดเสียง', onClick: () => bus.emit('cmd:toggleMute'),
+  }, '🔊');
+  bus.on('audio:changed', ({ muted }) => {
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+  });
   const right = h(
     'div',
     { class: 'hud hud-right' },
+    muteBtn,
     plantBtn,
     h('button', { class: 'pill btn', title: 'สถิติเมือง (Analytics)', onClick: toggleAnalytics }, h('b', { class: 'ico' }, '📊'), 'สถิติ'),
     h('div', { class: 'pill seg-group' }, ...speedBtns),

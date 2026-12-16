@@ -2,9 +2,12 @@ import { BUILDINGS } from './data/buildings.js';
 import { EventBus } from './core/EventBus.js';
 import { SaveManager } from './core/SaveManager.js';
 import { Game } from './core/Game.js';
+import { computeBreakdown } from './core/ScoreBreakdown.js';
+import { SoundManager } from './core/SoundManager.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
 import { BuildingRenderer } from './render/BuildingRenderer.js';
+import { EcoAtmosphere } from './render/EcoAtmosphere.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
@@ -18,6 +21,11 @@ try { storage = window.localStorage; } catch { /* private browsing */ }
 const saves = new SaveManager(storage);
 const options = saves.boot(bus, new URL(window.location.href), (url) => history.replaceState(history.state, '', url));
 const game = new Game(bus, options);
+
+// ---- audio: procedural SFX, unlocked by the first user gesture ----
+const AudioCtor = window.AudioContext || window.webkitAudioContext;
+const sound = new SoundManager(bus, { storage, createContext: AudioCtor ? () => new AudioCtor() : null });
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => sound.unlock(), { passive: true });
 window.addEventListener('pagehide', () => saves.flush());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saves.flush();
@@ -35,9 +43,19 @@ const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
+const atmosphere = new EcoAtmosphere({
+  bus, sceneMgr, terrain, world: game.world, initialEco: game.state.metrics.environment,
+});
 
 // ---- input + UI ----
 const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root') });
+
+// ---- HUD cause-and-effect data (read-only view of the same state the simulation just computed) ----
+const publishBreakdown = () => bus.emit('breakdown:changed', computeBreakdown(game.state, game.world.list()));
+bus.on('metrics:changed', publishBreakdown);
+bus.on('world:changed', publishBreakdown);
+publishBreakdown();
+sound.broadcast();
 
 // ---- wire core events to the 3D layer ----
 let anchor = null;
@@ -71,6 +89,7 @@ function frame(now) {
   game.update(dt * 1000);
   sceneMgr.update(dt);
   terrain.update(t);
+  atmosphere.update(t, dt);
   buildings.update(t, dt);
   overlay.update(t);
   overlay.updateButtons(t, sceneMgr.cameraCtl);

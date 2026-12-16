@@ -69,6 +69,12 @@ export class Game {
 
   toast(text, kind = 'info') {
     this.bus.emit('toast', { text, kind });
+    if (kind === 'err') this.sfx('error');
+  }
+
+  // Sound cue for the audio layer (SoundManager). Pure notification, no state.
+  sfx(name) {
+    this.bus.emit('sfx', { name });
   }
 
   // ---------- tools ----------
@@ -93,12 +99,16 @@ export class Game {
     if (st.tool.type === 'build' || st.tool.type === 'move') {
       st.rotation = (st.rotation + 1) % 4;
       this.bus.emit('rotation:changed', { rotation: st.rotation });
+      this.sfx('rotate');
       return;
     }
     if (st.selected?.kind === 'building') {
       const r = this.world.rotate(st.selected.id);
       if (!r.ok) this.toast(r.reason, 'err');
-      else this.toast('หมุนอาคารแล้ว', 'ok');
+      else {
+        this.toast('หมุนอาคารแล้ว', 'ok');
+        this.sfx('rotate');
+      }
     }
   }
 
@@ -132,6 +142,7 @@ export class Game {
       this.setTool('select');
       this.select({ kind: 'building', id: r.building.id });
       this.toast('ย้ายอาคารแล้ว ฟรี $0', 'ok');
+      this.sfx('move');
     }
     return r;
   }
@@ -139,21 +150,30 @@ export class Game {
   placeBuilding(def, x0, z0) {
     const r = this.world.place(def, x0, z0, this.state.rotation);
     if (!r.ok) this.toast(r.reason, 'err');
-    else this.toast(`วาง ${def.th} แล้ว`, 'ok');
+    else {
+      this.toast(`วาง ${def.th} แล้ว`, 'ok');
+      this.sfx('place');
+    }
     return r;
   }
 
   placeRoad(bx, bz) {
     const r = this.world.placeRoad(bx, bz);
     if (!r.ok && !r.silent) this.toast(r.reason, 'err');
+    else if (r.ok) this.sfx('road');
     return r;
   }
 
   demolishEntity(entity) {
     const r = this.world.demolish(entity);
     if (!r.ok) this.toast(r.reason, 'err');
-    else if (r.chopCost) this.toast(`ตัดต้นไม้แล้ว · จ่าย $${r.chopCost}`, 'ok');
-    else this.toast(`รื้อถอนแล้ว · คืนเงิน $${r.refund}`, 'ok');
+    else if (r.chopCost) {
+      this.toast(`ตัดต้นไม้แล้ว · จ่าย $${r.chopCost}`, 'ok');
+      this.sfx('chopTree');
+    } else {
+      this.toast(`รื้อถอนแล้ว · คืนเงิน $${r.refund}`, 'ok');
+      this.sfx('demolish');
+    }
     return r;
   }
 

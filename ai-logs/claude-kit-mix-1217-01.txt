@@ -1,0 +1,44 @@
+Session log: claude-kit-mix-1217-01
+Date: 2026-12-17
+Model: Claude Sonnet 5.5
+Branch: mix-update (not master, not Gus-Update)
+
+PROMPT SUMMARY
+Phase 2B for Little Big Earth: Eco atmosphere and smog, HUD breakdown tooltips, procedural Web Audio SFX.
+No Start Menu and no win condition. No change to economy or GDD formulas. Keep the 32 existing tests passing.
+Never touch ai-logs contents, never run destructive git commands.
+
+STEPS
+1. git status clean on master. git fetch origin. Checked out mix-update (was 1 commit ahead of master: xim_test.md).
+2. origin/master had zero conflict markers, so merged origin/master into mix-update (clean, no conflicts).
+   Result commit 8bdc51a. Marker grep over src and *.md found none. Baseline: 32/32 tests pass.
+3. Implemented Phase 2B in dedicated modules.
+4. Ran 45 tests (32 old + 13 new), npx vite build, and a browser check with a temporary dev server on port 5180.
+
+FILES CREATED
+- src/render/ecoProfile.js        pure eco tiers, keyframe blend, smoothing, sprite budget
+- src/render/EcoAtmosphere.js     lights, sky, FogExp2, river tint, pooled smog sprites and smoke wisps
+- src/core/ScoreBreakdown.js      eco, happiness and health breakdown data and Thai tips
+- src/core/SoundManager.js        lazy AudioContext, nine procedural sounds, throttle, mute persistence
+- src/ui/statTooltips.js          hover, focus and tap popover
+- src/tests/phase2b.test.js       13 tests
+
+FILES MODIFIED
+- src/main.js        wires SoundManager, EcoAtmosphere and breakdown:changed (light edits)
+- src/core/Game.js   sfx() helper and sfx emits (place, road, rotate, move, demolish, chopTree, error)
+- src/ui/hud.js      tooltips on health, happiness and eco pills, mute button
+- src/ui/styles.css  popover and mute styles
+- PROGRESS.md        Phase 2B handoff (under 70 lines)
+Not modified: Simulation.js, buildings.js, constants.js, GameState.js, World.js, ai-logs existing files.
+
+RESULTS
+- node --test src/tests/*.test.js : 45 tests, 45 pass, 0 fail
+- npx vite build : success, no errors
+- Conflict marker grep over src and docs : none
+- Browser: with pollution forced to 85 the fog, murky river and 9 sprites faded in, the Eco tooltip showed the
+  deforestation source and a Thai tip, the mute button toggled and persisted in localStorage, no console warnings.
+- A bug found and fixed during the browser check: atmosphere.update was missing from the main loop.
+
+NOTES
+- Optional smog texture is opt-in (VITE_SMOG_PUFF=1) so a missing file never causes a 404.
+- A temporary launch.json entry was added for the browser check and removed afterwards.
