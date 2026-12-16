@@ -4,6 +4,11 @@ import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 import { mountLevels } from './levels.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
+// Narrow screens (GDD p.12): at 1100 px and below, the secondary indicators fold under one
+// "🏙️ เมือง" button with an alert dot and the utilities fold under ☰. On wide screens both
+// groups use `display: contents`, so the same nodes sit inline in the bar.
+// Hooks for other packages: `slots.clock` (the clock pill, e.g. for a daily-report click) and
+// `slots.settings` (an empty group inside ☰ for sound and motion toggles).
 export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, toggleObjectives }) {
   // ----- left: resources -----
   const money = h('span', { class: 'v' });
@@ -32,17 +37,30 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, togg
     setTimeout(() => rise.remove(), 1200);
   });
 
-  const left = h(
+  // Secondary indicators: inline on wide screens, a sheet under the city button when compact.
+  const stats = h(
     'div',
-    { class: 'hud hud-left' },
+    { class: 'hud-group hud-stats', id: 'hud-stats' },
     mountLevels({ bus, state, root }),
-    balance,
-    pill('👥', 'ประชากร', pop),
-    pill('⚡', 'ไฟฟ้า ใช้ / ผลิต', energy, h('span', { class: 'bar' }, energyFill)),
     pill('❤️', 'สุขภาพของประชาชน', health),
     pill('😊', 'ความสุขของประชาชน', happy),
     pill('🌿', 'สิ่งแวดล้อม (100 − มลพิษ)', env),
     wastePill,
+  );
+  const cityDot = h('i', { class: 'alert-dot', hidden: true });
+  const cityBtn = h('button', {
+    class: 'pill btn group-btn city-btn', title: 'ดูค่าสถานะของเมือง', 'aria-controls': 'hud-stats', 'aria-expanded': 'false',
+    onClick: () => toggleGroup(stats, cityBtn),
+  }, h('b', { class: 'ico' }, '🏙️'), h('span', { class: 'group-label' }, 'เมือง'), cityDot);
+
+  const left = h(
+    'div',
+    { class: 'hud hud-left' },
+    balance,
+    pill('👥', 'ประชากร', pop),
+    pill('⚡', 'ไฟฟ้า ใช้ / ผลิต', energy, h('span', { class: 'bar' }, energyFill)),
+    cityBtn,
+    stats,
     grant,
   );
 
@@ -58,7 +76,7 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, togg
   // City clock (read-only view of state). Minutes move between ticks, so refresh on a short timer.
   const clockIco = h('b', { class: 'ico' });
   const clockText = h('span', { class: 'v' });
-  const clock = h('div', { class: 'pill clock' }, clockIco, clockText);
+  const clock = h('div', { class: 'pill clock', 'data-slot': 'clock' }, clockIco, clockText);
   const PHASE_ICON = { sunrise: '🌅', day: '☀️', sunset: '🌇', night: '🌙' };
   let clockKey = '';
   const updateClock = () => {
@@ -73,14 +91,18 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, togg
   };
   setInterval(updateClock, 200);
 
-  const right = h(
+  const settings = h('div', { class: 'hud-slot', 'data-slot': 'settings' });
+  const closeMenu = (fn) => () => {
+    toggleGroup(menu, menuBtn, false);
+    fn();
+  };
+  const menu = h(
     'div',
-    { class: 'hud hud-right' },
-    clock,
+    { class: 'hud-group hud-menu', id: 'hud-menu' },
     plantBtn,
-    h('button', { class: 'pill btn', title: 'สถิติเมือง (Analytics)', onClick: toggleAnalytics }, h('b', { class: 'ico' }, '📊'), 'สถิติ'),
-    h('button', { class: 'pill btn objectives-btn', title: 'ดูเป้าหมายเมือง', onClick: toggleObjectives }, h('b', { class: 'ico' }, '🎯'), 'เป้าหมาย'),
-    h('div', { class: 'pill seg-group' }, ...speedBtns),
+    h('button', { class: 'pill btn', title: 'สถิติเมือง (Analytics)', onClick: closeMenu(toggleAnalytics) }, h('b', { class: 'ico' }, '📊'), h('span', { class: 'lbl' }, 'สถิติ')),
+    h('button', { class: 'pill btn objectives-btn', title: 'ดูเป้าหมายเมือง', onClick: closeMenu(toggleObjectives) }, h('b', { class: 'ico' }, '🎯'), h('span', { class: 'lbl' }, 'เป้าหมาย')),
+    settings,
     h(
       'button',
       {
@@ -96,10 +118,38 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, togg
       onClick: () => {
         if (window.confirm('รีเซ็ตเมืองและลบข้อมูลที่บันทึกไว้ทั้งหมดหรือไม่?')) bus.emit('cmd:reset');
       },
-    }, '↺ รีเซ็ตเมือง'),
+    }, '↺ ', h('span', { class: 'lbl' }, 'รีเซ็ตเมือง')),
+  );
+  const menuBtn = h('button', {
+    class: 'pill btn group-btn menu-btn', title: 'เมนู', 'aria-label': 'เมนู', 'aria-controls': 'hud-menu', 'aria-expanded': 'false',
+    onClick: () => toggleGroup(menu, menuBtn),
+  }, h('b', { class: 'ico' }, '☰'));
+  const right = h(
+    'div',
+    { class: 'hud hud-right' },
+    clock,
+    h('div', { class: 'pill seg-group' }, ...speedBtns),
+    menuBtn,
+    menu,
   );
 
-  root.append(h('div', { class: 'hud-bar' }, left, right));
+  // Only one sheet is open at a time; each closes on a second tap or Escape.
+  const groups = [[stats, cityBtn], [menu, menuBtn]];
+  function toggleGroup(group, btn, force) {
+    const open = force ?? !group.classList.contains('open');
+    for (const [g, b] of groups) {
+      const on = g === group && open;
+      g.classList.toggle('open', on);
+      b.setAttribute('aria-expanded', String(on));
+      b.classList.toggle('on', on);
+    }
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') toggleGroup(stats, cityBtn, false);
+  });
+
+  const bar = h('div', { class: 'hud-bar' }, left, right);
+  root.append(bar);
 
   function update() {
     updateClock();
@@ -127,12 +177,21 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, togg
     wasteFill.className = w.level >= 2 ? 'bad' : w.level === 1 ? 'warn' : '';
     wastePill.title = `ขยะค้าง ${fmt(state.wasteBacklog)} หน่วย · เข้า ${fmt(w.incoming)}/รอบ · `
       + `รีไซเคิล ${fmt(w.recycled)} · เผา ${fmt(w.burned)} · เหลือ ${fmt(w.left)}`;
-    plantBtn.replaceChildren(h('b', { class: 'ico' }, '🗺️'), `Plant ${state.plants.filter(Boolean).length}/${PLANT_COUNT}`);
+    plantBtn.replaceChildren(h('b', { class: 'ico' }, '🗺️'), h('span', { class: 'lbl' }, `Plant ${state.plants.filter(Boolean).length}/${PLANT_COUNT}`));
+    // alert dot on the city button (power, waste, pollution or health)
+    const alerts = [
+      m.demand > m.supply && 'ไฟไม่พอ',
+      w.level >= 2 && 'ขยะค้างมาก',
+      Math.round(m.pollution) >= 51 && 'มลพิษสูง',
+      Math.round(m.health) < 60 && 'สุขภาพต่ำ',
+    ].filter(Boolean);
+    cityDot.hidden = !alerts.length;
+    cityBtn.title = alerts.length ? `ดูค่าสถานะของเมือง · ⚠️ ${alerts.join(' · ')}` : 'ดูค่าสถานะของเมือง';
     for (const b of speedBtns) b.classList.toggle('on', Number(b.dataset.speed) === state.speed);
   }
 
   bus.on('state:changed', update);
   bus.on('plants:changed', update);
   update();
-  return { update };
+  return { update, bar, slots: { clock, settings } };
 }

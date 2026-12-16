@@ -11,10 +11,11 @@ export function mountBubbles({ root, max = 3 }) {
     return { el, key: '' };
   });
 
-  function set(list) {
+  // Bubbles that would reach under the HUD or the dock are hidden (T2-10).
+  function set(list, safe = { top: 0, bottom: 0 }) {
     pool.forEach((slot, i) => {
       const b = list[i];
-      if (!b || !b.visible) {
+      if (!b || !b.visible || b.y - 34 < safe.top || b.y > window.innerHeight - safe.bottom) {
         slot.el.hidden = true;
         return;
       }
