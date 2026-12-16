@@ -1,0 +1,82 @@
+Little Big Earth - AI session log
+Agent: Claude (chat 2, "แชท 2"), Claude Code desktop, worktree milestones-390fcc
+Date: 2026-12-17
+Branch: claude/milestones-390fcc (cut from master 77b9167)
+Work commit: 884ee64 "feat: GDD sandbox milestones with celebration banner and objectives panel"
+Status: local only. Not pushed, not merged. Waiting for owner approval (Managers rule).
+
+TASK
+Implement the GDD sandbox milestones (GDD p.03, p.06 step 5, p.12, p.13, p.16 test 09):
+First home, Powered city, Healthy community, Sustainable city. Each celebrates once,
+is never revoked, gives no money or XP, and never blocks construction or input.
+
+WHAT WAS DONE
+- src/core/MilestoneSystem.js (new, pure, no Three.js or DOM):
+  - milestoneChecks(id, metrics) gives progress rows. milestoneMet(id, metrics) gives true or false.
+  - evaluateMilestones(state, metrics) records state.milestones[id] = tick and returns the new ids.
+  - Scores (health, happiness, pollution) are rounded before thresholds.
+  - Conditions:
+    - firstHome: population > 0.
+    - powered: demand > 0 and supply >= demand.
+    - healthy: population > 0, health >= 80 and happiness >= 80.
+    - sustainable: population >= 100, supply >= demand, health and happiness >= 80, pollution <= 20.
+- src/config/constants.js: a MILESTONES block (id, icon, Thai name and description) plus thresholds
+  MILESTONE_SCORE=80, MILESTONE_SUSTAINABLE_POP=100 and MILESTONE_SUSTAINABLE_POLLUTION=20.
+- src/core/Game.js: one import and one economy:tick listener. It evaluates on the completed tick's
+  metrics and emits milestone:reached {id, tick}.
+- src/core/GameState.js: milestones: {} in createState. Reset clears it through createState.
+- src/core/SaveManager.js: snapshot saves milestones (still schema 2, additive).
+  - Restore validates an object of safe-integer ticks, each 0 <= tick <= saved tick, and drops unknown ids.
+  - Older saves load with {}. Loading never emits a celebration. cmd=clear starts fresh.
+- src/core/EventBus.js: comment only, documents milestone:reached.
+- src/ui/milestones.js (new): a queued Thai celebration banner (role=status, about 4.2 s,
+  pointer-events none) and the objectives drawer "เป้าหมายเมือง". The drawer shows ticks,
+  "reached at tick N" and live progress chips (for example population 10/100).
+- src/ui/UIManager.js: mounts milestones. The Analytics and objectives drawers close each other.
+- src/ui/hud.js: toggleObjectives parameter and a 44 px 🎯 "เป้าหมาย" button.
+- src/ui/styles.css: milestone styles in the cozy palette.
+  - 44 px targets.
+  - The prefers-reduced-motion media query disables the banner animation.
+  - The banner sits below the wrapped HUD rows.
+- src/tests/milestones.test.js (new, 9 tests): each condition, rounding, celebrate-once,
+  no revocation, money and XP unchanged, save round trip with no events on load, old saves,
+  invalid and unknown entries, reset and cmd=clear, construction while a celebration is shown.
+- Docs: AGENTS.md (one shared milestone rule), PROGRESS.md (Milestones section, under 70 lines),
+  GDD_ALIGNMENT.md (milestones marked Done).
+
+FILES CHANGED IN 884ee64 (14 files, +382 / -7)
+AGENTS.md, GDD_ALIGNMENT.md, PROGRESS.md, src/config/constants.js, src/core/EventBus.js,
+src/core/Game.js, src/core/GameState.js, src/core/MilestoneSystem.js (new),
+src/core/SaveManager.js, src/tests/milestones.test.js (new), src/ui/UIManager.js,
+src/ui/hud.js, src/ui/milestones.js (new), src/ui/styles.css
+Hot files touched (keep edits small for merge): constants.js +11, Game.js +5, GameState.js +1,
+SaveManager.js +10, hud.js +2/-1, AGENTS.md, PROGRESS.md.
+Not touched: buildings.js, Simulation.js, NPC, clock and lighting code.
+
+TEST AND BUILD RESULTS
+- Baseline before the work: node --test src/tests/*.test.js gave 32/32 pass. npm run build passed.
+- After the work: node --test src/tests/*.test.js gave 41/41 pass, 0 fail. npm run build passed (vite).
+- No conflict markers in src or the docs.
+
+BROWSER VERIFICATION (preview tools, dev server on port 5181, not 5173)
+- From ?cmd=clear&level=6&notrees=1: a small house at (110,100) reached First home on tick 1.
+  A wind turbine at (116,100) reached Powered city and Healthy community on tick 4.
+  Each celebrated once, and the banners queued in order.
+- The banner has computed pointer-events none, and elementFromPoint at its centre hits game-canvas.
+  A building placed while the banner was visible succeeded.
+- Fixes during verification:
+  - #ui-root > * specificity overrode pointer-events, so the selector became #ui-root > .milestone-banner.
+  - The banner overlapped the wrapped HUD row at about 800 px, so it moved to top: max(132px, 18vh).
+- The objectives panel opened from the 🎯 button and showed 3/4 done with tick numbers plus
+  Sustainable progress. The button and close button measured 44x44 px.
+- After a reload the milestones were restored as firstHome:1, powered:4 and healthy:4.
+  Further ticks emitted no new milestone events.
+- .claude/launch.json got a temporary server entry for the check, which was reverted. It was not committed.
+
+COORDINATION
+- Landing order from Managers: Gus-Update (NPC), then day-night, then milestones.
+- Do not push or merge until the owner explicitly approves after the final report.
+- Expected rebase conflicts with day-night: Game.js, SaveManager.js and hud.js.
+
+SECURITY
+No secrets, tokens, credentials or personal data in this log or the commit.
