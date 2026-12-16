@@ -5,7 +5,7 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 ## Workspace safety
 
 - Never run destructive Git commands. Preserve unrelated work.
-- Never read, edit, delete or overwrite existing files in `ai-logs/`. When a session log is requested, list filenames only and create a new, uniquely numbered, secret-free file.
+- Never read, edit, delete or overwrite existing files in `ai-logs/`. When a session log is requested, list filenames only and create a new, uniquely numbered, secret-free file. Every chat writes one at the end of each task, named `<ai>-<chat>-<MMDD>-<NN>.txt` (for example `claude-managers-1217-01.txt`), and commits it on its own branch.
 - Limit inspection to relevant source under `src/`, required project instructions and directory listings. Never scan `ai-logs/`, `node_modules/`, `dist/` or binary GLB contents. Scope searches and diffs explicitly.
 - Keep `node_modules/` and `dist/` ignored by Git. Keep `ai-logs/` and `public/assets/` trackable. Claude's context exclusions live in `.claudeignore`.
 
