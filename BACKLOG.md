@@ -71,6 +71,10 @@ Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS
 | `claude/day-night-cycle-fe9583` | 3ad7724 (+311c03b log) | done | Big Test 1 | waits for owner approval |
 | `claude/milestones-390fcc` | 884ee64 (+79dc57c log) | done | Big Test 1 | waits for owner approval |
 | `claude/road-crossings-signals` (crosswalks, signals, junction panel; by day-night chat) | cfd3d6f (+e6d51f0 log) | done (road controls only) | Big Test 1 | waits for owner approval |
+| `claude/integration-rc` (local only: Gus-Update + day-night + milestones + road-crossings + docs + newest GDD) | 7be8c71 | done (package A, แชท 1), 80/80 | pass 6 running | waits for owner approval |
+| `claude/ped-crossings` (package B) | — | in progress (แชท 1) | — | — |
+| `claude/touch-ui` (package C) | — | in progress (แชท 2) | — | — |
+| package D daily report / package E visuals+audio | — | proposed as แชท 3 / แชท 4 (cards waiting for the owner to start) | — | — |
 | `claude/managers-docs-5bb492` (docs) | this branch | ongoing | docs only | land after each feature |
 
 ## Merge order
