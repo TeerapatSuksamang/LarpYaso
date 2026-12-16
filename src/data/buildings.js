@@ -71,17 +71,7 @@ export const BUILDINGS = [
     id: 'factory_green', unlockLevel: 5, category: 'industrial', th: 'โรงงานรักษ์โลก', en: 'Green Factory', icon: '🌿',
     modelPath: 'factories/factory_green.glb',
     w: 6, d: 6, cost: 1200, color: 0xa7dca0,
-
     stats: { income: 130, workers: 10, demand: 10, waste: 2, pollution: 3 },
-=======
-    stats: { income: 130, workers: 10, demand: 10, pollution: 3 },
-  },
-  {
-    id: 'factory_recycle', unlockLevel: 6, category: 'industrial', th: 'โรงงานรีไซเคิล', en: 'Recycling Factory', icon: '♻️',
-    modelPath: 'factories/factory_recycle.glb',
-    w: 7, d: 6, cost: 1400, color: 0x9fd8d0,
-    stats: { income: 110, workers: 8, demand: 8, pollution: -5 },
-
   },
   // 04 Energy
   {
@@ -136,15 +126,6 @@ export const BUILDINGS = [
   },
   // 06 Public services
   {
-
-    id: 'police', category: 'services', th: 'สถานีตำรวจ', en: 'Police Station', icon: '🚓',
-=======
-    id: 'school', unlockLevel: 2, category: 'services', th: 'โรงเรียน', en: 'School', icon: '🏫',
-    modelPath: 'services/school.glb',
-    w: 5, d: 5, cost: 600, color: 0xf8d98a,
-    stats: { upkeep: 15, demand: 4, happiness: 8, education: 15 },
-  },
-  {
     id: 'police', unlockLevel: 2, category: 'services', th: 'สถานีตำรวจ', en: 'Police Station', icon: '🚓',
     modelPath: 'services/police.glb',
     w: 5, d: 5, cost: 600, color: 0x9bb8f0,
@@ -164,13 +145,13 @@ export const BUILDINGS = [
   },
   // 08 Waste management
   {
-    id: 'incinerator', category: 'waste', th: 'เตาเผาขยะ', en: 'Waste Incinerator', icon: '🔥',
+    id: 'incinerator', unlockLevel: 2, category: 'waste', th: 'เตาเผาขยะ', en: 'Waste Incinerator', icon: '🔥',
     modelPath: 'factories/incinerator.glb',
     w: 6, d: 5, cost: 600, color: 0xc9a48a,
     stats: { upkeep: 15, burnCap: 50, burnPower: 20, burnPollution: 25 },
   },
   {
-    id: 'recycling_center', category: 'waste', th: 'ศูนย์รีไซเคิล', en: 'Recycling Center', icon: '♻️',
+    id: 'recycling_center', unlockLevel: 6, category: 'waste', th: 'ศูนย์รีไซเคิล', en: 'Recycling Center', icon: '♻️',
     modelPath: 'factories/factory_recycle.glb',
     w: 7, d: 6, cost: 1200, color: 0x9fd8d0,
     stats: { upkeep: 25, demand: 10, recycleCap: 30, recycleSales: 50, recyclePollution: 2 },

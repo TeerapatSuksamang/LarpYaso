@@ -28,7 +28,7 @@ function snapshot({ state: s, world }) {
     schemaVersion: 2, money: s.money, level: s.level, xp: s.xp,
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
-    deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply,
+    deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -46,6 +46,11 @@ function restore(data, bus) {
       check(data[key] <= 100);
       state.metrics[key] = data[key];
     } else state[key] = data[key];
+  }
+  // Saves made before the waste system have no backlog; start them clean.
+  if (data.wasteBacklog !== undefined) {
+    check(Number.isFinite(data.wasteBacklog) && data.wasteBacklog >= 0);
+    state.wasteBacklog = data.wasteBacklog;
   }
   for (const key of ['level', 'xp', 'tick', 'grantReadyTick', 'smallItemXp']) {
     check(Number.isSafeInteger(data[key]) && data[key] >= 0);

@@ -194,10 +194,7 @@ export class Game {
     resetState(this.state);
     this.acc = 0;
     this.alertState = {};
-    this.world.reset();
-=======
     this.world.reset(this.noTrees);
-
     this.bus.emit('reset');
     this.bus.emit('plants:changed');
     this.bus.emit('tool:changed', { tool: this.state.tool });
