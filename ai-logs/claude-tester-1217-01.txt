@@ -1,0 +1,37 @@
+Little Big Earth - Claude Tester session log 01 (2026-12-17)
+
+Role: Tester chat. Tested and reported only. No source edits, no push, no merge.
+Worktree: .claude/worktrees/tester-baf522 (branch claude/tester-baf522).
+Method: node --test, npm run build, and the browser preview (Chromium) at desktop 1024x768, 800 px and mobile 375x812. Touch input was synthetic, with no real device. Time was advanced with game.update() because the preview pane runs at a low frame rate.
+Reports: in the Managers session's shared notes folder (outside the repo).
+
+Pass 1 - master @ 77b9167
+  Tests 32/32, build passes. Economy reproduces GDD cities A/B/C ($298.50 / $368.00 / $248.33).
+  Major: placement fires on pointerdown, so dragging builds; no touch zoom; narrow layout.
+  Missing: growth trial, demand bars, clock, milestones, NPCs.
+  Report: tester-pass-1-master.md (29 findings).
+
+Pass 2 - Gus-Update @ 2980ea3
+  Tests 56/56, build passes. Passed GDD tests 07, 17, 18 and 19, plus face-the-road placement. City A unchanged.
+  Crossing addendum: 69% of walking trips cross mid-block, pedestrians never wait, and vehicles never stop. Master has no traffic lights.
+  VERDICT: PASS. Report: tester-pass-2-Gus-Update.md, plus tester-pass-2-midblock-crossing.jpg.
+
+Pass 3 - claude/day-night-cycle-fe9583 @ 3ad7724
+  Tests 38/38, build passes. Test 12 passes at 1x and 2x.
+  Daily accounts and report missing (test 10). Pause not saved (test 11 partial). Not rebased on Gus-Update.
+  VERDICT: PASS. Report: tester-pass-3-claude-day-night-cycle-fe9583.md.
+
+Pass 4 - claude/milestones-390fcc @ 884ee64
+  Tests 41/41, build passes. All four milestones fire once and never block.
+  Merge hazard: state.milestones means different things here and on Gus-Update. Reduced motion is partial.
+  VERDICT: PASS. Report: tester-pass-4-claude-milestones-390fcc.md.
+
+Pass 5 - claude/road-crossings-signals @ cfd3d6f
+  Tests 40/40, build passes. Tests 13 and 14 pass. Signal timing matches GDD p.11. Tests 15 and 16 need the NPCs.
+  VERDICT: PASS. Report: tester-pass-5-claude-road-crossings-signals.md, plus tester-pass-5-signals.jpg.
+
+Big Test 1 summary: tester-bigtest-1-summary.md
+  Deduplicated totals: 0 blocker, 8 major, 17 minor, 17 polish.
+  Suggested order: merge Gus-Update, rebase day-night and then milestones (rename one state.milestones), then road-crossings with the NPC hooks.
+
+Local-only change, not committed: .claude/launch.json (tester-dev server on port 5181).
