@@ -26,6 +26,38 @@ export const GRANT_AMOUNT = 500;
 export const GRANT_COOLDOWN_TICKS = 3;
 export const needsGrant = (state) => state.money < GRANT_THRESHOLD && state.metrics.net <= 0;
 
+// City health (GDD p.08). Scores are rounded before thresholds; money keeps full precision.
+export const HEALTH_STEP = 5; // max change of actual health per tick
+export const HAPPINESS_HEALTH_WEIGHT = 0.4; // × (health − 100)
+export const HAPPINESS_SAFETY_WEIGHT = 0.1; // × safety
+export const HAPPINESS_BLACKOUT_PENALTY = 20; // × (1 − power ratio)
+// Health target by rounded pollution: first band whose max >= pollution.
+export const HEALTH_BANDS = [
+  { max: 10, health: 100 },
+  { max: 25, health: 90 },
+  { max: 50, health: 75 },
+  { max: 75, health: 55 },
+  { max: 100, health: 35 },
+];
+// Revenue multiplier by rounded score: first band whose min <= score.
+export const SCORE_MULTIPLIERS = [
+  { min: 90, mult: 1.1 },
+  { min: 75, mult: 1 },
+  { min: 50, mult: 0.85 },
+  { min: 25, mult: 0.65 },
+  { min: 0, mult: 0.5 },
+];
+
+// Waste (GDD p.07–08). The meter is full at WASTE_METER_UNITS of backlog; the backlog itself is uncapped.
+export const WASTE_METER_UNITS = 100;
+// Penalties by rounded meter percent after this tick's processing: first band whose max >= percent.
+export const WASTE_BANDS = [
+  { max: 25, level: 0, health: 0, happiness: 0, pollution: 0 },
+  { max: 50, level: 1, health: 0, happiness: 0, pollution: 0 },
+  { max: 75, level: 2, health: 5, happiness: 5, pollution: 0 },
+  { max: Infinity, level: 3, health: 10, happiness: 10, pollution: 10 },
+];
+
 // Simulation
 export const TICK_MS = 10000; // base tick at 1x speed
 export const SPEEDS = { pause: 0, x1: 1, x2: 2 };
