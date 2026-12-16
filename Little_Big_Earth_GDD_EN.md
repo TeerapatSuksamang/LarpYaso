@@ -81,9 +81,9 @@ On maps with rivers, the proposed rule requires one side of a dam to touch a riv
 
 Count the connected road blocks directly north, east, south and west after a road edit succeeds. A bend has two connections and is not a junction. Each approach is one arm of the junction. A crosswalk spans both lanes from sidewalk to sidewalk, just outside the turning area.
 
-| Road layout | Default crosswalks | Traffic lights |
+| Road layout | Default crosswalks | Vehicle traffic lights |
 | --- | --- | --- |
-| Straight road | None. The player may add a crossing. | No signal. Drivers yield to pedestrians. |
+| Straight road | None. The player may add a crossing. | No vehicle lights. Drivers yield on request. |
 | Three-way junction | One on each of the three approaches. | Off by default. The player can switch lights on or off. |
 | Four-way junction | One on each of the four approaches. | Always on. The player cannot disable or remove them. |
 | Bend or dead end | None. | No signal. |
@@ -513,7 +513,25 @@ When a road changes, check only trips that use the affected section. If a destin
 
 Pedestrians follow the sidewalk to the nearest marked crossing on a viable route when they need to change sides. Wait at the curb, cross directly on the stripes, then continue on the opposite sidewalk. If a crossing disappears, finish any crossing already in progress before admitting vehicles. Reroute waiting pedestrians to another crossing. If none is reachable, wait and choose another activity. Residents on the same side of the street can still reach their destinations.
 
-At an unsignalized crossing, let approaching vehicles brake before the stripes and let pedestrians cross in groups. Give waiting vehicles a turn between groups. At an unsignalized three-way junction, admit conflicting vehicles in order of arrival. Break simultaneous arrivals in a consistent order. Never allow a turn through an occupied crossing.
+### Pedestrian signals at every crosswalk
+
+Add a pair of pedestrian signals automatically with every marked crossing, including manually placed crossings on straight roads. Place one on each curb facing people waiting opposite. Both show the same state. Use a distinct standing or walking figure as well as color. Keep the symbols readable at night and from all camera angles. Removing a crossing removes its pair after anyone already crossing reaches the sidewalk. Restoring the stripes restores the pair. Shared crossings have only one pair.
+
+| Display | Pedestrian behavior | Vehicle behavior |
+| --- | --- | --- |
+| Red standing figure | Wait on the sidewalk. The first arrival automatically requests a crossing for the group. | Follow normal priority until the crossing is reserved. |
+| Green walking figure | Start crossing during the 3-second walk interval. | Hold all conflicting traffic behind the stripes, including turning vehicles. |
+| Red standing figure with a countdown | No new starts. Finish crossing at normal walking speed. | Wait until the countdown ends and the last pedestrian clears both lanes. |
+
+At a junction with vehicle lights, serve pending requests in the pedestrian phase below. Keep pedestrian signals red during vehicle green, amber and clearance. A red light for one road alone does not authorize a crossing. Start the walk interval only after all conflicting lanes have stopped and the crossing is clear. A shared crossing needs clearance from both junctions.
+
+On a straight road or at a three-way junction with vehicle lights off, the pedestrian signals still work. A request makes approaching drivers yield at the stripes. Allow vehicles already committed to pass, then show the green walking figure when both lanes are clear. Hold only movements that conflict with the crossing. Between groups, let one waiting vehicle through before serving the next request. Do not add vehicle lights to a straight road or override the player's junction choice.
+
+Set the clearance countdown from the remaining distance and walking speed of the last person due to finish, rounding up to whole game seconds. Keep new arrivals waiting for the next group. Cancel an unserved request if the queue empties. In the traffic view, show the pedestrian queue, signal state and remaining clearance time. Label a vehicle queue held by this phase as waiting for pedestrians. Include its delay in the normal congestion thresholds.
+
+### Vehicle signal cycle
+
+At an unsignalized three-way junction, admit conflicting vehicles in order of arrival. Break simultaneous arrivals in a consistent order. Never allow a turn through an occupied crossing.
 
 Use the following initial signal timings in seconds of game time. A signal controls the entire junction. Opposing approaches share a phase. At a three-way junction, the missing arm stays inactive.
 
@@ -727,11 +745,12 @@ Run these checks after implementing the prototype. The results below are expecta
 | 12   Day and night | From midnight at 1x, check sunrise at 50 seconds, daylight at 70, sunset at 170 and night at 190. Day 2 starts at 240 seconds without a flash or a second payout. Repeat at 2x in half the time. Check placement visibility at night and reload during sunset. |
 | 13   Crosswalks | Place and remove a crossing on a straight road. Form a T-junction, remove one of its three crossings and reload. Two remain. Add the fourth arm and verify that only the new arm gains stripes. |
 | 14   Signals | Toggle the lights at a T-junction, then leave them off. Add a fourth arm and verify that lights are locked on even after all stripes are removed. Remove the fourth arm and verify that the previous off setting returns. |
-| 15   Pedestrians | Request a crossing during green. Check that pedestrians wait for clearance and that vehicles wait for the last pedestrian. Remove the crossing and check that waiting residents reroute or wait safely. |
+| 15   Pedestrians | Request a crossing during a vehicle green phase. Check that pedestrians wait for clearance and that vehicles wait for the last pedestrian. Remove the crossing and check that waiting residents reroute or wait safely. |
 | 16   Congestion | Block an exit with three vehicles queued for 20 game seconds. Check the warning, clear junction and visible gaps. Reopen the exit and verify recovery. Compare identical city snapshots with and without the queue to confirm equal tax and service output. |
 | 17   Housing | In the growth trial, place five medium houses while paused. Expect 75 beds and zero residents. With full power, the first tick admits one person and collects $2 total. Save and reload between arrivals. |
 | 18   Demand | At 15 residents, 20 beds, 10 shopping slots and no jobs, verify 0, 50 and 100. Add 10 factory jobs. Only Industry falls to 50. |
 | 19   Progression | Check the two level 2 examples on page 06. Leave an empty city running for 24 ticks and confirm zero XP. Rebuild a store and verify no repeated milestone. |
+| 20   Pedestrian signals | Test a straight crossing, a three-way junction with lights off and on, and a four-way junction. Check both curb signals, a late arrival during clearance and a slow walker. Verify that conflicting traffic waits, the queue shows its cause and vehicles resume after clearance. Remove and restore the stripes without changing vehicle lights. |
 
 ## Document status and decisions
 
