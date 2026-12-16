@@ -45,6 +45,7 @@ Owner rule (2026-12-17): reuse the two dev chats, แชท 1 and แชท 2, f
 | 1.12 | Junction signals: T on/off, 4-way locked on, timings (test 14) | p.03, p.11 | done on branch (cfd3d6f); vehicle braking/queues wait for NPC | day-night chat |
 | 1.13a | **Pedestrians use crosswalks and obey signals** (walk to the nearest marked crossing, wait at the curb, cross on stripes, ped phase only when someone waits) | p.11, test 15 | todo — top P1 per owner. Blocked by landing 0.7 + 1.11. See review R1–R4 | แชท 1 |
 | 1.13b | Vehicles stop on red/amber and before occupied crossings, keep gaps, queue | p.11, test 16 | todo — with 1.13a | แชท 1 |
+| 1.13d | **Pedestrian signals at every crosswalk**: paired curb signals, standing/walking figure, clearance countdown, request-based crossing with vehicle lights off, one waiting vehicle between groups (test 20) | p.11 (newest GDD, uncommitted in `C:\LarpYaso`) | todo, with 1.13a (package B) | แชท 1 |
 | 1.13c | Traffic view (flowing/busy/congested) and reroute once | p.11, test 16 | todo — after 1.13b | later |
 | 1.14 | Service and delivery vehicles (police, ambulance, fire, recycling/incinerator trucks, delivery) | p.11 | blocked by 0.7 | later |
 | 1.15 | Building toggles | p.03, p.07 | blocked — owner decision D4 | owner |
