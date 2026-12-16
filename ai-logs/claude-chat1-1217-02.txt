@@ -1,0 +1,44 @@
+AI session log: Claude Code, "แชท 1", 2026-12-17, package A (local integration RC)
+Author: Claude (Opus 5.5). The owner approved the work, and the Managers session assigned it. Contains no secrets or personal data.
+
+Branch: claude/integration-rc, cut from refs/heads/Gus-Update 5590e45 (only branched from; never checked out). LOCAL ONLY, not pushed.
+master, Gus-Update and C:\LarpYaso were not modified. The newest GDD was copied read-only from C:\LarpYaso.
+
+Merge commits (no rebase), with checks after each one (conflict-marker grep, tests, build):
+  baseline Gus-Update ........................................... 56/56 pass, build ok
+  eaadbe8 merge claude/day-night-cycle-fe9583 (311c03b) ......... 62/62, build ok
+  b7fa43d merge claude/milestones-390fcc (79dc57c) ............. 72/72, build ok
+  6ba0523 merge claude/road-crossings-signals (e6d51f0) ......... 80/80, build ok
+  a26837a merge claude/managers-docs-5bb492 (docs) .............. build ok
+  54ad621 docs: GDD snapshot from main checkout (761 lines)
+  ec20e98 docs: integrated PROGRESS handoff and AGENTS invariants
+  (this log is committed on top)
+package.json did not change, so npm install was only run once at the start.
+
+Conflicts resolved by judgement:
+1. Game.update: one game time (dt x speed) drives RoadControls signals, then advanceClock (one tick per
+   city hour), then NpcSystem. NpcSystem accepts a `clock` option, and Game passes city-clock game seconds,
+   so NPC time = the city clock (the Managers request: the clock drives NPC time).
+2. T4-1: Gus-Update's boolean growth XP flags in state.milestones clashed with the milestones branch's {id: tick}.
+   - Renamed the XP flags to state.xpMilestones (GameState, Simulation, SaveManager).
+   - Saves write both. Gus-Update saves (booleans under `milestones`) migrate to xpMilestones, and a legacy
+     firstHome:true marks the First-home milestone at the saved tick without a banner.
+   - Added a growth.test.js migration test.
+3. milestones.test.js: placements now face the road (rot 2, Gus face-the-road rule) and use ?growth=0 so homes
+   fill at once. The milestone rules themselves are unchanged.
+   Checked separately: with growth on, house + wind gives First home, Powered and Healthy at tick 1.
+4. StreetLights skip junction blocks, so lamps never share a corner with traffic-light poles.
+5. Docs:
+   - AGENTS.md keeps the Managers rules and every feature's rules. Added invariants: one game time,
+     xpMilestones vs milestones, clock, road controls. Test list updated.
+   - GDD_ALIGNMENT keeps the Done rows plus one row for day/night and road controls.
+   - PROGRESS.md was rewritten as one integrated handoff (65 lines).
+
+Final: node --test src/tests/*.test.js gives 80/80 pass. npm run build passes.
+Browser smoke test (Vite on port 5189, temporary launch config reverted):
+- ?cmd=clear&notrees=1&level=6: house + wind, then the First home / Powered / Healthy banners.
+- The clock reaches 02:00 at tick 2, and the NPC time of 22.5 s matches the clock.
+- A road at (32,25) forms a T with 3 crossings. The lights toggle on in the inspector, and the signal shows NS green.
+- Night lighting is readable. No console errors.
+
+Next (waiting for the Managers go): package B on claude/ped-crossings from this RC.

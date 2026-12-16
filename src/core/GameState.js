@@ -1,3 +1,4 @@
+import { createAccounts } from './Accounts.js';
 import { BASE_HAPPINESS, PLANT_COUNT, START_MONEY, START_PLANT, nextLevelXp, plantIndex } from '../config/constants.js';
 
 export function emptyMetrics() {
@@ -40,6 +41,8 @@ export function createState({ growth = false } = {}) {
     money: START_MONEY,
     speed: 1, // 0 pause, 1, 2
     tick: 0,
+    tickMs: 0, // city clock: 1x ms inside the current tick (see CityClock.js)
+    clockOriginTick: 0, // tick at which Day 1 00:00 began
     wasteBacklog: 0, // untreated waste carried between ticks (GDD p.07)
     level: 1,
     xp: 0,
@@ -50,8 +53,10 @@ export function createState({ growth = false } = {}) {
     growth, // GDD p.06 gradual growth trial; false keeps the baseline (homes fill at once)
     residents: 0, // trial population, saved
     arrivalProgress: 0, // fractional arrivals carried while eligible
-    milestones: { firstHome: false, firstSales: false },
+    xpMilestones: { firstHome: false, firstSales: false }, // growth-trial one-time XP flags
     grantReadyTick: 0,
+    accounts: createAccounts(START_MONEY), // daily report (GDD p.06/p.12), see Accounts.js
+    milestones: {}, // reached milestone id -> tick (GDD p.03), never revoked
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move
     rotation: 0, // pre-placement rotation 0..3

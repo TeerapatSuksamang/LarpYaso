@@ -1,9 +1,10 @@
 import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
+import { PHASE_TH, cityTime } from '../core/CityClock.js';
 import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 import { mountLevels } from './levels.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
-export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
+export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics, toggleObjectives }) {
   // ----- left: resources -----
   const money = h('span', { class: 'v' });
   const net = h('small', { class: 'sub' });
@@ -54,11 +55,31 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   ].map(([label, sp, title]) =>
     h('button', { class: 'seg', title, 'data-speed': sp, onClick: () => bus.emit('cmd:speed', { speed: sp }) }, label),
   );
+  // City clock (read-only view of state). Minutes move between ticks, so refresh on a short timer.
+  const clockIco = h('b', { class: 'ico' });
+  const clockText = h('span', { class: 'v' });
+  const clock = h('div', { class: 'pill clock' }, clockIco, clockText);
+  const PHASE_ICON = { sunrise: '🌅', day: '☀️', sunset: '🌇', night: '🌙' };
+  let clockKey = '';
+  const updateClock = () => {
+    const c = cityTime(state);
+    const key = `${c.day}|${c.hour}|${c.minute}|${c.phase}`;
+    if (key === clockKey) return;
+    clockKey = key;
+    const pad = (n) => String(n).padStart(2, '0');
+    clockIco.textContent = PHASE_ICON[c.phase];
+    clockText.textContent = `วันที่ ${c.day} · ${pad(c.hour)}:${pad(c.minute)}`;
+    clock.title = `เวลาในเมือง · ${PHASE_TH[c.phase]} (1 ชั่วโมงในเมือง = 1 รอบเศรษฐกิจ)`;
+  };
+  setInterval(updateClock, 200);
+
   const right = h(
     'div',
     { class: 'hud hud-right' },
+    clock,
     plantBtn,
     h('button', { class: 'pill btn', title: 'สถิติเมือง (Analytics)', onClick: toggleAnalytics }, h('b', { class: 'ico' }, '📊'), 'สถิติ'),
+    h('button', { class: 'pill btn objectives-btn', title: 'ดูเป้าหมายเมือง', onClick: toggleObjectives }, h('b', { class: 'ico' }, '🎯'), 'เป้าหมาย'),
     h('div', { class: 'pill seg-group' }, ...speedBtns),
     h(
       'button',
@@ -81,6 +102,7 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   root.append(h('div', { class: 'hud-bar' }, left, right));
 
   function update() {
+    updateClock();
     const m = state.metrics;
     money.textContent = `$${fmtMoney(state.money)}`;
     const interval = state.speed ? `${TICK_MS / (1000 * state.speed)}s` : 'รอบ';

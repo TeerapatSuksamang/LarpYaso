@@ -1,3 +1,4 @@
+import { addCash } from './Accounts.js';
 import {
   PLANTS_X,
   PLANTS_Z,
@@ -76,7 +77,7 @@ export class PlantManager {
   unlock(idx) {
     const check = this.canUnlock(idx);
     if (!check.ok) return check;
-    this.state.money -= PLANT_UNLOCK_COST;
+    addCash(this.state, 'land', -PLANT_UNLOCK_COST);
     this.state.plants[idx] = true;
     return { ok: true };
   }

@@ -124,3 +124,22 @@ export const GROWTH_TICK_XP_STEP = 50; // +1 XP per full $50 of gross operating 
 export const GROWTH_TICK_XP_CAP = 8;
 export const GROWTH_MILESTONE_XP = 10; // first occupied home, first store or factory sale
 export const DEMAND_BANDS = { low: 30, high: 70 }; // <30 low, 30–69 moderate, ≥70 highlighted
+
+// City clock and day/night cycle (GDD). One city hour = one economy tick (TICK_MS). Day 1 starts at 00:00.
+// Lighting is visual only: it never changes power, solar output, demand, taxes or upkeep.
+export const DAY_HOURS = 24;
+export const DAY_PHASES = { sunrise: 5, day: 7, sunset: 17, night: 19 }; // phase start hours
+
+// Sandbox milestones (GDD p.03). Scores are rounded before thresholds. No money, XP or deadlines.
+export const MILESTONE_SCORE = 80; // health and happiness for the healthy and sustainable milestones
+export const MILESTONE_SUSTAINABLE_POP = 100;
+export const MILESTONE_SUSTAINABLE_POLLUTION = 20; // at most, rounded
+export const MILESTONES = [
+  { id: 'firstHome', icon: '🏠', th: 'บ้านหลังแรก', desc: 'วางบ้านและเห็นประชากรเพิ่มขึ้น' },
+  { id: 'powered', icon: '⚡', th: 'เมืองมีไฟฟ้า', desc: 'มีความต้องการไฟฟ้า และผลิตไฟได้พอใช้' },
+  { id: 'healthy', icon: '💚', th: 'ชุมชนสุขภาพดี', desc: 'มีประชากร สุขภาพและความสุขอย่างน้อย 80%' },
+  { id: 'sustainable', icon: '🌏', th: 'เมืองยั่งยืน', desc: 'ประชากร 100 คนขึ้นไป ไฟพอ สุขภาพและความสุข 80%+ มลพิษไม่เกิน 20%' },
+];
+
+// Crosswalks and traffic lights (GDD p.04 and p.11). Signal times are game seconds at 1x.
+export const SIGNAL_TIMING = { green: 5, amber: 1, clearance: 1, pedStart: 3, pedFinish: 4 };

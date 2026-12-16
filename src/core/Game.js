@@ -1,6 +1,9 @@
 import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash } from './Accounts.js';
+import { advanceClock, cityHours } from './CityClock.js';
 import { createState, resetState } from './GameState.js';
+import { evaluateMilestones } from './MilestoneSystem.js';
 import { NpcSystem } from './NpcSystem.js';
 import { Simulation } from './Simulation.js';
 import { World } from './World.js';
@@ -15,8 +18,8 @@ export class Game {
     if (!world && !noTrees) this.world.trees.scatter();
     this.noTrees = noTrees;
     this.sim = new Simulation(this.state, this.world, bus);
-    this.npcs = new NpcSystem(this.state, this.world, bus);
-    this.acc = 0;
+    // NPC time runs on the one city clock (game seconds since Day 1 00:00).
+    this.npcs = new NpcSystem(this.state, this.world, bus, { clock: () => (cityHours(this.state) * TICK_MS) / 1000 });
 
     bus.on('world:changed', () => {
       this.sim.recalc();
@@ -47,6 +50,12 @@ export class Game {
     bus.on('cmd:sandbox', () => this.sandbox());
     bus.on('cmd:reset', () => this.reset());
     bus.on('cmd:clearSelection', () => this.select(null));
+    // Milestones read the completed tick's metrics (GDD p.06 step 5). Loading never ticks, so never celebrates.
+    bus.on('economy:tick', () => {
+      for (const id of evaluateMilestones(this.state)) bus.emit('milestone:reached', { id, tick: this.state.tick });
+    });
+    bus.on('cmd:toggleCrossing', ({ x, z }) => this.toggleCrossing(x, z));
+    bus.on('cmd:setLights', ({ bx, bz, on }) => this.setLights(bx, bz, on));
   }
 
   start() {
@@ -56,16 +65,16 @@ export class Game {
     this.toast('ยินดีต้อนรับสู่เมืองของคุณ! เลือกอาคารจากแถบด้านล่างเพื่อเริ่มสร้าง', 'info');
   }
 
+  // The city clock's accumulator is the economy's: one settlement per city hour, in order.
+  // Signals and residents run on the same game time (dt × speed), so pause freezes them all.
   update(dtMs) {
-    const sp = this.state.speed;
-    if (sp <= 0) return;
-    this.acc += dtMs * sp;
-    this.npcs.update(dtMs * sp);
-    while (this.acc >= TICK_MS) {
-      this.acc -= TICK_MS;
+    const gameMs = this.state.speed > 0 ? dtMs * this.state.speed : 0;
+    if (gameMs > 0) this.world.roadControls.advance(gameMs / 1000);
+    advanceClock(this.state, dtMs, () => {
       this.sim.tick();
       this.alerts();
-    }
+    });
+    if (gameMs > 0) this.npcs.update(gameMs);
   }
 
   // Resident comments (GDD p.12). Each fires once when its condition starts, not every tick.
@@ -192,17 +201,38 @@ export class Game {
     return r;
   }
 
+  // Crosswalks and traffic lights: free, no XP, no refund (GDD).
+  toggleCrossing(x, z) {
+    const r = this.world.roadControls.toggle(x, z);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(r.added ? 'วางทางม้าลายแล้ว' : 'ลบทางม้าลายแล้ว', 'ok');
+      this.world.afterChange();
+    }
+    return r;
+  }
+
+  setLights(bx, bz, on) {
+    const r = this.world.roadControls.setLights(bx, bz, on);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(on ? '🚦 เปิดไฟจราจรแล้ว' : 'ปิดไฟจราจรแล้ว', 'ok');
+      this.world.afterChange();
+    }
+    return r;
+  }
+
   claimGrant() {
     const s = this.state;
     if (!needsGrant(s) || s.tick < s.grantReadyTick) return;
-    s.money += GRANT_AMOUNT;
+    addCash(s, 'grants', GRANT_AMOUNT);
     s.grantReadyTick = s.tick + GRANT_COOLDOWN_TICKS;
     this.bus.emit('state:changed');
     this.toast(`ได้รับเงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}`, 'ok');
   }
 
   sandbox() {
-    this.state.money += SANDBOX_MONEY;
+    addCash(this.state, 'sandbox', SANDBOX_MONEY);
     this.state.bonusPowerSupply += SANDBOX_POWER;
     this.sim.recalc();
     this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');
@@ -210,7 +240,6 @@ export class Game {
 
   reset() {
     resetState(this.state);
-    this.acc = 0;
     this.alertState = {};
     this.world.reset(this.noTrees);
     this.bus.emit('reset');

@@ -4,6 +4,7 @@ import {
   WASTE_BANDS, WASTE_METER_UNITS, GROWTH_MILESTONE_XP, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash, closeDayIfDone, noteConditions, recordTick } from './Accounts.js';
 import { admit, arrivalRate, demandScores, growthTickXp, occupancy } from './Growth.js';
 import { processWaste } from './WasteSystem.js';
 
@@ -37,7 +38,7 @@ export class Simulation {
       s.level++;
       s.nextLevelXp = nextLevelXp(s.level);
       const bonus = s.level * 250;
-      s.money += bonus;
+      addCash(s, 'levels', bonus);
       this.bus.emit('level:up', { level: s.level, bonus });
     }
   }
@@ -142,22 +143,31 @@ export class Simulation {
     };
     if (advance) {
       s.wasteBacklog = w.left;
-      s.money = Math.max(0, s.money + net);
+      // Cash never goes below zero; the amount prevented is a separate cash adjustment (GDD p.06).
+      const unclamped = s.money + net;
+      s.money = Math.max(0, unclamped);
       s.tick++;
+      recordTick(s, {
+        tax, commerce, industry, recycling, upkeep, adjustment: s.money - unclamped,
+        waste: { incoming: w.incoming, recycled: w.recycled, burned: w.burned },
+      });
       s.smallItemXp = 0;
       let xp = s.growth ? growthTickXp(population, income) : Math.max(5, Math.floor(income * 0.15));
       const reached = [];
       if (s.growth) {
         // One-time city milestones replace placement XP in the trial.
-        if (!s.milestones.firstHome && population > 0) reached.push('firstHome');
-        if (!s.milestones.firstSales && commerce + industry > 0) reached.push('firstSales');
-        for (const key of reached) s.milestones[key] = true;
+        if (!s.xpMilestones.firstHome && population > 0) reached.push('firstHome');
+        if (!s.xpMilestones.firstSales && commerce + industry > 0) reached.push('firstSales');
+        for (const key of reached) s.xpMilestones[key] = true;
         xp += reached.length * GROWTH_MILESTONE_XP;
       }
       this.gainXp(xp);
       for (const key of reached) this.bus.emit('growth:milestone', { key, xp: GROWTH_MILESTONE_XP });
       this.bus.emit('economy:tick', { income, net, xp });
-    }
+      // The 24th settlement closes the day after its own results (and any level reward) are recorded.
+      const report = closeDayIfDone(s);
+      if (report) this.bus.emit('day:closed', { report });
+    } else noteConditions(s);
     // 5 Display
     this.bus.emit('metrics:changed', s.metrics);
     this.bus.emit('state:changed');

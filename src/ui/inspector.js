@@ -52,6 +52,7 @@ export function mountInspector({ bus, root }) {
         info.residents ? h('span', { class: 'chip', title: 'ผู้อยู่อาศัย / เตียงทั้งหมด' }, `👥 ${info.residents.occupied}/${info.residents.capacity}`) : null,
       ),
       h('div', { class: `status ${info.status}` }, `${badge} ${info.statusText}`),
+      info.junction ? junctionPanel(info.junction) : null,
       h('div', { class: 'insp-actions' }, info.canRotate ? [rotateBtn, moveBtn] : null, demBtn),
       !dem.ok ? h('div', { class: 'why' }, dem.reason) : null,
     ].filter(Boolean));
@@ -79,6 +80,27 @@ export function mountInspector({ bus, root }) {
       h('div', { class: 'why' }, `คะแนนเมือง: สุขภาพ ${info.health} · ความสุข ${info.happiness}`),
     );
     card.hidden = false;
+  }
+
+  // Junction controls: crossings count and the signal switch (locked on at a four-way junction).
+  function junctionPanel(j) {
+    const kind = j.arms === 4 ? 'สี่แยก' : 'สามแยก';
+    const lights = j.locked
+      ? h('div', { class: 'why' }, '🔒 สี่แยกต้องเปิดไฟจราจรตลอดเวลา ปิดหรือรื้อไม่ได้')
+      : h('button', {
+        class: `btn-s ${j.lightsOn ? 'primary' : ''}`,
+        title: 'เปิดหรือปิดไฟจราจรของสามแยกนี้ (ฟรี)',
+        onClick: () => bus.emit('cmd:setLights', { bx: j.bx, bz: j.bz, on: !j.lightsOn }),
+      }, j.lightsOn ? '🚦 ไฟจราจร: เปิด' : '🚦 ไฟจราจร: ปิด');
+    return h(
+      'div',
+      { class: 'junction' },
+      h('div', { class: 'chips' },
+        h('span', { class: 'chip' }, `🔀 ${kind}`),
+        h('span', { class: 'chip' }, `🚸 ทางม้าลาย ${j.crossings}/${j.arms}`),
+        h('span', { class: 'chip' }, j.lightsOn ? '🚦 มีไฟจราจร' : '🚦 ไม่มีไฟจราจร')),
+      lights,
+    );
   }
 
   bus.on('selection:changed', (p) => {

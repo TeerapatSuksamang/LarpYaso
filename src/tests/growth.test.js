@@ -193,15 +193,32 @@ test('old saves keep their homes full and never pay retroactive milestones', () 
   place(first.world, 'grocery', 92, 100);
   first.saves.flush();
   const raw = JSON.parse(storage[SAVE_KEY]);
-  for (const key of ['growth', 'residents', 'arrivalProgress', 'milestones']) delete raw[key];
+  for (const key of ['growth', 'residents', 'arrivalProgress', 'xpMilestones', 'milestones']) delete raw[key];
   storage[SAVE_KEY] = JSON.stringify(raw);
   const { state, game } = city({ storage });
   assert.equal(state.growth, true);
   assert.equal(state.residents, 5);
-  assert.deepEqual(state.milestones, { firstHome: true, firstSales: true });
+  assert.deepEqual(state.xpMilestones, { firstHome: true, firstSales: true });
   const xp = state.xp;
   game.sim.tick();
   assert.ok(state.xp - xp <= 8);
+});
+
+test('Gus-Update saves with boolean XP flags under milestones migrate to xpMilestones', () => {
+  const storage = memory();
+  const first = city({ storage, query: '?notrees=1' });
+  place(first.world, 'house_small', 84, 100);
+  first.game.sim.tick();
+  first.saves.flush();
+  const raw = JSON.parse(storage[SAVE_KEY]);
+  raw.milestones = { ...raw.xpMilestones }; // the pre-integration layout
+  delete raw.xpMilestones;
+  storage[SAVE_KEY] = JSON.stringify(raw);
+  const { state } = city({ storage });
+  assert.equal(state.residents, raw.residents, 'the save was accepted, not reset');
+  assert.deepEqual(state.xpMilestones, raw.milestones);
+  assert.equal(state.milestones.firstHome, state.tick, 'first home stays reached without a celebration');
+  assert.equal(state.milestones.firstSales, undefined, 'XP flags are not sandbox milestones');
 });
 
 test('growth=0 keeps the baseline that fills homes at once', () => {

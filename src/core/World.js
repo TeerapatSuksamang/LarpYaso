@@ -1,7 +1,9 @@
 import { REFUND_RATE, ROAD_SIZE, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash } from './Accounts.js';
 import { GridManager } from './GridManager.js';
 import { PlantManager } from './PlantManager.js';
+import { RoadControls } from './RoadControls.js';
 import { RoadNetwork } from './RoadNetwork.js';
 import { TreeManager } from './TreeManager.js';
 
@@ -33,6 +35,7 @@ export class World {
     this.grid = new GridManager();
     this.plants = new PlantManager(state);
     this.roads = new RoadNetwork(this.grid, this.plants);
+    this.roadControls = new RoadControls(this.roads); // crosswalks and traffic lights
     this.buildings = new Map(); // shared building and tree IDs match positive grid occupancy
     this.trees = new TreeManager(this);
     this.movingId = null;
@@ -48,6 +51,7 @@ export class World {
     this.grid.clearOccupancy();
     this.plants.reset();
     this.roads.reset();
+    this.roadControls.reset();
     if (!noTrees) this.trees.scatter();
     this.afterChange();
   }
@@ -86,6 +90,7 @@ export class World {
 
   afterChange() {
     this.roads.recomputeMouths();
+    this.roadControls.sync(); // only acts when a road edit succeeded
     this.refreshStatus();
     this.version++;
     this.bus.emit('world:changed');
@@ -137,7 +142,7 @@ export class World {
   placeRoad(bx, bz) {
     const v = this.validateRoad(bx, bz);
     if (!v.ok) return v;
-    this.state.money -= BUILDING_BY_ID.road.cost;
+    addCash(this.state, 'construction', -BUILDING_BY_ID.road.cost);
     this.roads.place(bx, bz);
     this.bus.emit('world:placed', BUILDING_BY_ID.road);
     this.afterChange();
@@ -221,7 +226,7 @@ export class World {
   place(def, x0, z0, rot = 0) {
     const v = this.validate(def, x0, z0, rot);
     if (!v.ok) return v;
-    this.state.money -= def.cost;
+    addCash(this.state, 'construction', -def.cost);
     const building = this.insert(def, x0, z0, rot);
     this.bus.emit('world:placed', def);
     this.afterChange();
@@ -334,7 +339,7 @@ export class World {
       if (b.wild) chopCost = this.trees.chop(b);
       this.buildings.delete(entity.id);
     }
-    this.state.money += refund;
+    addCash(this.state, 'refunds', refund);
     this.afterChange();
     return { ok: true, refund, chopCost };
   }
@@ -376,6 +381,7 @@ export class World {
         size: '4×4',
         connected: true,
         statusText: arch ? 'ถาวร — รื้อไม่ได้' : 'เชื่อมต่อเครือข่ายถนน',
+        junction: this.roadControls.junctionAt(entity.bx, entity.bz),
         status: 'ok',
         canRotate: false,
         canDemolish: this.canDemolishRoad(entity.bx, entity.bz),

@@ -1,0 +1,142 @@
+# AI Workflow Log — Demo project (Little Big Earth)
+
+One chronological record of AI work on the playable demo (code, tests, builds, releases). GDD writing has its own log, `docs/ai-workflow/gdd-log.md`.
+Each entry gives the instruction, who did it, the result, the issues and how they were resolved.
+- **Who writes it:** the Managers chat only. It appends new entries and never rewrites old ones.
+- **Detail:** per-chat details live in `ai-logs/` (never edited). Live status lives in `BACKLOG.md`.
+- **Missing history:** to collect history from other chats, give them `docs/prompts/recall-demo.md` and paste their answer here.
+
+Entry format: date · title, then Chat/Branch, Instruction (given by), Work done, Result, Issues, Resolution, Docs, Pushed.
+
+## Before the Managers chat (from git only; details pending recall)
+
+### 2026-12-16 — First playable prototype and asset work (from git)
+- **Chat:** Mix's AI (tool unknown) · **Branch:** master
+- **Work done:** v0.1.0 isometric prototype (28d82f1), asset reorganisation and economy spec (b705e30), GitHub Pages model URLs (63f296b), first AI log (95aa0ff)
+- **Pending:** waiting for the recall prompt answer
+- **Pushed:** yes (master)
+
+### 2026-12-17 — Gus economy, Mix forest, levels and save, merge fix (from git)
+- **Chat:** Gus's and Mix's AIs · **Branches:** Gus-Update, mix-update, fix/merge-gus-mix
+- **Work done:** Gus-Update-1 (bb0db49), Mix update 3 (325d476), resolution of leftover conflict markers (34c96a1)
+- **Result:** PR #1 and PR #2 merged into master (77b9167). 32/32 tests pass.
+- **Issues:** 9 leftover `=======` markers after PR #1
+- **Resolution:** fixed in 34c96a1
+- **Pushed:** yes
+
+### 2026-12-17 — NPC residents, face-the-road, demand bars, growth trial
+- **Chat:** "เวิร์กโฟลว์ CLAUDE.md AGENTS.md PROGRESS.md" (not linked to Managers) · **Branch:** Gus-Update
+- **Pending:** this chat's own log; waiting for the recall prompt answer
+- **Commit:** by Managers (see below)
+
+### 2026-12-17 — Main coordinating chat starts the parallel chats
+- **Chat:** main chat · **Branch:** none
+- **Work done:** started the day-night, milestones and Managers chats
+- **Docs:** `ai-logs/claude-main-1217-01.txt` (5590e45 on Gus-Update)
+
+## Managers era (2026-12-17)
+
+### Managers setup: GDD review and backlog
+- **Chat:** Managers · **Branch:** claude/managers-docs-5bb492
+- **Instruction:** review the GDD against the code, write a P0/P1/P2 backlog, start a Tester. Given by the main chat on the owner's behalf.
+- **Work done:**
+  - BACKLOG.md
+  - stale rows fixed in GDD_ALIGNMENT.md (save, milestones, NPC)
+  - Tester chat started on port 5181
+- **Result:** 07b3a07
+- **Issues:**
+  - the main checkout's GDD was newer than the worktree copy
+  - the hot files were busy on three branches
+- **Resolution:**
+  - used the newer GDD (read only)
+  - no new dev chats until the busy branches land
+
+### Commit the NPC work
+- **Instruction:** owner: "Yes, commit it"
+- **Work done:** in `C:\LarpYaso` on Gus-Update: no conflict markers found, then tests and build
+- **Result:** 2980ea3. 56/56 tests pass, build passes. Not pushed.
+- **Issues:** `git merge-tree` shows conflicts with day-night in 6 files
+- **Resolution:** set a landing order (NPC first). Backlog updated in e8bbab9.
+
+### Release flow v1: Tester-gated pushes to master
+- **Instruction:** owner: talk only to Managers. Teams report to Managers, the Tester verifies, then push to master.
+- **Work done:**
+  - recorded the rule in AGENTS.md and BACKLOG.md (625a0ce)
+  - told day-night, milestones and the main chat
+- **Issues:** the main chat refused to push on a relayed instruction, and pointed out that AGENTS.md required PRs
+- **Resolution:** superseded by release flow v2 (below)
+
+### Rename the dev chats; one branch policy
+- **Instruction:** owner: rename them to แชท 1 and แชท 2 and reuse them. Later: "use Gus-Update always, don't create many branches".
+- **Work done:**
+  - chats renamed
+  - reuse rule recorded (a76e655)
+  - road-crossings branch (cfd3d6f) queued fourth (fc8f2c0)
+- **Issues:** git can't check out one branch in two worktrees
+- **Resolution:** asked the owner to choose between a hub and a shared folder. Superseded by v2.
+
+### Review of traffic lights and NPC crossing
+- **Instruction:** owner: check traffic lights and whether NPCs use crosswalks
+- **Work done:** code review of master, Gus-Update and road-crossings
+- **Result:** findings R1–R5 (78f259a)
+  - no lights on master
+  - signals not wired to NPCs
+  - pedestrians jaywalk
+  - vehicles ignore lights
+- **Resolution:**
+  - task 1.13a/b assigned to แชท 1, which wrote its design note
+  - Managers added the p.11 group-crossing and reroute rules
+
+### Release flow v2: big tests, then owner approval
+- **Instruction:** owner: Big Test 1 → review → implement → Big Test 2 → final report → wait for explicit approval before any integration, merge or push. If a chat is busy, start a new chat.
+- **Work done:**
+  - AGENTS.md updated (b4a5fdb)
+  - all chats informed
+  - Big Test 1 ordered on all five branches
+- **Later instruction:** after the final report, ask the owner to confirm the merge to master
+
+### AI logs backfilled
+- **Instruction:** owner: follow the AI logging rules and backfill missing logs
+- **Work done:**
+  - listed ai-logs filenames only
+  - every chat wrote a new file:
+    - `claude-managers-1217-01` (a4317c7)
+    - `claude-chat1-1217-01` (311c03b, e6d51f0)
+    - `claude-chat2-1217-01` (79dc57c)
+    - `claude-main-1217-01` (5590e45)
+    - `claude-tester-1217-01` (096bb2d)
+  - naming rule added to AGENTS.md
+- **Issues:** the NPC chat is not linked to Managers
+- **Resolution:** open. The owner must ask that chat directly.
+
+### Big Test 1 results
+- **Chat:** Tester · **Branch:** claude/tester-baf522
+- **Result:**
+  - master 32/32
+  - Gus-Update 56/56 PASS
+  - day-night 38/38 PASS
+  - milestones 41/41 PASS
+  - road-crossings 40/40 PASS
+  - findings: 0 blocker, 8 major, 17 minor, 17 polish
+- **Issues:**
+  - all branches conflict with each other
+  - `state.milestones` type clash (T4-1)
+  - touch and narrow UI
+  - no daily report
+  - jaywalking
+  - vehicles never brake
+- **Resolution:** work packages A–F in BACKLOG.md (2d56de7). Waiting for the owner to approve a local test-only integration branch.
+
+### Workflow log and recall prompt
+- **Instruction:** owner: create a document of the AI workflow history, and a prompt for other AIs to recall theirs
+- **Work done:** this file, and `docs/prompts/recall-demo.md`
+
+## Still open
+- Owner: approve the local integration branch (package A). Then B–F can start.
+- Owner decisions:
+  - T1-8: medium house unlock level
+  - T1-19: tree happiness
+  - T1-26: Sandbox button
+  - T4-3: Healthy community milestone
+  - D3, D4, growth-trial XP and local service coverage
+- Recall answers needed: Mix's and Gus's earlier AIs, and the NPC chat

@@ -1,0 +1,48 @@
+AI session log: Claude, Managers chat
+Date: 2026-12-17 (session began late on 2026-12-16, local time)
+Branch: claude/managers-docs-5bb492 (worktree .claude/worktrees/managers-docs-5bb492)
+Role: coordinates the other chats, reviews the GDD, keeps the docs. Builds no features.
+This log was written retroactively at the owner's request. No secrets are included.
+
+1. Setup and review
+- Read AGENTS.md, CLAUDE.md, PROGRESS.md, GDD_ALIGNMENT.md and the newest GDD v4.0 in the main checkout (read only).
+- Checked the branches and the uncommitted work in C:\LarpYaso by file list and stat only.
+- Wrote BACKLOG.md: P0/P1/P2 items per GDD p.15, with status, owner chat and GDD page.
+- Fixed stale rows in GDD_ALIGNMENT.md (save is done; milestones and NPCs are in progress). Added a pointer in PROGRESS.md.
+- Commit 07b3a07.
+
+2. Tester chat
+- Started the "tester" chat in its own worktree. It reports only: no edits, commits or pushes.
+- It runs on dev port 5181 because 5173 belongs to another chat.
+
+3. NPC work committed (owner approved "Yes, commit it")
+- In C:\LarpYaso on branch Gus-Update: checked for conflict markers (none found), ran the tests (56/56 pass) and npm run build (passes).
+- Committed as 2980ea3. Not pushed.
+- Mapped the merge conflicts against day-night with git merge-tree: AGENTS, PROGRESS, constants, Game, SaveManager, main.
+- Commit e8bbab9.
+
+4. Release flow rules (owner)
+- First rule: the owner talks only to Managers, and branches go to master after the Tester passes them. Recorded in AGENTS.md and BACKLOG.md. Commit 625a0ce.
+- Renamed the dev chats to แชท 1 (was day-night) and แชท 2 (was milestones). They are reused for new tasks. Commit a76e655.
+- Queued road-crossings-signals (cfd3d6f, made by แชท 1) fourth in the landing order. Commit fc8f2c0.
+- Later rule: nothing is merged or pushed until the owner approves after the final report. Updated AGENTS.md. Commit b4a5fdb.
+
+5. Code review of roads and signals vs GDD p.03 and p.11 (commit 78f259a)
+- R1: master has no traffic lights. Only decorative zebra stripes are drawn.
+- R2: the road-crossings branch has lights and crosswalks, but they are not connected to NPCs (the pedWaiting stub always returns false).
+- R3: NPC pedestrians on Gus-Update jaywalk across side streets and mid-block.
+- R4: vehicles ignore lights and pedestrians.
+- R5: NPC routines do not use the city clock.
+- Assigned 1.13a/b (pedestrian crossings, vehicles obeying signals) to แชท 1, on hold until the branches can be combined.
+- Reviewed and approved แชท 1's design note in the shared notes folder.
+
+6. Big Test 1 ordered
+- The Tester covers master, Gus-Update, day-night, milestones and road-crossings, then writes a deduped summary.
+
+Tests run by Managers: node --test (56/56) and npm run build on Gus-Update before committing.
+Not done yet: Big Test 1 results, task assignment, Big Test 2, final report, owner approval for integration.
+Open owner questions:
+- May the branches be combined into a local test-only branch?
+- Growth-trial XP change.
+- D3 and D4.
+- Local service coverage scope.
