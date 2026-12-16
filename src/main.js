@@ -2,10 +2,12 @@ import { BUILDINGS } from './data/buildings.js';
 import { EventBus } from './core/EventBus.js';
 import { SaveManager } from './core/SaveManager.js';
 import { Game } from './core/Game.js';
+import { cityTime } from './core/CityClock.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
 import { BuildingRenderer } from './render/BuildingRenderer.js';
 import { NpcRenderer } from './render/NpcRenderer.js';
+import { DayNightRenderer } from './render/DayNight.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
@@ -19,9 +21,9 @@ try { storage = window.localStorage; } catch { /* private browsing */ }
 const saves = new SaveManager(storage);
 const options = saves.boot(bus, new URL(window.location.href), (url) => history.replaceState(history.state, '', url));
 const game = new Game(bus, options);
-window.addEventListener('pagehide', () => saves.flush());
+window.addEventListener('pagehide', () => saves.flush(true));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) saves.flush();
+  if (document.hidden) saves.flush(true);
 });
 
 // ---- 3D layer ----
@@ -37,6 +39,8 @@ const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 const people = new NpcRenderer(sceneMgr.scene, game.npcs, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
+const dayNight = new DayNightRenderer(sceneMgr, game.world, assets);
+dayNight.update(cityTime(game.state).hourOfDay); // a loaded save shows its saved light at once
 
 // ---- input + UI ----
 const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root') });
@@ -46,6 +50,7 @@ let anchor = null;
 let anchorNpc = null;
 bus.on('world:changed', () => {
   roads.sync();
+  dayNight.sync();
   buildings.sync();
   overlay.refreshMouths();
   overlay.refreshPlants();
@@ -73,6 +78,7 @@ function frame(now) {
   const t = now / 1000;
 
   game.update(dt * 1000);
+  dayNight.update(cityTime(game.state).hourOfDay);
   sceneMgr.update(dt);
   terrain.update(t);
   buildings.update(t, dt);
@@ -100,4 +106,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // handy for debugging in the browser console
-window.__city = { game, sceneMgr, bus, overlay, people };
+window.__city = { game, sceneMgr, bus, overlay, people, dayNight };

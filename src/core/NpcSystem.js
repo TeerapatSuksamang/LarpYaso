@@ -63,7 +63,8 @@ export function travelMode(blocks) {
 }
 
 export class NpcSystem {
-  constructor(state, world, bus, { seed = 7 } = {}) {
+  constructor(state, world, bus, { seed = 7, clock = null } = {}) {
+    this.clock = clock; // game seconds from the city clock; standalone use accumulates dt
     this.state = state;
     this.world = world;
     this.bus = bus;
@@ -90,7 +91,7 @@ export class NpcSystem {
   update(dtMs) {
     const dt = dtMs / 1000;
     if (dt <= 0) return;
-    this.time += dt;
+    this.time = this.clock ? this.clock() : this.time + dt;
     if (this.dirty) this.sync();
     for (const a of [...this.agents]) this.step(a, dt);
     this.updateBubbles();

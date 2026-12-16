@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CameraController } from './CameraController.js';
 
-const LIGHT_DIR = new THREE.Vector3(55, 90, 38); // fixed sun direction (warm afternoon)
+const SUN_DISTANCE = 110; // the sun sits this far from the shadow centre along its direction
 const SHADOW_SNAP = 2; // snap the shadow frustum centre so shadows don't swim while panning
 
 // Owns the renderer, scene, orthographic camera, lights and screen<->world helpers.
@@ -35,6 +35,8 @@ export class SceneManager {
     this.sun.shadow.camera.near = 1;
     this.sun.shadow.camera.far = 500;
     this.scene.add(this.sun, this.sun.target);
+
+    this.lightDir = new THREE.Vector3(55, 90, 38).normalize(); // set by applyLighting each frame
 
     this.raycastPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this._ray = new THREE.Raycaster();
@@ -89,10 +91,11 @@ export class SceneManager {
     const sx = Math.round(t.x / SHADOW_SNAP) * SHADOW_SNAP;
     const sz = Math.round(t.z / SHADOW_SNAP) * SHADOW_SNAP;
     const half = Math.ceil((Math.max(cc.viewHeight * cc.aspect, cc.viewHeight) * 0.75) / 2) * 2 + 8;
-    const key = `${sx},${sz},${half}`;
+    const d = this.lightDir;
+    const key = `${sx},${sz},${half},${d.x.toFixed(4)},${d.y.toFixed(4)},${d.z.toFixed(4)}`;
     if (key === this._lastShadowKey) return;
     this._lastShadowKey = key;
-    this.sun.position.set(sx + LIGHT_DIR.x, LIGHT_DIR.y, sz + LIGHT_DIR.z);
+    this.sun.position.set(sx + d.x * SUN_DISTANCE, d.y * SUN_DISTANCE, sz + d.z * SUN_DISTANCE);
     this.sun.target.position.set(sx, 0, sz);
     this.sun.target.updateMatrixWorld();
     const sc = this.sun.shadow.camera;
@@ -101,6 +104,18 @@ export class SceneManager {
     sc.top = half;
     sc.bottom = -half;
     sc.updateProjectionMatrix();
+  }
+
+  // Day/night (see lighting.js). Pausing simply stops the input, so light and shadows hold.
+  applyLighting(L) {
+    this.scene.background.setRGB(...L.sky, THREE.SRGBColorSpace);
+    this.sun.color.setRGB(...L.sunColor, THREE.SRGBColorSpace);
+    this.sun.intensity = L.sunIntensity;
+    this.hemi.color.setRGB(...L.hemiSky, THREE.SRGBColorSpace);
+    this.hemi.groundColor.setRGB(...L.hemiGround, THREE.SRGBColorSpace);
+    this.hemi.intensity = L.hemiIntensity;
+    this.renderer.toneMappingExposure = L.exposure;
+    this.lightDir.set(L.sunDir.x, L.sunDir.y, L.sunDir.z);
   }
 
   update(dt) {

@@ -17,6 +17,17 @@ export class AssetManager {
     this.loader = new GLTFLoader();
     this.pending = new Map(); // id -> Promise<Object3D|null>
     this.protos = new Map(); // id -> Object3D (only when a real .glb was loaded)
+    this.windowMats = new Set(); // GLB materials named glass/window, lit at night
+    this.windowGlow = 0;
+  }
+
+  setWindowGlow(level) {
+    if (Math.abs(level - this.windowGlow) < 1e-4) return;
+    this.windowGlow = level;
+    for (const m of this.windowMats) {
+      m.emissive.setHex(0xffc46b);
+      m.emissiveIntensity = 0.85 * level;
+    }
   }
 
   // Resolves with the loaded prototype, or null when no .glb exists. Never rejects.
@@ -63,6 +74,7 @@ export class AssetManager {
         m.roughness = 0.78;
         if (m.normalScale) m.normalScale.set(0.6, 0.6);
         m.envMapIntensity = 0.35;
+        if (/glass|window/i.test(m.name ?? '') && m.emissive) this.windowMats.add(m);
         m.needsUpdate = true;
       }
     });

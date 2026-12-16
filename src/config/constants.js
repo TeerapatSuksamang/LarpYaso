@@ -124,3 +124,8 @@ export const GROWTH_TICK_XP_STEP = 50; // +1 XP per full $50 of gross operating 
 export const GROWTH_TICK_XP_CAP = 8;
 export const GROWTH_MILESTONE_XP = 10; // first occupied home, first store or factory sale
 export const DEMAND_BANDS = { low: 30, high: 70 }; // <30 low, 30–69 moderate, ≥70 highlighted
+
+// City clock and day/night cycle (GDD). One city hour = one economy tick (TICK_MS). Day 1 starts at 00:00.
+// Lighting is visual only: it never changes power, solar output, demand, taxes or upkeep.
+export const DAY_HOURS = 24;
+export const DAY_PHASES = { sunrise: 5, day: 7, sunset: 17, night: 19 }; // phase start hours

@@ -48,6 +48,15 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
   - Infrastructure needs are listed first: power shortfall, waste growth, health < 70 → hospital, happiness < 75 → park, no safety → police or fire, with unlock levels.
   - The panel's links emit `ui:openCategory`.
 
+## Day and night cycle (branch `claude/day-night-cycle-fe9583`)
+- `src/core/CityClock.js` is the one clock: hours = `tick − clockOriginTick + tickMs / TICK_MS`. `advanceClock` replaced `Game.acc`, so 1 city hour = 1 tick (10 s at 1x, 5 s at 2x).
+- Save gets an additive `clock: { day, tickMs, originTick }` (still schema 2). Older saves restart at Day 1 00:00. Hiding the page always flushes (`flush(true)`).
+- `src/render/lighting.js` is pure: hour → sky, sun direction/colour, fill, exposure and `lamps` 0..1, with smoothstep keyframes at 5/6/7/12/17/18/19/24.
+- `render/DayNight.js` applies it. `StreetLights.js` adds lamps on every other road block. Glass materials glow at night (ProceduralModels `setWindowGlow`, GLB materials named glass/window).
+- HUD clock pill (`hud.js`) shows `วันที่ N · HH:MM` with a phase icon.
+- Hot files: small additions to constants.js (`DAY_HOURS`, `DAY_PHASES`) and GameState.js (`tickMs`, `clockOriginTick`).
+- Test: `src/tests/daynight.test.js` covers acceptance 12 at 1x/2x, midnight with one payout, continuity, pause/speed and sunset reload.
+
 ## Verify
 - `node --test src/tests/*.test.js` gives 56/56 (44 earlier and 12 growth). `npm run build` passes.
 - growth tests cover:
@@ -56,6 +65,11 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
   - XP: the sequence 4,4,5,5,6,6,7,7,8,8; level 2 at tick 13 (house, grocery, factory) and at tick 23 (powered medium house alone)
   - old saves, and the baseline with `growth=0`
 - Browser `?cmd=clear&level=6&notrees=1`: a medium house and a grocery with no power show reason "ยังไม่มีไฟฟ้า" and admit nobody. After adding wind, 1 resident per tick arrives, the HUD shows 2/15 and XP is 28 (20 milestone + 4 + 4).
+- Run `npm install` after pulling, because package.json changed.
+- `node --test src/tests/*.test.js` gives 38/38 pass.
+- `npm run build` passes.
+- Browser: `__city.game.state.tick = 22` shows night with readable roads and ghosts. Reload keeps the time.
+- Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
 ## Next
 - Playtest pacing against the GDD target (level 2 in 2–4 minutes at 1×). Owner decides whether the trial stays the default (D8).

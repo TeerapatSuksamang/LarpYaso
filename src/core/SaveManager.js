@@ -1,8 +1,9 @@
 import {
   MAIN_ROAD_BX_START, MAIN_ROAD_BX_END, MAIN_ROAD_BZ, PLANT_COUNT,
-  ROAD_SIZE, SMALL_ITEM_XP_CAP, nextLevelXp,
+  ROAD_SIZE, SMALL_ITEM_XP_CAP, TICK_MS, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { cityTime } from './CityClock.js';
 import { createState } from './GameState.js';
 import { World } from './World.js';
 
@@ -30,6 +31,8 @@ function snapshot({ state: s, world }) {
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
     growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, milestones: { ...s.milestones },
+    // City clock: completed ticks (above), time inside the current tick and the Day 1 origin.
+    clock: { day: cityTime(s).day, tickMs: s.tickMs, originTick: s.clockOriginTick },
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -56,6 +59,15 @@ function restore(data, bus) {
   for (const key of ['level', 'xp', 'tick', 'grantReadyTick', 'smallItemXp']) {
     check(Number.isSafeInteger(data[key]) && data[key] >= 0);
     state[key] = data[key];
+  }
+  // Saves made before the city clock restart it at Day 1 00:00 from their tick. No offline earnings.
+  state.clockOriginTick = state.tick;
+  if (data.clock !== undefined) {
+    const { tickMs, originTick } = data.clock ?? {};
+    check(Number.isFinite(tickMs) && tickMs >= 0 && tickMs < TICK_MS);
+    check(Number.isSafeInteger(originTick) && originTick >= 0 && originTick <= state.tick);
+    state.tickMs = tickMs;
+    state.clockOriginTick = originTick;
   }
   state.nextLevelXp = nextLevelXp(state.level);
   check(state.level >= 1 && state.xp < state.nextLevelXp && state.smallItemXp <= SMALL_ITEM_XP_CAP);
@@ -189,8 +201,9 @@ export class SaveManager {
     game.bus.on('reset', () => this.clear());
   }
 
-  flush() {
-    if (this.timer === null) return;
+  // force: also save when nothing is pending, so hiding the page keeps the time inside the tick.
+  flush(force = false) {
+    if (this.timer === null && !(force && this.game)) return;
     clearTimeout(this.timer);
     this.timer = null;
     try {
