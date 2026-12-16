@@ -43,7 +43,8 @@ export function mountDemand({ bus, state }) {
     'button',
     { class: 'tab demand', title: 'ควรสร้างอะไรต่อ? (ความต้องการของเมือง)', onClick: () => toggle() },
     h('span', { class: 'demand-bars' }, ...cells.map((c) => c.el)),
-    h('span', { class: 'demand-compact' }, h('span', { class: 'tab-ico' }, '📊'), h('span', { class: 'tab-label' }, 'ความต้องการ')),
+    // Small screens: one demand button (GDD p.06/p.12) with its own icon and an alert dot when a bar runs high.
+    h('span', { class: 'demand-compact' }, h('span', { class: 'tab-ico' }, '🏗️'), h('span', { class: 'tab-label' }, 'ความต้องการ'), h('i', { class: 'alert-dot' })),
   );
   const panel = h('div', { class: 'demand-panel', hidden: true });
   let open = false;
@@ -87,6 +88,7 @@ export function mountDemand({ bus, state }) {
       c.el.title = `${c.th}: ${v} (${bandTh[band(v)]})`;
     }
     button.classList.toggle('open', open);
+    button.classList.toggle('alert', cells.some((c) => band(Math.round(g[c.key])) === 'high'));
     panel.hidden = !open;
     if (!open) return;
     const P = m.population;

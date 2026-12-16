@@ -115,7 +115,8 @@ export function mountInspector({ bus, root }) {
   });
 
   // called every frame by main.js with the building's projected screen position
-  function setAnchor(x, y, visible) {
+  // The card sits above its anchor, clamped between the HUD and the dock (T1-5).
+  function setAnchor(x, y, visible, safe = { top: 64, bottom: 150 }) {
     if (!info || !visible) {
       card.style.visibility = 'hidden';
       return;
@@ -123,7 +124,7 @@ export function mountInspector({ bus, root }) {
     const w = card.offsetWidth || 280;
     const hgt = card.offsetHeight || 150;
     const cx = Math.max(w / 2 + 8, Math.min(window.innerWidth - w / 2 - 8, x));
-    const cy = Math.max(hgt + 16, Math.min(window.innerHeight - 150, y - 14));
+    const cy = Math.max(safe.top + hgt + 10, Math.min(window.innerHeight - safe.bottom, y - 14));
     card.style.left = `${cx}px`;
     card.style.top = `${cy}px`;
     card.style.visibility = 'visible';

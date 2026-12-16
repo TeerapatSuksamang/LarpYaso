@@ -31,7 +31,8 @@ export function mountDock({ bus, state, el, demand = null }) {
       { class: 'tab cat', 'data-cat': c.id, title: `${c.no} ${c.th} · ${c.en}`, onClick: () => toggleCat(c.id) },
       h('span', { class: 'tab-no' }, c.no),
       h('span', { class: 'tab-ico' }, c.icon),
-      h('span', { class: 'tab-label' }, c.short),
+      // T1-23: allow a break after '/' so Thai words are never cut mid-cluster
+      h('span', { class: 'tab-label' }, c.short.replaceAll('/', '/\u200b')),
     ),
   );
   tabs.append(...toolBtns, h('span', { class: 'sep' }), ...catBtns);
