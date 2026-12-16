@@ -1,5 +1,6 @@
 import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash } from './Accounts.js';
 import { advanceClock, cityHours } from './CityClock.js';
 import { createState, resetState } from './GameState.js';
 import { evaluateMilestones } from './MilestoneSystem.js';
@@ -224,14 +225,14 @@ export class Game {
   claimGrant() {
     const s = this.state;
     if (!needsGrant(s) || s.tick < s.grantReadyTick) return;
-    s.money += GRANT_AMOUNT;
+    addCash(s, 'grants', GRANT_AMOUNT);
     s.grantReadyTick = s.tick + GRANT_COOLDOWN_TICKS;
     this.bus.emit('state:changed');
     this.toast(`ได้รับเงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}`, 'ok');
   }
 
   sandbox() {
-    this.state.money += SANDBOX_MONEY;
+    addCash(this.state, 'sandbox', SANDBOX_MONEY);
     this.state.bonusPowerSupply += SANDBOX_POWER;
     this.sim.recalc();
     this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');

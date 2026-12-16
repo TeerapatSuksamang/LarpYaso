@@ -1,5 +1,6 @@
 import { REFUND_RATE, ROAD_SIZE, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash } from './Accounts.js';
 import { GridManager } from './GridManager.js';
 import { PlantManager } from './PlantManager.js';
 import { RoadControls } from './RoadControls.js';
@@ -141,7 +142,7 @@ export class World {
   placeRoad(bx, bz) {
     const v = this.validateRoad(bx, bz);
     if (!v.ok) return v;
-    this.state.money -= BUILDING_BY_ID.road.cost;
+    addCash(this.state, 'construction', -BUILDING_BY_ID.road.cost);
     this.roads.place(bx, bz);
     this.bus.emit('world:placed', BUILDING_BY_ID.road);
     this.afterChange();
@@ -225,7 +226,7 @@ export class World {
   place(def, x0, z0, rot = 0) {
     const v = this.validate(def, x0, z0, rot);
     if (!v.ok) return v;
-    this.state.money -= def.cost;
+    addCash(this.state, 'construction', -def.cost);
     const building = this.insert(def, x0, z0, rot);
     this.bus.emit('world:placed', def);
     this.afterChange();
@@ -338,7 +339,7 @@ export class World {
       if (b.wild) chopCost = this.trees.chop(b);
       this.buildings.delete(entity.id);
     }
-    this.state.money += refund;
+    addCash(this.state, 'refunds', refund);
     this.afterChange();
     return { ok: true, refund, chopCost };
   }

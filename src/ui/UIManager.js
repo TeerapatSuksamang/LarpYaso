@@ -8,6 +8,7 @@ import { mountHud } from './hud.js';
 import { mountInspector } from './inspector.js';
 import { mountMilestones } from './milestones.js';
 import { mountPlantMap } from './plantMap.js';
+import { mountReport } from './report.js';
 import { mountToast } from './toast.js';
 
 // The whole HTML UI. It talks to the game ONLY through the EventBus and a read-only view
@@ -31,6 +32,7 @@ export class UIManager {
     mountToast({ bus, state, el: stack });
     mountDock({ bus, state, el: stack, demand: mountDemand({ bus, state }) });
 
+    mountReport({ bus, state, root }); // daily report: clock or cash pill opens it
     this.inspector = mountInspector({ bus, root });
     this.bubbles = mountBubbles({ root });
   }

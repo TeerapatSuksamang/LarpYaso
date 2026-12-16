@@ -3,6 +3,7 @@ import {
   ROAD_SIZE, SMALL_ITEM_XP_CAP, TICK_MS, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash, createAccounts, loadAccounts, saveAccounts } from './Accounts.js';
 import { cityTime } from './CityClock.js';
 import { createState } from './GameState.js';
 import { isMilestoneId } from './MilestoneSystem.js';
@@ -34,6 +35,9 @@ function snapshot({ state: s, world }) {
     growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, xpMilestones: { ...s.xpMilestones },
     // City clock: completed ticks (above), time inside the current tick and the Day 1 origin.
     clock: { day: cityTime(s).day, tickMs: s.tickMs, originTick: s.clockOriginTick },
+    speed: s.speed, // 0 pause, 1x or 2x (T3-2)
+    // Open accounts, previous report and lifetime totals, saved with the clock (GDD p.06).
+    accounts: saveAccounts(s.accounts),
     milestones: { ...s.milestones }, // GDD p.03 sandbox milestones: id -> tick
     roadControls: world.roadControls.toJSON(),
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
@@ -71,6 +75,18 @@ function restore(data, bus) {
     check(Number.isSafeInteger(originTick) && originTick >= 0 && originTick <= state.tick);
     state.tickMs = tickMs;
     state.clockOriginTick = originTick;
+  }
+  // Pause and speed are kept (T3-2). Older saves resume at 1x.
+  if (data.speed !== undefined) {
+    check([0, 1, 2].includes(data.speed));
+    state.speed = data.speed;
+  }
+  // Saves without (valid) accounts start reporting on Day 1 at 00:00 with the restored cash.
+  state.accounts = loadAccounts(data.accounts, cityTime(state));
+  if (!state.accounts) {
+    state.clockOriginTick = state.tick;
+    state.tickMs = 0;
+    state.accounts = createAccounts(state.money, state.wasteBacklog);
   }
   // Saves made before milestones have none reached. Unknown ids are dropped; loading never celebrates.
   if (data.milestones !== undefined) {
@@ -187,7 +203,8 @@ export class SaveManager {
     }
 
     const noTrees = params.get('notrees') === '1';
-    if (!world) {
+    const fresh = !world;
+    if (fresh) {
       world = new World(createState({ growth: true }), bus);
       if (!noTrees) world.trees.scatter();
     }
@@ -196,7 +213,14 @@ export class SaveManager {
       const value = params.get(key)?.trim();
       if (value && Number.isFinite(Number(value))) apply(Number(value));
     };
-    override('money', (n) => { state.money = Math.max(0, n); });
+    // URL overrides apply once, then leave the URL like cmd=clear, so a reload never re-applies them (T2-5).
+    const OVERRIDES = ['money', 'energy', 'level', 'growth', 'unlock'];
+    const used = OVERRIDES.filter((key) => params.has(key));
+    // A fresh city opens its accounts with the overridden cash; a saved one records the change.
+    override('money', (n) => {
+      if (fresh) state.money = Math.max(0, n);
+      else addCash(state, 'adjustments', Math.max(0, n) - state.money);
+    });
     override('energy', (n) => { state.bonusPowerSupply = Math.max(0, n); });
     override('level', (n) => {
       state.level = Math.max(1, Math.floor(n));
@@ -209,6 +233,11 @@ export class SaveManager {
       if (!Number.isInteger(n) || n < 1 || n > PLANT_COUNT) return;
       while (plants.unlockedCount() < n) state.plants[plants.purchasable()[0]] = true;
     });
+    if (fresh) state.accounts = createAccounts(state.money, state.wasteBacklog);
+    if (used.length) {
+      for (const key of used) params.delete(key);
+      replaceUrl?.(url.href);
+    }
     return { world, noTrees };
   }
 

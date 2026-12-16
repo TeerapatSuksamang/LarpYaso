@@ -1,3 +1,4 @@
+import { createAccounts } from './Accounts.js';
 import { BASE_HAPPINESS, PLANT_COUNT, START_MONEY, START_PLANT, nextLevelXp, plantIndex } from '../config/constants.js';
 
 export function emptyMetrics() {
@@ -54,6 +55,7 @@ export function createState({ growth = false } = {}) {
     arrivalProgress: 0, // fractional arrivals carried while eligible
     xpMilestones: { firstHome: false, firstSales: false }, // growth-trial one-time XP flags
     grantReadyTick: 0,
+    accounts: createAccounts(START_MONEY), // daily report (GDD p.06/p.12), see Accounts.js
     milestones: {}, // reached milestone id -> tick (GDD p.03), never revoked
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move

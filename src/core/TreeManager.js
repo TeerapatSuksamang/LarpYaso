@@ -1,5 +1,6 @@
 import { MAIN_ROAD_BX_END, MAIN_ROAD_BX_START, MAIN_ROAD_BZ, PLANT_COUNT, PLANT_SIZE, ROAD_SIZE, START_PLANT, plantIndex } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { addCash } from './Accounts.js';
 
 // Share IDs and occupancy with placed objects so every editor tool sees trees.
 export class TreeManager {
@@ -38,7 +39,7 @@ export class TreeManager {
 
   chop(b) {
     const def = BUILDING_BY_ID[b.defId];
-    this.world.state.money -= def.chopCost;
+    addCash(this.world.state, 'trees', -def.chopCost);
     this.world.state.deforestationPollution += def.chopPollution;
     return def.chopCost;
   }

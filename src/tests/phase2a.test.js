@@ -177,7 +177,8 @@ test('save preserves committed nudge, trees, roads, grants and health without re
   assert.ok(overridden.world.buildings.has(b.id));
   const fresh = boot('?cmd=clear&notrees=1&level=2&money=700#map', storage);
   assert.equal(storage[SAVE_KEY], undefined);
-  assert.equal(fresh.replaced, 'https://example.org/LarpYaso/?notrees=1&level=2&money=700#map');
+  // T2-5: numeric overrides apply once and leave the URL with cmd=clear
+  assert.equal(fresh.replaced, 'https://example.org/LarpYaso/?notrees=1#map');
   assert.deepEqual([fresh.state.money, fresh.state.level, fresh.world.buildings.size], [700, 2, 0]);
 });
 
