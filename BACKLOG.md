@@ -80,7 +80,7 @@ Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS
 | `claude/day-night-cycle-fe9583` | 3ad7724 (+311c03b log) | done | Big Test 1 | waits for owner approval |
 | `claude/milestones-390fcc` | 884ee64 (+79dc57c log) | done | Big Test 1 | waits for owner approval |
 | `claude/road-crossings-signals` (crosswalks, signals, junction panel; by day-night chat) | cfd3d6f (+e6d51f0 log) | done (road controls only) | Big Test 1 | waits for owner approval |
-| `claude/integration-rc` (local only: Gus-Update + day-night + milestones + road-crossings + docs + newest GDD) | 7be8c71 | done (package A, แชท 1), 80/80 | pass 6 running | waits for owner approval |
+| `claude/integration-rc` (local only: Gus-Update + day-night + milestones + road-crossings + docs + newest GDD) | 7be8c71 | done (package A, แชท 1), 80/80 | **PASS** (pass 6) | waits for owner approval |
 | `claude/ped-crossings` (package B) | — | in progress (แชท 1) | — | — |
 | `claude/touch-ui` (package C) | — | in progress (แชท 2) | — | — |
 | package D daily report / package E visuals+audio | — | proposed as แชท 3 / แชท 4 (cards waiting for the owner to start) | — | — |
@@ -113,4 +113,5 @@ Planned work packages. They need a local integration branch first, built from al
 | D Daily accounts and report | T1-12/T3-1, T3-2, T2-5 | new chat after A | Simulation, GameState, SaveManager, new ui/report.js |
 | E Visuals, audio, reduced motion, fixed-step sim | T1-16, T1-15/T4-2, T4-4, T1-7/T3-4, T1-27 | new chat after A | render/*, new AudioManager, main |
 | F UI polish | T1-17, T1-18, T1-21, T1-22, T1-24/T2-4, T1-25, T2-1, T2-3, T1-28 | whoever is free after C | ui/* |
+Pass 6 (integration-rc) new findings: T6-1 major: cars run red lights 63% of the time (package B). T6-2 minor: 375 px top bar is 245 px (package C). T6-3 polish: an old save re-celebrates milestones on its first tick (package F). T6-4 polish: no night quiet-down in NPC routines (backlog 1.9).
 Owner decisions needed: T1-8 (medium house Lv.2 vs GDD Lv.1), T1-19 (tree happiness bonus), T1-26 (hide the Sandbox button?), T4-3 (Healthy community free at start), T1-29/D3 (grant), the growth-trial XP rule, D4 (toggles), and local service coverage.
