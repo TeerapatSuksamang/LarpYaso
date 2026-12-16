@@ -66,10 +66,10 @@ Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS
 
 | Branch | Commit | Dev status | Tester | Master |
 | --- | --- | --- | --- | --- |
-| `Gus-Update` (NPC, growth, demand, face-road) | 2980ea3 | done | pass 2 queued | waiting |
-| `claude/day-night-cycle-fe9583` | 3ad7724 | done, must rebase after Gus-Update | — | waiting |
-| `claude/milestones-390fcc` | 884ee64 | done, must rebase after day-night | — | waiting |
-| `claude/road-crossings-signals` (crosswalks, signals, junction panel; by day-night chat) | cfd3d6f | done (road controls only), rebase after milestones | — | waiting |
+| `Gus-Update` (NPC, growth, demand, face-road) | 2980ea3 (+5590e45 log) | done | Big Test 1 | waits for owner approval |
+| `claude/day-night-cycle-fe9583` | 3ad7724 (+311c03b log) | done | Big Test 1 | waits for owner approval |
+| `claude/milestones-390fcc` | 884ee64 (+79dc57c log) | done | Big Test 1 | waits for owner approval |
+| `claude/road-crossings-signals` (crosswalks, signals, junction panel; by day-night chat) | cfd3d6f (+e6d51f0 log) | done (road controls only) | Big Test 1 | waits for owner approval |
 | `claude/managers-docs-5bb492` (docs) | this branch | ongoing | docs only | land after each feature |
 
 ## Merge order
