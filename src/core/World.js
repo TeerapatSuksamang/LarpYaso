@@ -310,9 +310,12 @@ export class World {
     } else if (!b.riverOk) {
       status = 'bad';
       statusText = 'ไม่ติดแม่น้ำ — ไม่ทำงาน';
-    } else if (this.state.metrics.powerRatio < 1 && def.stats.income) {
+    } else if (this.state.metrics.powerRatio < 1 && (def.stats.income || def.stats.recycleCap)) {
       status = 'warn';
-      statusText = 'ไฟไม่พอ — รายได้ลดลง';
+      statusText = def.stats.recycleCap ? 'ไฟไม่พอ — รีไซเคิลได้น้อยลง' : 'ไฟไม่พอ — รายได้ลดลง';
+    } else if (def.stats.burnCap && this.state.metrics.waste.burned === 0) {
+      status = 'warn';
+      statusText = 'ไม่มีขยะให้เผา — ไม่ได้ไฟฟ้า แต่ยังเสียค่าบำรุง';
     }
     return {
       kind: 'building',

@@ -17,5 +17,8 @@ export function h(tag, props = {}, ...kids) {
 }
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const cents = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const fmt = (n) => number.format(n);
-export const signedMoney = (n) => n === 0 ? '$0' : `${n > 0 ? '+' : '−'}$${fmt(Math.abs(n))}`;
+// Money keeps full precision in state; show whole dollars plainly and fractions as two decimals (GDD p.09).
+export const fmtMoney = (n) => Math.abs(n - Math.round(n)) < 0.005 ? number.format(Math.round(n)) : cents.format(n);
+export const signedMoney = (n) => Math.abs(n) < 0.005 ? '$0' : `${n > 0 ? '+' : '−'}$${fmtMoney(Math.abs(n))}`;

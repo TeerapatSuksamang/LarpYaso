@@ -1,6 +1,8 @@
 import { TAX_PER_CITIZEN } from '../config/constants.js';
 
-// Stats are per active building. Missing entries are zero. Income and upkeep are per tick.
+// Stats are per active building. Missing entries are zero. Income, upkeep and waste are per tick.
+// Waste facilities (GDD p.07): burnCap / recycleCap are units per tick. burnPower, burnPollution,
+// recycleSales and recyclePollution are values at full capacity and scale with the volume processed.
 export const CATEGORIES = [
   { id: 'residential', short: 'ที่อยู่อาศัย', no: '01', icon: '🏠', th: 'ที่อยู่อาศัย', en: 'Residential' },
   { id: 'commercial', short: 'พาณิชย์', no: '02', icon: '🛍️', th: 'พาณิชยกรรม', en: 'Commercial' },
@@ -9,6 +11,7 @@ export const CATEGORIES = [
   { id: 'nature', short: 'ธรรมชาติ', no: '05', icon: '🌳', th: 'ธรรมชาติ', en: 'Nature' },
   { id: 'services', short: 'บริการ', no: '06', icon: '🏥', th: 'บริการสาธารณะ', en: 'Public Services' },
   { id: 'infrastructure', short: 'ถนน/โครงสร้าง', no: '07', icon: '🛣️', th: 'โครงสร้างพื้นฐาน', en: 'Infrastructure' },
+  { id: 'waste', short: 'ขยะ', no: '08', icon: '♻️', th: 'จัดการขยะ', en: 'Waste Management' },
 ];
 
 export const BUILDINGS = [
@@ -24,57 +27,51 @@ export const BUILDINGS = [
     id: 'house_small', category: 'residential', th: 'บ้านเล็ก', en: 'Small House', icon: '🏡',
     modelPath: 'houses/house_small.glb',
     w: 4, d: 4, cost: 200, color: 0xf6b8b0,
-    stats: { pop: 5, demand: 2 },
+    stats: { pop: 5, demand: 2, waste: 1 },
   },
   {
     id: 'house_medium', category: 'residential', th: 'บ้านกลาง', en: 'Medium House', icon: '🏠',
     modelPath: 'houses/house_medium.glb',
     w: 5, d: 4, cost: 500, color: 0xf7d29a,
-    stats: { pop: 15, demand: 5 },
+    stats: { pop: 15, demand: 5, waste: 3 },
   },
   {
     id: 'house_large', category: 'residential', th: 'บ้านใหญ่', en: 'Large House', icon: '🏘️',
     modelPath: 'houses/house_large.glb',
     w: 6, d: 5, cost: 900, color: 0xc9b6f0,
-    stats: { pop: 30, demand: 9 },
+    stats: { pop: 30, demand: 9, waste: 6 },
   },
   // 02 Commercial
   {
     id: 'grocery', category: 'commercial', th: 'ร้านขายของชำ', en: 'Grocery Store', icon: '🛒',
     modelPath: 'commercial/grocery.glb',
     w: 5, d: 4, cost: 400, color: 0xa8e0c0,
-    stats: { income: 60, customers: 10, demand: 4, happiness: 3 },
+    stats: { income: 60, customers: 10, demand: 4, waste: 3 },
   },
   {
     id: 'mall', category: 'commercial', th: 'ห้างสรรพสินค้า', en: 'Shopping Mall', icon: '🏬',
     modelPath: 'commercial/mall.glb',
     w: 8, d: 6, cost: 1200, color: 0xf4a6c6,
-    stats: { income: 200, customers: 40, demand: 12, happiness: 8 },
+    stats: { income: 200, customers: 40, demand: 12, waste: 10 },
   },
   // 03 Industrial
   {
     id: 'factory_mfg', category: 'industrial', th: 'โรงงานผลิตสินค้า', en: 'Manufacturing Factory', icon: '🏭',
     modelPath: 'factories/factory_mfg.glb',
     w: 6, d: 6, cost: 700, color: 0xd9a7a0,
-    stats: { income: 150, workers: 10, demand: 15, pollution: 15 },
+    stats: { income: 150, workers: 10, demand: 15, waste: 8, pollution: 15 },
   },
   {
     id: 'factory_chem', category: 'industrial', th: 'โรงงานเคมี', en: 'Chemical Factory', icon: '🧪',
     modelPath: 'factories/factory_chem.glb',
     w: 7, d: 6, cost: 1000, color: 0xc7a0d8,
-    stats: { income: 250, workers: 15, demand: 20, pollution: 30 },
+    stats: { income: 250, workers: 15, demand: 20, waste: 15, pollution: 30 },
   },
   {
     id: 'factory_green', category: 'industrial', th: 'โรงงานรักษ์โลก', en: 'Green Factory', icon: '🌿',
     modelPath: 'factories/factory_green.glb',
     w: 6, d: 6, cost: 1200, color: 0xa7dca0,
-    stats: { income: 130, workers: 10, demand: 10, pollution: 3 },
-  },
-  {
-    id: 'factory_recycle', category: 'industrial', th: 'โรงงานรีไซเคิล', en: 'Recycling Factory', icon: '♻️',
-    modelPath: 'factories/factory_recycle.glb',
-    w: 7, d: 6, cost: 1400, color: 0x9fd8d0,
-    stats: { income: 110, workers: 8, demand: 8, pollution: -5 },
+    stats: { income: 130, workers: 10, demand: 10, waste: 2, pollution: 3 },
   },
   // 04 Energy
   {
@@ -117,12 +114,6 @@ export const BUILDINGS = [
   },
   // 06 Public services
   {
-    id: 'school', category: 'services', th: 'โรงเรียน', en: 'School', icon: '🏫',
-    modelPath: 'services/school.glb',
-    w: 5, d: 5, cost: 600, color: 0xf8d98a,
-    stats: { upkeep: 15, demand: 4, happiness: 8, education: 15 },
-  },
-  {
     id: 'police', category: 'services', th: 'สถานีตำรวจ', en: 'Police Station', icon: '🚓',
     modelPath: 'services/police.glb',
     w: 5, d: 5, cost: 600, color: 0x9bb8f0,
@@ -138,7 +129,20 @@ export const BUILDINGS = [
     id: 'hospital', category: 'services', th: 'โรงพยาบาล', en: 'Hospital', icon: '🏥',
     modelPath: 'services/hospital.glb',
     w: 6, d: 5, cost: 1000, color: 0xf4f0f0,
-    stats: { upkeep: 30, demand: 10, health: 15 },
+    stats: { upkeep: 30, demand: 10, health: 15, waste: 4 },
+  },
+  // 08 Waste management
+  {
+    id: 'incinerator', category: 'waste', th: 'เตาเผาขยะ', en: 'Waste Incinerator', icon: '🔥',
+    modelPath: 'factories/incinerator.glb',
+    w: 6, d: 5, cost: 600, color: 0xc9a48a,
+    stats: { upkeep: 15, burnCap: 50, burnPower: 20, burnPollution: 25 },
+  },
+  {
+    id: 'recycling_center', category: 'waste', th: 'ศูนย์รีไซเคิล', en: 'Recycling Center', icon: '♻️',
+    modelPath: 'factories/factory_recycle.glb',
+    w: 7, d: 6, cost: 1200, color: 0x9fd8d0,
+    stats: { upkeep: 25, demand: 10, recycleCap: 30, recycleSales: 50, recyclePollution: 2 },
   },
 ];
 
@@ -159,8 +163,10 @@ export function statTags(def) {
   if (s.happiness) t.push(`😊 สุข +${s.happiness}`);
   if (s.supply) t.push(`⚡ ผลิต +${s.supply}`);
   if (s.demand) t.push(`🔌 ใช้ไฟ ${s.demand}`);
+  if (s.waste) t.push(`🗑️ ขยะ +${s.waste}/รอบ`);
+  if (s.burnCap) t.push(`🔥 เผาได้ ${s.burnCap}/รอบ`, `⚡ ไฟจากขยะ สูงสุด +${s.burnPower}`, `☁️ มลพิษ สูงสุด +${s.burnPollution}`);
+  if (s.recycleCap) t.push(`♻️ รีไซเคิลได้ ${s.recycleCap}/รอบ`, `💰 ขายวัสดุ สูงสุด $${s.recycleSales}/รอบ`, `☁️ มลพิษ สูงสุด +${s.recyclePollution}`);
   if (s.pollution) t.push(`☁️ มลพิษ ${s.pollution > 0 ? '+' : ''}${s.pollution}`);
-  if (s.education) t.push(`🎓 การศึกษา +${s.education}`);
   if (s.health) t.push(`❤️ สุขภาพเป้าหมาย +${s.health}`);
   if (s.safety) t.push(`🛡️ ความปลอดภัย +${s.safety}`);
   if (def.tags) t.push(...def.tags);

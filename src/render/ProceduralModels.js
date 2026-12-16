@@ -251,7 +251,24 @@ B.factory_green = (g, W, D, c) => {
   tree(g, 2.6, 2.3, 0.7);
 };
 
-B.factory_recycle = (g, W, D, c) => {
+// ---------- Waste management ----------
+B.incinerator = (g, W, D, c) => {
+  box(g, 3.6, 1.9, 2.6, tint(c, 0.3), -0.5, 0, 0.1);
+  box(g, 3.8, 0.2, 2.8, shade(c, 0.2), -0.5, 1.9, 0.1);
+  box(g, 1.2, 0.9, 1.2, BRICK, -1.4, 2.1, 0.1);
+  cyl(g, 0.32, 0.4, 3.6, BRICK, 1.9, 0, -0.9, 14);
+  box(g, 0.8, 0.12, 0.8, WHITE, 1.9, 3.6, -0.9);
+  const glow = box(g, 0.9, 0.5, 0.08, 0xff9a4a, 0.3, 0.4, 1.42, { emissive: 0xff6a1a, emissiveIntensity: 0.7 });
+  glow.userData.update = (t) => {
+    glow.scale.y = 0.85 + Math.sin(t * 5) * 0.15;
+  };
+  door(g, -1.4, 1.42, DARK, 0.9, 1.1);
+  for (const x of [-1.9, -1.2]) cyl(g, 0.28, 0.26, 0.7, x < -1.5 ? 0x5aa9e6 : 0x57c785, x, 0, 2.0, 12);
+  puff(g, 1.9, 4.0, -0.9, 0, 0.3, 2.0);
+  puff(g, 1.9, 4.0, -0.9, 0.5, 0.3, 2.0);
+};
+
+B.recycling_center = (g, W, D, c) => {
   box(g, 4.2, 1.8, 3.0, tint(c, 0.35), -0.4, 0, -0.2);
   gable(g, 4.3, 3.2, 0.9, GREEN, -0.4, 1.8, -0.2);
   const ring = put(g, new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.2, 10, 24), mat(0x57c785)), 2.4, 1.9, -0.2);
@@ -364,20 +381,6 @@ B.park = (g) => {
 };
 
 // ---------- Public services ----------
-B.school = (g, W, D, c) => {
-  box(g, 3.8, 1.6, 2.2, tint(c, 0.4), 0, 0, 0.3);
-  gable(g, 4.2, 2.6, 0.9, ROOF_RED, 0, 1.6, 0.3);
-  box(g, 0.9, 3.0, 0.9, tint(c, 0.55), 0, 0, -0.5);
-  pyramid(g, 1.2, 0.9, 1.2, ROOF_RED, 0, 3.0, -0.5);
-  cyl(g, 0.22, 0.22, 0.06, WHITE, 0, 2.4, -0.04, 16).rotation.x = Math.PI / 2;
-  door(g, 0, 1.44, WOOD, 0.9, 1.0);
-  for (const x of [-1.4, -0.7, 0.7, 1.4]) winZ(g, x, 0.7, 1.44, 0.4, 0.5);
-  cyl(g, 0.04, 0.04, 2.4, GRAY, 2.2, 0, 1.6, 6);
-  box(g, 0.5, 0.3, 0.04, RED, 2.45, 2.05, 1.6);
-  box(g, 1.2, 0.05, 1.0, 0xf19a8a, -1.8, 0, 1.9);
-  tree(g, 2.1, -1.8, 0.6);
-};
-
 B.police = (g, W, D, c) => {
   box(g, 3.6, 1.7, 2.4, tint(c, 0.4), 0, 0, 0.1);
   box(g, 3.8, 0.2, 2.6, WHITE, 0, 1.7, 0.1);

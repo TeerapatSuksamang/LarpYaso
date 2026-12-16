@@ -6,11 +6,12 @@ export function emptyMetrics() {
     happiness: BASE_HAPPINESS,
     pollution: 0,
     environment: 100,
-    education: 0,
     health: 100,
     targetHealth: 100,
     safety: 0,
     supply: 0,
+    plantSupply: 0,
+    burnPower: 0,
     demand: 0,
     powerRatio: 1,
     customerRatio: 1,
@@ -20,7 +21,8 @@ export function emptyMetrics() {
     income: 0,
     upkeep: 0,
     net: 0,
-    breakdown: { tax: 0, commerce: 0, industry: 0 },
+    waste: { incoming: 0, backlog: 0, recycled: 0, burned: 0, left: 0, meter: 0, level: 0, recycleCap: 0, burnCap: 0 },
+    breakdown: { tax: 0, commerce: 0, industry: 0, recycling: 0 },
     buildings: 0,
     inactive: 0,
   };
@@ -34,6 +36,7 @@ export function createState() {
     speed: 1, // 0 pause, 1, 2
     tick: 0,
     bonusPower: 0,
+    wasteBacklog: 0, // untreated waste carried between ticks (GDD p.07)
     grantReadyTick: 0,
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move

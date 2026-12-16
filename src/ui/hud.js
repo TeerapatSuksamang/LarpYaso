@@ -1,5 +1,5 @@
 import { GRANT_AMOUNT, needsGrant, PLANT_COUNT, SANDBOX_MONEY, TICK_MS } from '../config/constants.js';
-import { fmt, h, signedMoney } from './dom.js';
+import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 
 // Slim floating resource bar (top-left) + utility pills (top-right).
 export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
@@ -15,8 +15,11 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
   const energyFill = h('i');
   const happy = h('span', { class: 'v' });
   const env = h('span', { class: 'v' });
+  const waste = h('span', { class: 'v' });
+  const wasteFill = h('i');
 
   const pill = (icon, title, ...kids) => h('div', { class: 'pill', title }, h('b', { class: 'ico' }, icon), ...kids);
+  const wastePill = pill('🗑️', '', waste, h('span', { class: 'bar' }, wasteFill));
 
   const left = h(
     'div',
@@ -27,6 +30,7 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     pill('❤️', 'สุขภาพของประชาชน', health),
     pill('😊', 'ความสุขของประชาชน', happy),
     pill('🌿', 'สิ่งแวดล้อม (100 − มลพิษ)', env),
+    wastePill,
     grant,
   );
 
@@ -62,7 +66,7 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
 
   function update() {
     const m = state.metrics;
-    money.textContent = `$${fmt(state.money)}`;
+    money.textContent = `$${fmtMoney(state.money)}`;
     const interval = state.speed ? `${TICK_MS / (1000 * state.speed)}s` : 'รอบ';
     net.textContent = `${signedMoney(m.net)}/${interval}`;
     net.className = `sub ${m.net >= 0 ? 'up' : 'down'}`;
@@ -77,7 +81,13 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     energyFill.style.width = `${Math.round(ratio * 100)}%`;
     energyFill.className = m.demand > m.supply ? 'bad' : ratio > 0.8 ? 'warn' : '';
     happy.textContent = `${m.happiness}%`;
-    env.textContent = `${m.environment}%`;
+    env.textContent = `${Math.round(m.environment)}%`;
+    const w = m.waste;
+    waste.textContent = `${Math.round(state.wasteBacklog)}`;
+    wasteFill.style.width = `${w.meter}%`;
+    wasteFill.className = w.level >= 2 ? 'bad' : w.level === 1 ? 'warn' : '';
+    wastePill.title = `ขยะค้าง ${fmt(state.wasteBacklog)} หน่วย · เข้า ${fmt(w.incoming)}/รอบ · `
+      + `รีไซเคิล ${fmt(w.recycled)} · เผา ${fmt(w.burned)} · เหลือ ${fmt(w.left)}`;
     plantBtn.replaceChildren(h('b', { class: 'ico' }, '🗺️'), `Plant ${state.plants.filter(Boolean).length}/${PLANT_COUNT}`);
     for (const b of speedBtns) b.classList.toggle('on', Number(b.dataset.speed) === state.speed);
   }

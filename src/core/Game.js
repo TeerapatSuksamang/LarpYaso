@@ -44,7 +44,22 @@ export class Game {
     while (this.acc >= TICK_MS) {
       this.acc -= TICK_MS;
       this.sim.tick();
+      this.alerts();
     }
+  }
+
+  // Resident comments (GDD p.12). Each fires once when its condition starts, not every tick.
+  alerts() {
+    const m = this.state.metrics;
+    const seen = (this.alertState ??= {});
+    const flag = (key, on, text) => {
+      if (on && !seen[key]) this.toast(text, 'warn');
+      seen[key] = on;
+    };
+    flag('power', m.demand > 0 && m.powerRatio < 1,
+      `⚡ “ร้านเราต้องการไฟเพิ่ม!” ใช้ไฟ ${Math.round(m.demand)} แต่ผลิตได้ ${Math.round(m.supply)}`);
+    flag('waste', m.waste.level >= 2, '🗑️ “ขยะกองเต็มเมืองแล้ว!” สร้างเตาเผาขยะหรือศูนย์รีไซเคิล');
+    flag('pollution', Math.round(m.pollution) >= 51, '☁️ “วันนี้อากาศแย่จัง” มลพิษสูง ลองตรวจโรงงานและโรงไฟฟ้า');
   }
 
   toast(text, kind = 'info') {
@@ -170,6 +185,7 @@ export class Game {
   reset() {
     resetState(this.state);
     this.acc = 0;
+    this.alertState = {};
     this.world.reset();
     this.bus.emit('reset');
     this.bus.emit('plants:changed');
