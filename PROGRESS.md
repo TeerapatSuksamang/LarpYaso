@@ -50,6 +50,7 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 
 ## Coordination (Managers chat)
 - `BACKLOG.md` holds the prioritized P0/P1/P2 backlog, owners, branches and the proposed merge order. A Tester chat reports passes in the shared notes folder.
+- Release flow (owner rule): dev chat → Managers → Tester PASS → the team rebases, retests and pushes to master. See AGENTS.md "Working together".
 
 ## Next
 - Buildings must face the road: restrict rotation so the front (+Z) touches the road (requested by the owner).

@@ -8,7 +8,7 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | --- | --- | --- | --- |
 | NPC + growth + demand (Gus, main checkout) | main chat | `Gus-Update` (2980ea3, committed locally, not pushed) | Game, GameState, Simulation, SaveManager, World, constants, main, InputController, hud, dock, inspector, styles |
 | day-night | `local_2e4f1398-27d8-42e7-bc82-b452a5008991` | `claude/day-night-cycle-fe9583` (3ad7724) | Game, GameState, SaveManager, constants, main, hud, SceneManager |
-| milestones | `local_15fa8df5-8284-4792-89c0-6503dcc7d470` | `claude/milestones-390fcc` (no commits yet) | likely Game, GameState, SaveManager, hud |
+| milestones | `local_15fa8df5-8284-4792-89c0-6503dcc7d470` | `claude/milestones-390fcc` (884ee64) | likely Game, GameState, SaveManager, hud |
 | tester | started by Managers | own worktree, report only | none |
 
 ## P0 — playable prototype
@@ -29,9 +29,9 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 ## P1
 | # | Item | GDD | Status | Owner |
 | --- | --- | --- | --- | --- |
-| 1.1 | City clock (Day N, 24 h, 1 tick = 1 hour) + day/night lighting + streetlights | p.06 | in progress (`claude/day-night-cycle-fe9583`, 3ad7724) | day-night |
+| 1.1 | City clock (Day N, 24 h, 1 tick = 1 hour) + day/night lighting + streetlights | p.06 | done on branch (`claude/day-night-cycle-fe9583` 3ad7724), awaiting test | day-night |
 | 1.2 | Daily accounts + report (Today / Yesterday / All time, midnight summary), tests 10–11 | p.06, p.12 | blocked by 1.1 merge | next dev chat |
-| 1.3 | Milestones + one-time celebration (test 09) | p.03, p.13 | in progress (`claude/milestones-390fcc`) | milestones |
+| 1.3 | Milestones + one-time celebration (test 09) | p.03, p.13 | done on branch (`claude/milestones-390fcc` 884ee64), awaiting test | milestones |
 | 1.4 | Pollution visuals: desaturate terrain, haze, smoke scaled by waste burned | p.08, p.13 | todo — after 1.1 (shares SceneManager/lighting) | dev chat |
 | 1.5 | Waste piles from backlog (26–50% bags, 76%+ overflow) | p.08, p.13 | todo — with 1.4 | dev chat |
 | 1.6 | Audio: placement sound, milestone jingle, sound toggle, reduced-motion mode (no bounce/particles) | p.12–13, test 08 | todo — after 1.3 (celebration hook) | dev chat |
@@ -57,7 +57,17 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | 2.3 | Visitors through `block.arch` entrances | p.11 | todo |
 | 2.4 | Household variety (children/adults/elders), extra jobs, wallets, migration | p.10–11 | todo / out of jam |
 
-## Merge order (proposal, needs owner approval)
+## Release pipeline (owner rule, 2026-12-17)
+Dev chat reports to Managers → Tester pass on the branch → `VERDICT … PASS` → the team rebases on master, reruns tests + build, merges and pushes to master. One branch at a time.
+
+| Branch | Commit | Dev status | Tester | Master |
+| --- | --- | --- | --- | --- |
+| `Gus-Update` (NPC, growth, demand, face-road) | 2980ea3 | done | pass 2 queued | waiting |
+| `claude/day-night-cycle-fe9583` | 3ad7724 | done, must rebase after Gus-Update | — | waiting |
+| `claude/milestones-390fcc` | 884ee64 | done, must rebase after day-night | — | waiting |
+| `claude/managers-docs-5bb492` (docs) | this branch | ongoing | docs only | land after each feature |
+
+## Merge order
 1. `Gus-Update` NPC work (2980ea3; 56/56 tests, build passes). Tester pass 2 queued.
 2. `claude/day-night-cycle-fe9583` — `git merge-tree` against Gus-Update shows conflicts in AGENTS.md, PROGRESS.md, constants.js, Game.js, SaveManager.js and main.js (GameState and hud auto-merge). The day-night chat should rebase on Gus-Update once it lands. NPC speed already uses `dtMs × speed`; the clock should drive both.
 3. `claude/milestones-390fcc` — likely conflicts in Game/SaveManager/hud.

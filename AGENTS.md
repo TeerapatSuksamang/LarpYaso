@@ -20,6 +20,7 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 - Before committing, pushing or opening a PR, the code must contain no conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`), `node --test src/tests/*.test.js` must pass and `npm run build` must pass. Resolve conflicts by keeping both features, then fix the tests. Never commit a half-resolved merge.
 - Shared hot files are `src/data/buildings.js`, `src/core/GameState.js`, `src/core/Simulation.js`, `src/config/constants.js`, AGENTS.md and PROGRESS.md. Keep edits there small and say in the PR what you changed.
 - Design changes that contradict the GDD or a decision in `GDD_ALIGNMENT.md` need the owner's approval first. Record the decision there.
+- Release flow: the owner instructs only the Managers chat, which keeps `BACKLOG.md`. A dev chat reports completion to Managers and waits. Managers sends the branch to the Tester chat. Only after the Tester passes it does Managers tell that chat to rebase on the latest `master`, rerun the tests and the build, then merge and push to `master`. Land one branch at a time so `master` is always the latest tested build.
 
 ## Development
 
