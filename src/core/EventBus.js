@@ -1,0 +1,31 @@
+// Tiny pub/sub. The only channel between the UI layer and the 3D/simulation core.
+//
+// Events emitted by the core (UI listens):
+//   state:changed, metrics:changed, plants:changed, world:changed, reset
+//   tool:changed {tool}, rotation:changed {rotation}, selection:changed {info|null}
+//   toast {text, kind}, hint {text, kind}
+// Commands emitted by the UI (core listens):
+//   cmd:selectTool, cmd:rotate, cmd:demolishSelected, cmd:unlockPlant,
+//   cmd:speed, cmd:sandbox, cmd:reset, cmd:clearSelection
+
+export class EventBus {
+  constructor() {
+    this.map = new Map();
+  }
+
+  on(type, fn) {
+    if (!this.map.has(type)) this.map.set(type, new Set());
+    this.map.get(type).add(fn);
+    return () => this.off(type, fn);
+  }
+
+  off(type, fn) {
+    this.map.get(type)?.delete(fn);
+  }
+
+  emit(type, payload) {
+    const set = this.map.get(type);
+    if (!set) return;
+    for (const fn of [...set]) fn(payload);
+  }
+}

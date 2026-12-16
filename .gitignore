@@ -1,0 +1,8 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# OS junk
+.DS_Store
+
+# NOTE: ai-logs/ is intentionally NOT ignored. Never add it here.

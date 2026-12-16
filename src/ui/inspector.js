@@ -1,0 +1,82 @@
+import { fmt, h } from './dom.js';
+
+// Contextual card shown above the selected building/road.
+// The core supplies a plain-data description; main.js feeds the screen anchor each frame.
+export function mountInspector({ bus, root }) {
+  const card = h('div', { class: 'inspector', hidden: true });
+  root.append(card);
+  let info = null;
+
+  function render() {
+    if (!info) {
+      card.hidden = true;
+      return;
+    }
+    const dem = info.canDemolish;
+    const badge = { ok: '🟢', warn: '🟡', bad: '🔴' }[info.status] || '🟢';
+    const rotateBtn = h(
+      'button',
+      { class: 'btn-s', onClick: () => bus.emit('cmd:rotate'), disabled: !info.canRotate, title: 'หมุนอาคาร 90° (R)' },
+      '↻ หมุน ',
+      h('kbd', {}, 'R'),
+    );
+    const demBtn = h(
+      'button',
+      {
+        class: 'btn-s danger',
+        onClick: () => bus.emit('cmd:demolishSelected'),
+        disabled: !dem.ok,
+        title: dem.ok ? 'รื้อถอนและรับเงินคืน 50%' : dem.reason,
+      },
+      `🗑 รื้อถอน (คืน 50% · $${fmt(info.refund)})`,
+    );
+    card.replaceChildren(...[
+      h(
+        'div',
+        { class: 'insp-head' },
+        h('span', { class: 'insp-ico' }, info.icon),
+        h('div', {}, h('div', { class: 'insp-th' }, info.th), h('div', { class: 'insp-en' }, info.en)),
+        h('button', { class: 'x', title: 'ปิด', onClick: () => bus.emit('cmd:clearSelection') }, '✕'),
+      ),
+      h(
+        'div',
+        { class: 'chips' },
+        h('span', { class: 'chip' }, `📍 Plant ${info.plant}`),
+        h('span', { class: 'chip' }, `📐 ${info.size}`),
+        info.rotation != null ? h('span', { class: 'chip' }, `🧭 ${info.rotation}°`) : null,
+      ),
+      h('div', { class: `status ${info.status}` }, `${badge} ${info.statusText}`),
+      h('div', { class: 'insp-actions' }, rotateBtn, demBtn),
+      !dem.ok ? h('div', { class: 'why' }, dem.reason) : null,
+    ].filter(Boolean));
+    card.hidden = false;
+  }
+
+  bus.on('selection:changed', (p) => {
+    info = p.info;
+    render();
+  });
+  bus.on('tool:changed', ({ tool }) => {
+    if (tool.type !== 'select') {
+      info = null;
+      render();
+    }
+  });
+
+  // called every frame by main.js with the building's projected screen position
+  function setAnchor(x, y, visible) {
+    if (!info || !visible) {
+      card.style.visibility = 'hidden';
+      return;
+    }
+    const w = card.offsetWidth || 280;
+    const hgt = card.offsetHeight || 150;
+    const cx = Math.max(w / 2 + 8, Math.min(window.innerWidth - w / 2 - 8, x));
+    const cy = Math.max(hgt + 16, Math.min(window.innerHeight - 150, y - 14));
+    card.style.left = `${cx}px`;
+    card.style.top = `${cy}px`;
+    card.style.visibility = 'visible';
+  }
+
+  return { setAnchor, hasSelection: () => !!info };
+}

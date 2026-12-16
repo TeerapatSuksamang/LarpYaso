@@ -1,0 +1,237 @@
+import * as THREE from 'three';
+import { PLANTS_X, PLANT_COUNT, PLANT_SIZE, WORLD_CELLS_X, WORLD_CELLS_Z } from '../config/constants.js';
+
+const hex = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+
+// Palette (cozy toy-town)
+const MEADOW = [0x8ee04a, 0x7bd138];
+const MEADOW_LOCKED = [0xa9c58f, 0x9ebb85];
+const WATER = { edge: 0x6fe3ef, mid: 0x4dd4e8, lockedEdge: 0x9fd2d8, lockedMid: 0x8ec7d0 };
+const STONE = { top: 0xdce8ec, inner: 0xbfd3da, outer: 0xcddde2, lockedTop: 0xc4cdc9, lockedInner: 0xaab7b5, lockedOuter: 0xb6c1bd };
+const BANK_H = 0.22;
+const WATER_H = 0.05;
+
+// 2x2 texture repeated so every texel is exactly one sub-cell (crisp COC-style checkerboard).
+function checker(light, dark) {
+  const l = hex(light);
+  const d = hex(dark);
+  const data = new Uint8Array([...l, 255, ...d, 255, ...d, 255, ...l, 255]);
+  const tex = new THREE.DataTexture(data, 2, 2, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(PLANT_SIZE / 2, PLANT_SIZE / 2);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Soft light streaks that slide over the water to fake gentle ripples.
+function rippleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.lineCap = 'round';
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 34; i++) {
+    const px = rnd() * 256;
+    const py = rnd() * 256;
+    const len = 14 + rnd() * 26;
+    x.strokeStyle = `rgba(255,255,255,${0.35 + rnd() * 0.4})`;
+    x.lineWidth = 2 + rnd() * 2.5;
+    for (const ox of [-256, 0, 256]) {
+      x.beginPath();
+      x.moveTo(px + ox, py);
+      x.bezierCurveTo(px + ox + len * 0.3, py - 5, px + ox + len * 0.7, py + 5, px + ox + len, py);
+      x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+// Ground: lime checkerboard Plants (no grid lines), turquoise river with stone canal banks,
+// and a floating-island base.
+export class TerrainRenderer {
+  constructor(scene, world) {
+    this.world = world;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+
+    this.matUnlocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW), roughness: 1 });
+    this.matLocked = new THREE.MeshStandardMaterial({ map: checker(...MEADOW_LOCKED), roughness: 1 });
+    this.borderMat = new THREE.MeshStandardMaterial({ color: 0xffd04a, emissive: 0xe0a21b, emissiveIntensity: 0.6, roughness: 0.5 });
+    this.rippleTex = rippleTexture();
+
+    this.planes = [];
+    this.borders = [];
+    const planeGeo = new THREE.PlaneGeometry(PLANT_SIZE, PLANT_SIZE);
+    for (let i = 0; i < PLANT_COUNT; i++) {
+      const px = i % PLANTS_X;
+      const pz = Math.floor(i / PLANTS_X);
+      const cx = px * PLANT_SIZE + PLANT_SIZE / 2;
+      const cz = pz * PLANT_SIZE + PLANT_SIZE / 2;
+      const m = new THREE.Mesh(planeGeo, this.matLocked);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(cx, 0, cz);
+      m.receiveShadow = true;
+      this.group.add(m);
+      this.planes.push(m);
+
+      const frame = new THREE.Group();
+      const t = 1.0;
+      const parts = [
+        [PLANT_SIZE, t, 0, -(PLANT_SIZE - t) / 2],
+        [PLANT_SIZE, t, 0, (PLANT_SIZE - t) / 2],
+        [t, PLANT_SIZE, -(PLANT_SIZE - t) / 2, 0],
+        [t, PLANT_SIZE, (PLANT_SIZE - t) / 2, 0],
+      ];
+      for (const [w, d, ox, oz] of parts) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, d), this.borderMat);
+        b.position.set(ox, 0.13, oz);
+        frame.add(b);
+      }
+      frame.position.set(cx, 0, cz);
+      frame.visible = false;
+      this.group.add(frame);
+      this.borders.push(frame);
+    }
+
+    // floating island base
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(WORLD_CELLS_X + 1.2, 5, WORLD_CELLS_Z + 1.2),
+      new THREE.MeshStandardMaterial({ color: 0xd2a97a, roughness: 1 }),
+    );
+    base.position.set(WORLD_CELLS_X / 2, -2.55, WORLD_CELLS_Z / 2);
+    base.receiveShadow = true;
+    this.group.add(base);
+    const rim = new THREE.Mesh(
+      new THREE.BoxGeometry(WORLD_CELLS_X + 1.6, 1.2, WORLD_CELLS_Z + 1.6),
+      new THREE.MeshStandardMaterial({ color: 0x6fcb3c, roughness: 1 }),
+    );
+    rim.position.set(WORLD_CELLS_X / 2, -0.61, WORLD_CELLS_Z / 2);
+    this.group.add(rim);
+
+    this.water = null;
+    this.ripples = null;
+    this.banks = null;
+    this.refresh();
+  }
+
+  refresh() {
+    const plants = this.world.plants;
+    for (let i = 0; i < PLANT_COUNT; i++) {
+      this.planes[i].material = plants.isUnlocked(i) ? this.matUnlocked : this.matLocked;
+      this.borders[i].visible = plants.isPurchasable(i);
+    }
+    this.buildRiver();
+  }
+
+  buildRiver() {
+    const g = this.world.grid;
+    const plants = this.world.plants;
+    const W = { pos: [], col: [], nor: [], uv: [] };
+    const B = { pos: [], col: [], nor: [] };
+    const col = (c) => new THREE.Color(c);
+
+    const quad = (acc, pts, normal, color, withUv) => {
+      // pts: 4 corner points (counter-clockwise seen from the normal side)
+      const order = [0, 1, 2, 0, 2, 3];
+      for (const i of order) {
+        const p = pts[i];
+        acc.pos.push(p[0], p[1], p[2]);
+        acc.nor.push(normal[0], normal[1], normal[2]);
+        acc.col.push(color.r, color.g, color.b);
+        if (withUv) acc.uv.push(p[0] * 0.09, p[2] * 0.09);
+      }
+    };
+
+    const kindAt = (x, z) => {
+      if (!g.inBounds(x, z)) return 'grass';
+      if (g.river[g.idx(x, z)]) return 'river';
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (g.isRiver(x + dx, z + dz)) return 'bank';
+      return 'grass';
+    };
+
+    for (let z = 0; z < g.h; z++) {
+      for (let x = 0; x < g.w; x++) {
+        const kind = kindAt(x, z);
+        if (kind === 'grass') continue;
+        const locked = !plants.isCellUnlocked(x, z);
+        const x1 = x + 1;
+        const z1 = z + 1;
+        if (kind === 'river') {
+          const edge = kindAt(x + 1, z) !== 'river' || kindAt(x - 1, z) !== 'river' || kindAt(x, z + 1) !== 'river' || kindAt(x, z - 1) !== 'river';
+          const c = col(locked ? (edge ? WATER.lockedEdge : WATER.lockedMid) : edge ? WATER.edge : WATER.mid);
+          quad(W, [[x, WATER_H, z], [x, WATER_H, z1], [x1, WATER_H, z1], [x1, WATER_H, z]], [0, 1, 0], c, true);
+          continue;
+        }
+        // stone canal bank: raised top + walls toward lower neighbours
+        const top = col(locked ? STONE.lockedTop : STONE.top);
+        quad(B, [[x, BANK_H, z], [x, BANK_H, z1], [x1, BANK_H, z1], [x1, BANK_H, z]], [0, 1, 0], top, false);
+        const sides = [
+          // dx, dz, normal, corner points (bottom edge filled in below)
+          [1, 0, [1, 0, 0], [x1, z], [x1, z1]],
+          [-1, 0, [-1, 0, 0], [x, z1], [x, z]],
+          [0, 1, [0, 0, 1], [x1, z1], [x, z1]],
+          [0, -1, [0, 0, -1], [x, z], [x1, z]],
+        ];
+        for (const [dx, dz, n, a, b] of sides) {
+          const nk = kindAt(x + dx, z + dz);
+          if (nk === 'bank') continue;
+          const low = nk === 'river' ? WATER_H : 0;
+          const c = col(nk === 'river' ? (locked ? STONE.lockedInner : STONE.inner) : locked ? STONE.lockedOuter : STONE.outer);
+          quad(B, [[a[0], BANK_H, a[1]], [a[0], low, a[1]], [b[0], low, b[1]], [b[0], BANK_H, b[1]]], n, c, false);
+        }
+      }
+    }
+
+    const make = (acc, mat) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(acc.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(acc.nor, 3));
+      if (acc.col.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(acc.col, 3));
+      if (acc.uv?.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uv, 2));
+      return new THREE.Mesh(geo, mat);
+    };
+
+    for (const old of [this.water, this.ripples, this.banks]) {
+      if (old) {
+        this.group.remove(old);
+        old.geometry.dispose();
+      }
+    }
+    this.water = make(W, this.waterMat || (this.waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0 })));
+    this.water.receiveShadow = true;
+    this.banks = make(B, this.bankMat || (this.bankMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })));
+    this.banks.receiveShadow = true;
+    this.banks.castShadow = true;
+    this.ripples = make(
+      W,
+      this.rippleMat ||
+        (this.rippleMat = new THREE.MeshBasicMaterial({
+          map: this.rippleTex,
+          transparent: true,
+          opacity: 0.55,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+          color: 0xffffff,
+        })),
+    );
+    this.ripples.position.y = 0.012;
+    this.ripples.renderOrder = 2;
+    this.group.add(this.banks, this.water, this.ripples);
+  }
+
+  update(t) {
+    this.borderMat.emissiveIntensity = 0.55 + 0.3 * Math.sin(t * 3);
+    this.rippleTex.offset.set((t * 0.018) % 1, (t * 0.007) % 1);
+    this.rippleMat.opacity = 0.42 + 0.14 * Math.sin(t * 1.3);
+  }
+}

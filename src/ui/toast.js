@@ -1,0 +1,43 @@
+import { h } from './dom.js';
+
+const DEFAULT_HINTS = {
+  select: 'คลิกอาคารเพื่อดูรายละเอียด · R หมุนตึก · คลิกขวาลากจอ · Q/E หมุนมุมกล้อง',
+  build: 'R หมุนตึก · คลิกขวาลากจอ · Q/E หมุนมุมกล้อง · Esc ยกเลิก',
+  bulldoze: 'คลิกอาคารหรือถนนที่ต้องการรื้อ (คืนเงิน 50%) · Esc ยกเลิก',
+  pan: 'ลากเมาส์เพื่อเลื่อนจอ · Esc เพื่อกลับ',
+};
+
+// Non-intrusive pill above the dock: placement hints (sticky) + short toasts.
+export function mountToast({ bus, state, el }) {
+  const pill = h('div', { class: 'hint-pill info' });
+  el.append(pill);
+
+  let sticky = null; // {text, kind}
+  let flash = null; // {text, kind}
+  let timer = 0;
+
+  function render() {
+    const cur = flash || sticky || { text: DEFAULT_HINTS[state.tool.type] || DEFAULT_HINTS.select, kind: 'info' };
+    pill.textContent = cur.text;
+    pill.className = `hint-pill ${cur.kind || 'info'}${flash ? ' flash' : ''}`;
+  }
+
+  bus.on('hint', ({ text, kind }) => {
+    sticky = text ? { text, kind } : null;
+    render();
+  });
+  bus.on('toast', ({ text, kind }) => {
+    flash = { text, kind };
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      flash = null;
+      render();
+    }, 3200);
+    render();
+  });
+  bus.on('tool:changed', () => {
+    sticky = null;
+    render();
+  });
+  render();
+}

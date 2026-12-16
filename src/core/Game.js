@@ -1,0 +1,154 @@
+import { SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { createState, resetState } from './GameState.js';
+import { Simulation } from './Simulation.js';
+import { World } from './World.js';
+
+// Orchestrates state + world + simulation. Handles UI commands arriving over the bus.
+export class Game {
+  constructor(bus) {
+    this.bus = bus;
+    this.state = createState();
+    this.world = new World(this.state, bus);
+    this.sim = new Simulation(this.state, this.world, bus);
+    this.acc = 0;
+
+    bus.on('world:changed', () => {
+      this.sim.recalc();
+      this.refreshSelection();
+    });
+
+    bus.on('cmd:selectTool', (t) => this.setTool(t.type, t.buildingId ?? null));
+    bus.on('cmd:rotate', () => this.rotateAction());
+    bus.on('cmd:demolishSelected', () => this.demolishSelected());
+    bus.on('cmd:unlockPlant', ({ idx }) => this.unlockPlant(idx));
+    bus.on('cmd:speed', ({ speed }) => this.setSpeed(speed));
+    bus.on('cmd:sandbox', () => this.sandbox());
+    bus.on('cmd:reset', () => this.reset());
+    bus.on('cmd:clearSelection', () => this.select(null));
+  }
+
+  start() {
+    this.world.afterChange();
+    this.bus.emit('tool:changed', { tool: this.state.tool });
+    this.bus.emit('plants:changed');
+    this.toast('ยินดีต้อนรับสู่เมืองของคุณ! เลือกอาคารจากแถบด้านล่างเพื่อเริ่มสร้าง', 'info');
+  }
+
+  update(dtMs) {
+    const sp = this.state.speed;
+    if (sp <= 0) return;
+    this.acc += dtMs * sp;
+    while (this.acc >= TICK_MS) {
+      this.acc -= TICK_MS;
+      this.sim.tick();
+    }
+  }
+
+  toast(text, kind = 'info') {
+    this.bus.emit('toast', { text, kind });
+  }
+
+  // ---------- tools ----------
+  setTool(type, buildingId = null) {
+    const st = this.state;
+    st.tool = { type, buildingId };
+    if (type === 'build') st.rotation = 0;
+    if (type !== 'select') this.select(null);
+    this.bus.emit('tool:changed', { tool: st.tool });
+    this.bus.emit('rotation:changed', { rotation: st.rotation });
+  }
+
+  setSpeed(speed) {
+    this.state.speed = speed;
+    this.bus.emit('state:changed');
+  }
+
+  rotateAction() {
+    const st = this.state;
+    if (st.tool.type === 'build') {
+      st.rotation = (st.rotation + 1) % 4;
+      this.bus.emit('rotation:changed', { rotation: st.rotation });
+      return;
+    }
+    if (st.selected?.kind === 'building') {
+      const r = this.world.rotate(st.selected.id);
+      if (!r.ok) this.toast(r.reason, 'err');
+      else this.toast('หมุนอาคารแล้ว', 'ok');
+    }
+  }
+
+  // ---------- selection ----------
+  select(entity) {
+    this.state.selected = entity;
+    this.refreshSelection();
+  }
+
+  refreshSelection() {
+    const sel = this.state.selected;
+    if (sel && !this.world.entityExists(sel)) this.state.selected = null;
+    const info = this.state.selected ? this.world.describe(this.state.selected) : null;
+    this.bus.emit('selection:changed', { info, entity: this.state.selected });
+  }
+
+  // ---------- actions ----------
+  placeBuilding(def, x0, z0) {
+    const r = this.world.place(def, x0, z0, this.state.rotation);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else this.toast(r.warn ? `วาง ${def.th} แล้ว — ${r.warn}` : `วาง ${def.th} แล้ว`, r.warn ? 'warn' : 'ok');
+    return r;
+  }
+
+  placeRoad(bx, bz) {
+    const r = this.world.placeRoad(bx, bz);
+    if (!r.ok && !r.silent) this.toast(r.reason, 'err');
+    return r;
+  }
+
+  demolishEntity(entity) {
+    const r = this.world.demolish(entity);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else this.toast(`รื้อถอนแล้ว · คืนเงิน $${r.refund}`, 'ok');
+    return r;
+  }
+
+  demolishSelected() {
+    if (this.state.selected) this.demolishEntity(this.state.selected);
+  }
+
+  unlockPlant(idx) {
+    const r = this.world.plants.unlock(idx);
+    if (!r.ok) {
+      this.toast(r.reason, 'err');
+      return r;
+    }
+    this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
+    this.bus.emit('plants:changed');
+    this.world.afterChange();
+    return r;
+  }
+
+  sandbox() {
+    this.state.money += SANDBOX_MONEY;
+    this.state.bonusPower += SANDBOX_POWER;
+    this.sim.recalc();
+    this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');
+  }
+
+  reset() {
+    resetState(this.state);
+    this.acc = 0;
+    this.world.reset();
+    this.bus.emit('reset');
+    this.bus.emit('plants:changed');
+    this.bus.emit('tool:changed', { tool: this.state.tool });
+    this.bus.emit('rotation:changed', { rotation: 0 });
+    this.refreshSelection();
+    this.toast('เริ่มเมืองใหม่แล้ว', 'info');
+  }
+
+  currentBuildDef() {
+    const t = this.state.tool;
+    return t.type === 'build' ? BUILDING_BY_ID[t.buildingId] : null;
+  }
+}
