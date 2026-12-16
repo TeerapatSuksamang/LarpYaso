@@ -6,7 +6,7 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 ## Running chats
 | Chat | Session | Branch | Hot files touched |
 | --- | --- | --- | --- |
-| NPC + growth + demand (Gus, main checkout, uncommitted) | main chat | `Gus-Update` (uncommitted in `C:\LarpYaso`) | Game, GameState, Simulation, SaveManager, World, constants, main, InputController, hud, dock, inspector, styles |
+| NPC + growth + demand (Gus, main checkout) | main chat | `Gus-Update` (2980ea3, committed locally, not pushed) | Game, GameState, Simulation, SaveManager, World, constants, main, InputController, hud, dock, inspector, styles |
 | day-night | `local_2e4f1398-27d8-42e7-bc82-b452a5008991` | `claude/day-night-cycle-fe9583` (3ad7724) | Game, GameState, SaveManager, constants, main, hud, SceneManager |
 | milestones | `local_15fa8df5-8284-4792-89c0-6503dcc7d470` | `claude/milestones-390fcc` (no commits yet) | likely Game, GameState, SaveManager, hud |
 | tester | started by Managers | own worktree, report only | none |
@@ -20,8 +20,8 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | 0.4 | Waste system: incinerator + recycling center, backlog, meter | p.07–08 | done (master) | — |
 | 0.5 | Pollution, health step 5, happiness formula, multipliers | p.08 | done (master) | — |
 | 0.6 | Cities A/B/C and page-16 tests 01–06 | p.09, p.16 | done (master, `economy.test.js`) | — |
-| 0.7 | Simple NPC trips home → work → shop, speech bubbles (max 3), tap card | p.10–12 | in progress (`Gus-Update`, uncommitted) | Gus main chat |
-| 0.8 | Buildings face the road | owner request | in progress (`Gus-Update`, uncommitted) | Gus main chat |
+| 0.7 | Simple NPC trips home → work → shop, speech bubbles (max 3), tap card | p.10–12 | in progress (`Gus-Update` 2980ea3) | Gus main chat |
+| 0.8 | Buildings face the road | owner request | in progress (`Gus-Update` 2980ea3) | Gus main chat |
 | 0.9 | Touch support: tap preview + confirm, dragging never builds, one-finger pan, pinch zoom, on-screen +/− and Cancel, 44 px targets | p.12, p.16 test 02/08 | todo — blocked by `Gus-Update` (InputController, hud, styles) | next dev chat |
 | 0.10 | Narrow-screen HUD: group indicators under one button with alerts | p.12 | todo — blocked by day-night + `Gus-Update` (hud) | with 0.9 |
 | 0.11 | Pause freezes cash and waste (test 09) | p.16 | done (master), retest | tester |
@@ -35,7 +35,7 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | 1.4 | Pollution visuals: desaturate terrain, haze, smoke scaled by waste burned | p.08, p.13 | todo — after 1.1 (shares SceneManager/lighting) | dev chat |
 | 1.5 | Waste piles from backlog (26–50% bags, 76%+ overflow) | p.08, p.13 | todo — with 1.4 | dev chat |
 | 1.6 | Audio: placement sound, milestone jingle, sound toggle, reduced-motion mode (no bounce/particles) | p.12–13, test 08 | todo — after 1.3 (celebration hook) | dev chat |
-| 1.7 | Demand bars Homes/Shops/Industry + infrastructure panel (test 18) | p.06 | in progress (`Gus-Update`, `src/ui/demand.js`, uncommitted) | Gus main chat |
+| 1.7 | Demand bars Homes/Shops/Industry + infrastructure panel (test 18) | p.06 | in progress (`Gus-Update` 2980ea3, `src/ui/demand.js`) | Gus main chat |
 | 1.8 | Gradual occupancy + trial XP (tests 17, 19) | p.06 | in progress (`Gus-Update`, `src/core/Growth.js`); changes the XP invariant in AGENTS.md — needs owner OK | Gus main chat |
 | 1.9 | NPC time-of-day routines (06–08 leave … 22–06 rest), happiness animation bands | p.10–11 | blocked by 0.7 + 1.1 | dev chat later |
 | 1.10 | Park and hospital visits (park visitors visible on benches) | p.10 | partly in `Gus-Update` | Gus main chat |
@@ -58,8 +58,8 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 | 2.4 | Household variety (children/adults/elders), extra jobs, wallets, migration | p.10–11 | todo / out of jam |
 
 ## Merge order (proposal, needs owner approval)
-1. `Gus-Update` NPC work (largest; touches most hot files) — must be committed first.
-2. `claude/day-night-cycle-fe9583` — conflicts with Gus-Update in Game.js, GameState.js, SaveManager.js, main.js, constants.js, hud.js. NPC speed already uses `dtMs × speed`; the clock should drive both.
+1. `Gus-Update` NPC work (2980ea3; 56/56 tests, build passes). Tester pass 2 queued.
+2. `claude/day-night-cycle-fe9583` — `git merge-tree` against Gus-Update shows conflicts in AGENTS.md, PROGRESS.md, constants.js, Game.js, SaveManager.js and main.js (GameState and hud auto-merge). The day-night chat should rebase on Gus-Update once it lands. NPC speed already uses `dtMs × speed`; the clock should drive both.
 3. `claude/milestones-390fcc` — likely conflicts in Game/SaveManager/hud.
 Then start 0.9/0.10 (touch + narrow HUD), 1.2 (daily report) and 1.4/1.5 (visuals) from the merged master.
 
