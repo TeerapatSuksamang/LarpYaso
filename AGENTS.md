@@ -23,7 +23,7 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 
 ## Development
 
-Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm run dev` for local development, `npm run build` for production and `npm run preview` to preview the build. Run `node --test src/tests/*.test.js` (phase1, phase2a, economy) for regression tests. Run `npm install` after a fresh clone or after package changes.
+Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm run dev` for local development, `npm run build` for production and `npm run preview` to preview the build. Run `node --test src/tests/*.test.js` (phase1, phase2a, economy, daynight) for regression tests. Run `npm install` after a fresh clone or after package changes.
 
 - `src/main.js` wires the event bus, game, input, renderer and UI. It advances simulation in milliseconds and renderer animations in seconds. Browser debugging is available via `window.__city`.
 - `src/config/constants.js` owns shared tunables. `src/data/buildings.js` owns the eight GDD categories, the 20 GDD building types plus two decorative trees (22 definitions), unlock levels, Thai stat tags and model paths.
@@ -44,6 +44,8 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 - Waste follows GDD page 07: pool backlog and new waste, reserve recycling, burn the rest, compute the power ratio with incinerator output, recycle by power ratio, then carry the remainder in `state.wasteBacklog`. Never process more than is available. Idle facilities still pay upkeep.
 - The power ratio scales store, factory and recycling output. Tax is never scaled. Revenue multipliers use rounded health for factories and rounded happiness for stores.
 - Pollution = building emissions (parks −3, trees negative) + deforestation + processing emissions + overflow, clamped to 0–100 and recalculated each tick. Target health = pollution band + 15 per hospital − waste penalty. Actual health steps by at most five per tick. Happiness = 80 + 0.4×(health−100) + 5 per park + 0.1×safety − 20×(1−power ratio) − waste penalty. Eco is 100 minus pollution. Keep one pollution system and no building power switches.
+- One city clock (`src/core/CityClock.js`): one tick per city hour, derived from `state.tick`, `state.tickMs` and `state.clockOriginTick`. Never add a second timer. Pause freezes it, speed changes keep it, and save/load restores it without offline earnings. Day 1 starts at 00:00.
+- Day/night lighting is visual only (`src/render/lighting.js`, pure and continuous). It never changes power, solar output, demand, taxes or upkeep. Keep roads, ghosts, badges and tile boundaries readable at night.
 - Keep the $500 emergency grant conditional on funds below $200 and net profit at or below zero. Enforce the cooldown in Game as well as the HUD.
 
 ## Forest, progression and saves
@@ -51,7 +53,7 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 - TreeManager shares World IDs and GridManager occupancy with buildings. Wild trees block placement and movement, give no passive benefits, and can only be chopped in unlocked Plants. Single and grove clearing costs are $25 and $60, adding 0.5 and 1.5 pollution. Planted trees avoid road checks, move free and refund 75%. Sum signed pollution and deforestation before clamping.
 - Enforce catalogue unlockLevel in World and dock. Levels 1–6 unlock buildings and vehicles. Vehicle names and relative model paths live in VEHICLES in constants.js. XP thresholds grow from 100 by a factor of 1.35. Each level grants $250 times the new level. Tick XP is 15% of gross income, at least 5. The school XP multiplier was removed with the school (D5). The incinerator unlocks at Lv.2 and the recycling center at Lv.6.
 - EventBus emits `world:placed` with the definition only on new construction, `economy:tick` with income, net and xp, and `level:up` with level and bonus. Roads and planted trees share a 10 XP cap per tick. Keep moves, rotations, loading and URL overrides free of XP or reward events.
-- SaveManager stores schema 2 under `little_big_earth_save_v2`, including `wasteBacklog`. Older saves without it load with a backlog of 0. Bonus power lives in `state.bonusPowerSupply`. Use committed records during moves. Rebuild occupancy, restore anchors and validate connectivity before exposing saved state. Debounce state changes 300 ms and flush pending writes on hide. Reset clears pending writes and the save.
+- SaveManager stores schema 2 under `little_big_earth_save_v2`, including `wasteBacklog` and the optional `clock`. Older saves without it load with a backlog of 0. Bonus power lives in `state.bonusPowerSupply`. Use committed records during moves. Rebuild occupancy, restore anchors and validate connectivity before exposing saved state. Debounce state changes 300 ms and flush pending writes on hide. Reset clears pending writes and the save.
 - Process `cmd=clear` first and remove it from the URL. Otherwise restore a valid save. Use `notrees=1` only on a fresh city. Apply numeric money, energy, level and unlock overrides last.
 
 ## Rendering and controls

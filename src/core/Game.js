@@ -1,5 +1,6 @@
-import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
+import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { advanceClock } from './CityClock.js';
 import { createState, resetState } from './GameState.js';
 import { Simulation } from './Simulation.js';
 import { World } from './World.js';
@@ -13,7 +14,6 @@ export class Game {
     if (!world && !noTrees) this.world.trees.scatter();
     this.noTrees = noTrees;
     this.sim = new Simulation(this.state, this.world, bus);
-    this.acc = 0;
 
     bus.on('world:changed', () => {
       this.sim.recalc();
@@ -42,15 +42,12 @@ export class Game {
     this.toast('ยินดีต้อนรับสู่เมืองของคุณ! เลือกอาคารจากแถบด้านล่างเพื่อเริ่มสร้าง', 'info');
   }
 
+  // The city clock's accumulator is the economy's: one settlement per city hour, in order.
   update(dtMs) {
-    const sp = this.state.speed;
-    if (sp <= 0) return;
-    this.acc += dtMs * sp;
-    while (this.acc >= TICK_MS) {
-      this.acc -= TICK_MS;
+    advanceClock(this.state, dtMs, () => {
       this.sim.tick();
       this.alerts();
-    }
+    });
   }
 
   // Resident comments (GDD p.12). Each fires once when its condition starts, not every tick.
@@ -192,7 +189,6 @@ export class Game {
 
   reset() {
     resetState(this.state);
-    this.acc = 0;
     this.alertState = {};
     this.world.reset(this.noTrees);
     this.bus.emit('reset');

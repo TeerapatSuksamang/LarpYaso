@@ -42,10 +42,20 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - Dropped the school XP multiplier with D5. Mix's XP test now uses a police station with the same upkeep.
 - Removed the duplicated Development section from AGENTS.md and added "Working together" rules.
 
+## Day and night cycle (branch `claude/day-night-cycle-fe9583`)
+- `src/core/CityClock.js` is the one clock: hours = `tick − clockOriginTick + tickMs / TICK_MS`. `advanceClock` replaced `Game.acc`, so 1 city hour = 1 tick (10 s at 1x, 5 s at 2x).
+- Save gets an additive `clock: { day, tickMs, originTick }` (still schema 2). Older saves restart at Day 1 00:00. Hiding the page always flushes (`flush(true)`).
+- `src/render/lighting.js` is pure: hour → sky, sun direction/colour, fill, exposure and `lamps` 0..1, with smoothstep keyframes at 5/6/7/12/17/18/19/24.
+- `render/DayNight.js` applies it. `StreetLights.js` adds lamps on every other road block. Glass materials glow at night (ProceduralModels `setWindowGlow`, GLB materials named glass/window).
+- HUD clock pill (`hud.js`) shows `วันที่ N · HH:MM` with a phase icon.
+- Hot files: small additions to constants.js (`DAY_HOURS`, `DAY_PHASES`) and GameState.js (`tickMs`, `clockOriginTick`).
+- Test: `src/tests/daynight.test.js` covers acceptance 12 at 1x/2x, midnight with one payout, continuity, pause/speed and sunset reload.
+
 ## Verify
 - Run `npm install` after pulling, because package.json changed.
-- `node --test src/tests/phase1.test.js src/tests/phase2a.test.js src/tests/economy.test.js` gives 32/32 pass.
+- `node --test src/tests/*.test.js` gives 38/38 pass.
 - `npm run build` passes.
+- Browser: `__city.game.state.tick = 22` shows night with readable roads and ghosts. Reload keeps the time.
 - Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
 ## Next

@@ -35,6 +35,8 @@ export function createState() {
     money: START_MONEY,
     speed: 1, // 0 pause, 1, 2
     tick: 0,
+    tickMs: 0, // city clock: 1x ms inside the current tick (see CityClock.js)
+    clockOriginTick: 0, // tick at which Day 1 00:00 began
     wasteBacklog: 0, // untreated waste carried between ticks (GDD p.07)
     level: 1,
     xp: 0,

@@ -110,6 +110,9 @@ kbd {
   margin-left: auto;
   justify-content: flex-end;
 }
+.pill.clock .v {
+  font-variant-numeric: tabular-nums;
+}
 .pill.grant {
   background: #fff0d3;
   color: #a72d24;

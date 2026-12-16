@@ -26,6 +26,16 @@ const mat = (color, o = {}) => {
   return mats.get(key);
 };
 
+// Night window glow (day/night cycle): every shared glass material lights up warmly together.
+const WINDOW_GLOW = new THREE.Color(0xffc46b);
+export function setWindowGlow(level) {
+  for (const [key, m] of mats) {
+    if (!key.startsWith(`${GLASS}|`)) continue;
+    m.emissive.copy(WINDOW_GLOW);
+    m.emissiveIntensity = 0.85 * level;
+  }
+}
+
 const geos = new Map();
 const geo = (key, make) => {
   if (!geos.has(key)) geos.set(key, make());

@@ -96,3 +96,8 @@ export const VEHICLES = [
   { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb' },
   { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb' },
 ];
+
+// City clock and day/night cycle (GDD). One city hour = one economy tick (TICK_MS). Day 1 starts at 00:00.
+// Lighting is visual only: it never changes power, solar output, demand, taxes or upkeep.
+export const DAY_HOURS = 24;
+export const DAY_PHASES = { sunrise: 5, day: 7, sunset: 17, night: 19 }; // phase start hours
