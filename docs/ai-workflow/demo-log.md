@@ -131,8 +131,40 @@ Entry format: date · title, then Chat/Branch, Instruction (given by), Work done
 - **Instruction:** owner: create a document of the AI workflow history, and a prompt for other AIs to recall theirs
 - **Work done:** this file, and `docs/prompts/recall-demo.md`
 
+### Package A: local test-only integration branch
+- **Chat:** แชท 1 · **Branch:** `claude/integration-rc` (local only)
+- **Instruction:** owner: "Yes, combine locally" (approval of the local test-only integration branch)
+- **Work done:** merges in this order, with tests after each:
+  - base Gus-Update 5590e45: 56/56
+  - day-night eaadbe8: 62/62
+  - milestones b7fa43d: 72/72
+  - road-crossings 6ba0523: 80/80
+  - Managers docs a26837a, GDD snapshot 54ad621, PROGRESS/AGENTS ec20e98, ai-log 7be8c71
+- **Result:** 7be8c71. 80/80 tests pass, build passes, no conflict markers. Not pushed.
+- **Issues and resolution (judgement calls):**
+  - signals, clock and NPCs ran on separate times. Now one game time (dt × speed) drives all three.
+  - T4-1 `state.milestones` type clash: Gus's XP flags renamed to `state.xpMilestones`, with a save migration
+  - milestones tests no longer matched the face-road and growth rules. The tests were adapted.
+  - streetlamps on junction blocks. They now skip junction blocks.
+- **Next:** the Tester runs pass 6 on integration-rc (result pending)
+
+### Packages B–E dispatched
+- **Chat:** Managers
+- **Work done:**
+  - B (pedestrian crossings and signals, GDD test 20) to แชท 1 on `claude/ped-crossings`
+  - C (touch and narrow UI) to แชท 2 on `claude/touch-ui`. Managers answered its questions Q1–Q3:
+    - mouse may drag-paint roads
+    - a mouse click places directly. Touch uses tap preview, then confirm.
+    - bulldoze always confirms and shows the 75% refund
+  - D (daily report) and E (visuals, audio, fixed-step sim) proposed as new chats แชท 3 and แชท 4. These are cards the owner starts (pending).
+- **Result:** pending (work in progress)
+
+### Workflow log keeper chat
+- **Instruction:** owner: a separate chat for the AI workflow logs
+- **Work done:** the log keeper chat (branch `claude/awesome-borg-f944f7`) took over `demo-log.md`, `gdd-log.md` and both recall prompts. It fixed the stale prompt targets (4f114c0). Managers now sends it short updates.
+
 ## Still open
-- Owner: approve the local integration branch (package A). Then B–F can start.
+- Tester pass 6 on integration-rc. Packages B and C in progress. Owner to start D and E (แชท 3, แชท 4). F: status pending.
 - Owner decisions:
   - T1-8: medium house unlock level
   - T1-19: tree happiness
