@@ -87,5 +87,16 @@ Checked master, `Gus-Update` 2980ea3 and `claude/road-crossings-signals` cfd3d6f
 - R5 (note): NPC routines use their own timers, not the city clock (1.9 waits for day-night).
 - Other systems unchanged from the tables above: no smog or haze (1.4), no waste piles (1.5), no audio (1.6), no touch or pinch (0.9), no daily report (1.2), no service vehicles (1.14). Reduced motion exists only on the milestones branch.
 
-## Tester findings
-Pending the first pass (see `tester` chat). Findings are deduped into the tables above.
+## Tester findings — Big Test 1 (2026-12-17)
+Full report: `tester-bigtest-1-summary.md` in the Tester's notes folder (`side-session-notes/local_320cdb31-…`). Tests: master 32/32, Gus-Update 56/56, day-night 38/38, milestones 41/41, road-crossings 40/40. Builds pass. All four branches **PASS**. There were 0 blocker, 8 major, 17 minor and 17 polish findings. GDD p.16: 01, 03–07, 09, 12–14 and 17–19 pass. 02 and 11 are partial. 08 fails. 10, 15 and 16 are not implemented.
+
+Planned work packages. They need a local integration branch first, built from all four feature branches.
+| Pkg | Findings | Owner | Files (main) |
+| --- | --- | --- | --- |
+| A Integration RC | T3-3/T5-1, T4-1 (`state.milestones` type clash), T2-6, T5-3 | แชท 1 | all hot files |
+| B Pedestrian crossings + vehicles | T2-7, T2-8, T2-9, T5-4 (BACKLOG 1.13a/b) | แชท 1 after A | NpcSystem, RoadControls, NpcRenderer |
+| C Touch and narrow UI | T1-1, T1-2, T1-3, T1-4, T1-5, T1-6/T4-5, T1-20, T5-2, T2-2, T2-10, T1-23 | แชท 2 after A | InputController, hud, dock, styles, UIManager |
+| D Daily accounts and report | T1-12/T3-1, T3-2, T2-5 | new chat after A | Simulation, GameState, SaveManager, new ui/report.js |
+| E Visuals, audio, reduced motion, fixed-step sim | T1-16, T1-15/T4-2, T4-4, T1-7/T3-4, T1-27 | new chat after A | render/*, new AudioManager, main |
+| F UI polish | T1-17, T1-18, T1-21, T1-22, T1-24/T2-4, T1-25, T2-1, T2-3, T1-28 | whoever is free after C | ui/* |
+Owner decisions needed: T1-8 (medium house Lv.2 vs GDD Lv.1), T1-19 (tree happiness bonus), T1-26 (hide the Sandbox button?), T4-3 (Healthy community free at start), T1-29/D3 (grant), the growth-trial XP rule, D4 (toggles), and local service coverage.
