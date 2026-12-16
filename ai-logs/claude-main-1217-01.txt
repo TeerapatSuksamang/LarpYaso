@@ -1,0 +1,39 @@
+AI session log: Claude, main chat (2026-12-17)
+Working folder: C:\LarpYaso (branch Gus-Update). Model: Claude Opus 5.5.
+This chat coordinated parallel chats. It did not write game code itself.
+
+Scope note
+- The NPC, growth, demand-bar and face-the-road work in Gus-Update 2980ea3 was NOT done in this chat.
+  It came from another chat ("เวิร์กโฟลว์ CLAUDE.md AGENTS.md PROGRESS.md").
+  The Managers chat committed it on the owner's instruction. That chat should log that work.
+
+What this chat did
+1. Explained how parallel chats interact.
+   Separate chats share files unless each has its own git worktree and branch.
+2. Found another chat actively editing C:\LarpYaso (in-progress NPC work).
+   Declined to commit or edit there, to avoid committing half-done work.
+3. Started the "Day and night cycle (GDD)" chat in its own worktree, cut from master 77b9167.
+   The newer GDD day/night section and acceptance test 12 were quoted in the brief,
+   because that text was only in the uncommitted GDD.
+   Result: branch claude/day-night-cycle-fe9583, commit 3ad7724 (city clock, lighting, HUD clock, tests).
+   The same chat later made branch claude/road-crossings-signals, commit cfd3d6f.
+4. Read the plan documents (GDD, GDD_ALIGNMENT.md, PROGRESS.md, AGENTS.md, NOTES.md).
+   Compared them against src/ and reported to the owner which systems remain.
+   Found that GDD_ALIGNMENT.md still lists save as missing, which is stale.
+5. Started the "Sandbox milestones (GDD)" chat in its own worktree, cut from master.
+   Result: branch claude/milestones-390fcc, commit 884ee64.
+6. Started the "Managers: GDD review and team coordination" chat (branch claude/managers-docs-5bb492).
+   It owns the backlog, the Tester chat, task assignment and docs.
+7. Verified each reported branch tip with git log.
+   Agreed to Managers' hold: no edits in C:\LarpYaso, and no push or merge without the owner's approval.
+
+Files changed by this chat
+- Only this log file (ai-logs/claude-main-1217-01.txt).
+
+Verification
+- No code changes here, so no tests were run by this chat.
+- Each child chat reported its own test and build results on its branch.
+
+Open items for the owner
+- Approve the merge order and release flow after Managers' final report.
+- Decisions D3 and D4, and the XP rule change in Growth.js.
