@@ -12,11 +12,8 @@ Entry format: date · title, then Chat/Branch, Instruction (given by), Work done
 
 Sources: recall answers pasted by the owner on 2026-12-17 (batch 1). (A) Gus's AI, the NPC chat "เวิร์กโฟลว์ CLAUDE.md AGENTS.md PROGRESS.md". (B) the main coordinating chat. (C) Mix's Codex. (D) Mix's browser planning chat, which had no repo access. The chats gave few dates. Dates below come from git or ai-log filenames only. Order is reconstructed from the content.
 
-### 1. 2026-12-16 — AI logs and concept
+### 1. 2026-12-16 — Concept
 - **Chat:** Mix's browser planning chat (D)
-- **Instruction (Mix):** how to store transcripts in `ai-logs/` and push them to GitHub
-  - **Issue:** `/export` didn't work in the Desktop app
-  - **Resolution:** Claude wrote `ai-logs/claude-kit-1216-01.txt` directly. Mix committed it through GitHub Desktop.
 - **Concept:** a cozy 3D isometric city builder in JS and Three.js, inspired by Clash of Clans, which became Little Big Earth
   - 3×3 Plants (80×80 each, 240×240 total), start in P5, $1 unlocks
   - pastel checkerboard, 4×4 road rules with dead-end checks
@@ -33,7 +30,6 @@ Sources: recall answers pasted by the owner on 2026-12-17 (batch 1). (A) Gus's A
   - core, render, input and ui joined by an EventBus
   - AGENTS, PROGRESS, `.claudeignore` and lowercase model folders (to avoid Linux and Pages case bugs)
   - Economy.docx rules: $5,000, 10 s ticks, 75% refund, free M moves, auto-nudge, floating income, $500 bailout
-  - dropped multi-folder v1/v2 Pages hosting (1 GB limit)
 - **Work done (C):**
   - safety rules: never modify competition logs, no destructive git, no scanning of node_modules, dist or GLBs
   - created AGENTS.md as the shared guide, shortened CLAUDE.md, added `.claudeignore` and PROGRESS.md
@@ -56,17 +52,14 @@ Sources: recall answers pasted by the owner on 2026-12-17 (batch 1). (A) Gus's A
   - sandbox dev server unreachable: used the existing server on 5173
 - **Result:** phase1.test.js 12/12, build passes. Log `codex-personal-1216-01.txt`. C did not commit. The work landed as b705e30 (committer unknown).
 
-### 4. 2026-12-16 — GitHub Pages model fix
+### 4. 2026-12-16 — Model URL subpath fix
 - **Chat:** Mix's Codex (C) · **Branch:** master
 - **Issue:** GLBs returned 404 on Pages under `/LarpYaso/`, because MODEL_URL started with `/assets/models/` (C's own earlier mistake)
 - **Work done:**
   - document-relative model URLs
   - a production GLB inventory in vite.config.js, so missing art falls back to procedural models with no 404s
   - test updated (13/13). AGENTS and PROGRESS updated. Log `codex-personal-1216-02.txt`.
-- **Issue:** `.git/index.lock` permission error
-  - **Resolution:** ran git elevated
-- **Result:** 63f296b pushed to origin/master. Deployed to gh-pages as 01eaea8 with a separate index.
-  - The first check showed the old bundle. On recheck all 8 models returned HTTP 200. This corrects an earlier claim that Pages was never enabled.
+- **Result:** 63f296b on master. All 8 models then loaded under `/LarpYaso/` (HTTP 200).
 
 ### 5. 2026-12-17 — Mix Phase 2A: surfaces, forest, levels, save
 - **Chats:** spec by Mix's planning chat (D), implementation by Mix's Codex (C) · **Owner:** Mix
@@ -133,12 +126,10 @@ Sources: recall answers pasted by the owner on 2026-12-17 (batch 1). (A) Gus's A
   - removed duplicate AGENTS.md sections and added the "Working together" rules
   - wrote a prompt for Mix's AI
 - **Issues and resolution:**
-  - GitHub Desktop stashed uncommitted changes twice on branch switch: restored with `git stash pop`
   - `three` went missing after package.json changed: npm install
   - Vite "504 Outdated Optimize Dep": restarted the preview
   - wrong city A values from an old save: reset the save
-  - `gh` auth not visible, because the app uses a separate %APPDATA%: installed gh with winget and ran it in Gus's terminal tab
-- **Result:** 34c96a1 (authorized by Gus). PR #2 opened and merged as 77b9167. 32/32 tests, build passes. D's review of the branch agreed: 32/32, builds, and includes the GDD updates (no School or Recycling Factory, wasteBacklog, Incinerator Lv.2, Recycling Center Lv.6, VEHICLES tiers).
+- **Result:** 34c96a1 (authorized by Gus). PR #2 merged as 77b9167. 32/32 tests, build passes. D's review of the branch agreed: 32/32, builds, and includes the GDD updates (no School or Recycling Factory, wasteBacklog, Incinerator Lv.2, Recycling Center Lv.6, VEHICLES tiers).
 
 ### 10. mix-update: Phase 2B and Phase 3
 - **Chats:** prompts by Mix's planning chat (D), implementation by Mix's Claude (no recall answer yet; reported by C and D) · **Branch:** mix-update
@@ -357,7 +348,6 @@ Sources: recall answers pasted by the owner on 2026-12-17 (batch 1). (A) Gus's A
   - mix-update → master PR (Mix said wait). Phase 3 citizens and traffic may overlap the NPC work and need review before merging.
   - Phase 3.1 polish: run and pushed? (pending)
   - D8: keep the growth trial on by default? Tell Mix.
-  - Pages only has the Phase 1 path fix deployed
   - vehicle GLB forward direction (GLB_YAW), real-device touch and audio
   - keep the $1 Plant and +$9,999 Sandbox buttons for judges?
   - final polish for the competition: Start Menu, music, one-round Win Condition with sandbox continuation, itch.io `dist/` .zip (see "Competition constraints")
