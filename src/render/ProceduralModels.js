@@ -123,6 +123,13 @@ function spin(g, obj, axis, speed) {
 
 const B = {};
 
+// A straight 4×4 slice of the terracotta road, with raised curbs and lane dashes.
+B.road = (g) => {
+  box(g, 4, 0.18, 2.4, 0xe8a87c, 0, 0, 0);
+  for (const z of [-1.6, 1.6]) box(g, 4, 0.28, 0.8, 0xfbf3e4, 0, 0, z);
+  for (const x of [-1.4, 0, 1.4]) box(g, 0.8, 0.02, 0.12, 0xfff1cf, x, 0.18, 0);
+};
+
 // Bake the trunk and rounded tiers into one cached, vertex-colored mesh per
 // tree type. One draw per cluster keeps the forest light at city-wide zoom.
 function forest(g, key, trees) {

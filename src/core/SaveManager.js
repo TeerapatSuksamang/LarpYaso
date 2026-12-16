@@ -1,12 +1,21 @@
 import {
   MAIN_ROAD_BX_START, MAIN_ROAD_BX_END, MAIN_ROAD_BZ, PLANT_COUNT,
-  ROAD_SIZE, SMALL_ITEM_XP_CAP, nextLevelXp,
+  ROAD_SIZE, SANDBOX_MONEY, SANDBOX_POWER, SMALL_ITEM_XP_CAP, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState } from './GameState.js';
 import { World } from './World.js';
 
 export const SAVE_KEY = 'little_big_earth_save_v2';
+
+// URL grants run after absolute overrides, without simulating construction or XP.
+export function parseGrant(raw) {
+  const value = raw?.trim();
+  if (value === 'sandbox') return { money: SANDBOX_MONEY, power: SANDBOX_POWER };
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
+  const money = Number(value);
+  return money > 0 && Number.isFinite(money) ? { money, power: 0 } : null;
+}
 
 function check(condition) {
   if (!condition) throw new Error('Invalid city snapshot');
@@ -111,6 +120,7 @@ export class SaveManager {
 
   boot(bus, url, replaceUrl) {
     const params = url.searchParams;
+    this.granted = false;
     let world;
     if (params.get('cmd') === 'clear') {
       this.clear();
@@ -144,15 +154,26 @@ export class SaveManager {
       if (!Number.isInteger(n) || n < 1 || n > PLANT_COUNT) return;
       while (plants.unlockedCount() < n) state.plants[plants.purchasable()[0]] = true;
     });
+    const grant = parseGrant(params.get('get'));
+    if (grant && Number.isFinite(state.money + grant.money)) {
+      state.money += grant.money;
+      state.bonusPowerSupply += grant.power;
+      // Consume a valid grant once, even when reloading before the first tick.
+      this.granted = true;
+      params.delete('get');
+      replaceUrl?.(url.href);
+    }
     return { world, noTrees };
   }
 
   watch(game) {
     this.game = game;
-    game.bus.on('state:changed', () => {
+    const scheduleSave = () => {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.flush(), 300);
-    });
+    };
+    game.bus.on('state:changed', scheduleSave);
+    if (this.granted) scheduleSave();
     game.bus.on('reset', () => this.clear());
   }
 

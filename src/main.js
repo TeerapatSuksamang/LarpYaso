@@ -14,6 +14,7 @@ import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
 import { TrafficSystem } from './render/TrafficSystem.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
+import { ThumbnailBakery } from './render/ThumbnailBakery.js';
 import { UIManager } from './ui/UIManager.js';
 
 // ---- core (no rendering, no DOM) ----
@@ -45,6 +46,7 @@ const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
+const bakery = new ThumbnailBakery(sceneMgr.renderer, assets, bus, BUILDINGS);
 const traffic = new TrafficSystem({ scene: sceneMgr.scene, world: game.world, assets, state: game.state });
 const citizens = new CitizenSystem({ scene: sceneMgr.scene, world: game.world, assets, state: game.state });
 const atmosphere = new EcoAtmosphere({
@@ -69,6 +71,7 @@ bus.on('world:changed', () => {
   overlay.refreshMouths();
   overlay.refreshPlants();
 });
+bus.on('plant:feedback', ({ idx, ok }) => overlay.plantFeedback(idx, ok));
 bus.on('plants:changed', () => {
   terrain.refresh();
   overlay.refreshPlants();
@@ -108,6 +111,7 @@ function frame(now) {
   }
 
   sceneMgr.render();
+  bakery.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

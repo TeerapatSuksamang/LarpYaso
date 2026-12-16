@@ -1,0 +1,52 @@
+Little Big Earth — Game UI Overhaul & 3D Model Preview
+Timestamp: 2026-12-17 04:20:27 +07:00
+Model: GPT-6 (Codex)
+Project competition label: GPT-6.3 Astra High
+Branch: mix-update
+Starting revision: 0eb863e
+
+Request
+Overhaul the Thai city HUD and construction dock, preview each model, move expansion into the world, replace the sandbox button with URL grants, test and publish on mix-update. Keep traffic, citizens and simulation formulas intact.
+
+Decisions and work
+The GDD described the older map and only the temporary test price was specified in code. The owner chose eight purchases starting at $2,500 and increasing by $2,500 each through $20,000. P5 remains free.
+Used one price calculation for affordability, debits and adjacent world signs. Complete a sign click on release so drags pan safely. Reuse the placement and error sound cues.
+Process one-time cash or sandbox grants after restoring saves and applying existing overrides. Remove the consumed parameter without XP events.
+Bake transparent PNGs from cached models or procedural geometry with one shared 160x160 target on the main renderer. Refresh cards through EventBus when replacement art arrives.
+Added a five-tier mood badge, Thai popovers, meters, a responsive wooden dock and larger pre-placement controls. Moved the preview beside the tray on short landscape displays.
+
+Created
+src/render/ThumbnailBakery.js
+src/tests/ui_overhaul.test.js
+ai-logs/codex-personal-1217-02.txt
+
+Modified
+AGENTS.md
+GDD_ALIGNMENT.md
+PROGRESS.md
+index.html
+src/config/constants.js
+src/core/EventBus.js
+src/core/Game.js
+src/core/PlantManager.js
+src/core/SaveManager.js
+src/input/InputController.js
+src/main.js
+src/render/OverlayRenderer.js
+src/render/ProceduralModels.js
+src/ui/UIManager.js
+src/ui/dock.js
+src/ui/hud.js
+src/ui/levels.js
+src/ui/statTooltips.js
+src/ui/styles.css
+src/ui/toast.js
+
+Removed
+src/ui/plantMap.js
+
+Verification
+Baseline node --test passed 61/61. Final node --test and node --test src/tests/*.test.js both passed 68/68, zero failures or skips.
+npx vite build and npm run build both passed, 54 modules transformed. No merge markers found.
+Browser checked all 22 PNGs, placement, move and cancel, mood and power breakdown, land purchases, refusal, sign dragging, startup grants and reload. Checked phone-sized layouts using the browser viewport. Physical phone and speaker output were not tested.
+Publishing target: origin/mix-update only.

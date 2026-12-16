@@ -30,7 +30,7 @@ export function renderBreakdown(data) {
   );
 }
 
-export function mountStatTooltips({ bus, root }) {
+export function mountStatTooltips({ bus, root, state }) {
   const pop = h('div', { class: 'stat-tip', role: 'tooltip', hidden: true });
   root.append(pop);
   let data = null;
@@ -44,6 +44,7 @@ export function mountStatTooltips({ bus, root }) {
     const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
     pop.style.left = `${left}px`;
     pop.style.top = `${r.bottom + 8}px`;
+    pop.style.maxHeight = `${window.innerHeight - r.bottom - 16}px`;
   };
   const show = (el, kind) => {
     openEl = el;
@@ -58,7 +59,19 @@ export function mountStatTooltips({ bus, root }) {
     openKind = null;
   };
   function draw() {
-    if (!openKind || !data?.[openKind]) return;
+    if (!openKind) return;
+    const m = state.metrics;
+    if (openKind === 'power' || openKind === 'waste') {
+      const w = m.waste;
+      const lines = openKind === 'power'
+        ? ['⚡ พลังงานไฟฟ้า', `ใช้ ${fmt(m.demand)} · ผลิต ${fmt(m.supply)}`,
+          `จากการเผาขยะ ${fmt(m.burnPower)} · จ่ายไฟได้ ${fmt(m.powerRatio * 100)}%`]
+        : ['🗑️ การจัดการขยะ', `ขยะค้าง ${fmt(state.wasteBacklog)} · เข้า ${fmt(w.incoming)}/รอบ`,
+          `รีไซเคิล ${fmt(w.recycled)} · เผา ${fmt(w.burned)} · เหลือ ${fmt(w.left)}`];
+      pop.replaceChildren(...lines.map((line, i) => h(i ? 'div' : 'b', {}, line)));
+      return;
+    }
+    if (!data?.[openKind]) return;
     pop.replaceChildren(renderBreakdown(data[openKind]));
   }
 
@@ -82,12 +95,16 @@ export function mountStatTooltips({ bus, root }) {
       el.classList.add('has-stat-tip');
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(el, kind); });
       el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
-      el.addEventListener('focus', () => show(el, kind));
+      el.addEventListener('focus', () => {
+        if (el.matches(':focus-visible')) show(el, kind);
+      });
       el.addEventListener('blur', hide);
       // touch / click: tap toggles
+      let wasOpen;
+      el.addEventListener('pointerdown', () => { wasOpen = openEl === el && !pop.hidden; });
       el.addEventListener('click', (e) => {
-        if (e.pointerType === 'mouse') return; // mouse already opens on hover
-        if (openEl === el && !pop.hidden) hide();
+        if (e.pointerType === 'mouse') return;
+        if (e.detail ? wasOpen : openEl === el && !pop.hidden) hide();
         else show(el, kind);
       });
     },

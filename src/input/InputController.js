@@ -125,7 +125,7 @@ export class InputController {
 
   updateCursor() {
     const t = this.state.tool.type;
-    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'move' ? 'move' : t === 'build' ? 'crosshair' : 'default';
+    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : (t === 'move' || t === 'movePick') ? 'move' : t === 'build' ? 'crosshair' : 'default';
   }
 
   // ---------- pointer ----------
@@ -145,9 +145,17 @@ export class InputController {
     this.track(e);
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic/unknown pointer */ }
     const tool = this.state.tool;
-    if (e.button === 2 && tool.type === 'move') {
+    if (e.button === 2 && (tool.type === 'move' || tool.type === 'movePick')) {
       this.game.setTool('select');
       return;
+    }
+    // A drag starting on a sign must pan without spending any money.
+    if (e.button === 0 && !this.spaceHeld) {
+      const sign = this.overlay.hitButton(e.clientX, e.clientY, this.sceneMgr);
+      if (sign >= 0) {
+        this.downAt = { x: e.clientX, y: e.clientY, sign };
+        return;
+      }
     }
     if (e.button === 2 || e.button === 1 || (e.button === 0 && (this.spaceHeld || tool.type === 'pan'))) {
       this.startPan(e);
@@ -155,11 +163,6 @@ export class InputController {
     }
     if (e.button !== 0) return;
 
-    const btn = this.overlay.hitButton(e.clientX, e.clientY, this.sceneMgr);
-    if (btn >= 0) {
-      this.game.unlockPlant(btn);
-      return;
-    }
     if (!this.ground) return;
 
     if (tool.type === 'move') {
@@ -178,7 +181,7 @@ export class InputController {
     } else if (tool.type === 'bulldoze') {
       const ent = this.pointedEntity();
       if (ent) this.game.demolishEntity(ent);
-    } else if (tool.type === 'select') {
+    } else if (tool.type === 'select' || tool.type === 'movePick') {
       this.downAt = { x: e.clientX, y: e.clientY };
     }
   }
@@ -235,11 +238,19 @@ export class InputController {
       this.updateCursor();
     }
     this.paint = null;
-    if (this.downAt && e.button === 0) {
+    if (this.downAt && e.button === 0 && e.type !== 'pointercancel') {
       const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
-      if (moved <= CLICK_SLOP && this.ground) {
+      const { sign } = this.downAt;
+      if (moved <= CLICK_SLOP && sign != null) {
+        if (this.overlay.hitButton(e.clientX, e.clientY, this.sceneMgr) === sign) {
+          this.bus.emit('cmd:unlockPlant', { idx: sign });
+        }
+      } else if (moved <= CLICK_SLOP && this.ground) {
         const ent = this.pointedEntity();
-        this.game.select(ent);
+        if (this.state.tool.type === 'movePick') {
+          if (ent?.kind === 'building') this.game.moveSelected(ent);
+          else this.game.toast('เลือกอาคารที่ต้องการย้าย', 'err');
+        } else this.game.select(ent);
       }
     }
     this.downAt = null;

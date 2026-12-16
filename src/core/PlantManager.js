@@ -3,7 +3,7 @@ import {
   PLANTS_Z,
   PLANT_COUNT,
   PLANT_SIZE,
-  PLANT_UNLOCK_COST,
+  PLANT_UNLOCK_STEP,
   START_PLANT,
   plantIndex,
 } from '../config/constants.js';
@@ -65,18 +65,24 @@ export class PlantManager {
     return out;
   }
 
+  unlockCost() {
+    const count = this.unlockedCount();
+    return count < PLANT_COUNT ? count * PLANT_UNLOCK_STEP : null;
+  }
+
   canUnlock(idx) {
-    if (idx < 0 || idx >= PLANT_COUNT) return { ok: false, reason: 'ไม่พบ Plant นี้' };
+    if (!Number.isInteger(idx) || idx < 0 || idx >= PLANT_COUNT) return { ok: false, reason: 'ไม่พบ Plant นี้' };
     if (this.isUnlocked(idx)) return { ok: false, reason: 'Plant นี้ปลดล็อกแล้ว' };
     if (!this.isAdjacentToUnlocked(idx)) return { ok: false, reason: 'ต้องติดกับ Plant ที่ปลดล็อกแล้ว (เหนือ/ใต้/ซ้าย/ขวา)' };
-    if (this.state.money < PLANT_UNLOCK_COST) return { ok: false, reason: `เงินไม่พอ (ต้องใช้ $${PLANT_UNLOCK_COST})` };
-    return { ok: true };
+    const cost = this.unlockCost();
+    if (this.state.money < cost) return { ok: false, reason: `เงินไม่พอ (ต้องใช้ $${cost.toLocaleString('en-US')})` };
+    return { ok: true, cost };
   }
 
   unlock(idx) {
     const check = this.canUnlock(idx);
     if (!check.ok) return check;
-    this.state.money -= PLANT_UNLOCK_COST;
+    this.state.money -= check.cost;
     this.state.plants[idx] = true;
     return { ok: true };
   }

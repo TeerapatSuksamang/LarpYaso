@@ -14,6 +14,8 @@ Decision status:
   - Deforestation pollution adds to GDD pollution.
   - Bringing the school back needs a new owner decision.
 
+The owner approved the D1 expansion schedule on 2026-12-17. Start with P5 free and buy adjacent zones through map signs only. Each successive purchase costs $2,500 more, from $2,500 through $20,000.
+
 ## A. Owner decisions (D1–D7)
 
 | # | Topic | GDD v4.0 | Current (AGENTS.md) | Recommendation |

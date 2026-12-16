@@ -1,4 +1,4 @@
-import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
+import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState, resetState } from './GameState.js';
 import { Simulation } from './Simulation.js';
@@ -30,7 +30,6 @@ export class Game {
     bus.on('cmd:demolishSelected', () => this.demolishSelected());
     bus.on('cmd:unlockPlant', ({ idx }) => this.unlockPlant(idx));
     bus.on('cmd:speed', ({ speed }) => this.setSpeed(speed));
-    bus.on('cmd:sandbox', () => this.sandbox());
     bus.on('cmd:reset', () => this.reset());
     bus.on('cmd:clearSelection', () => this.select(null));
   }
@@ -126,8 +125,7 @@ export class Game {
   }
 
   // ---------- actions ----------
-  moveSelected() {
-    const sel = this.state.selected;
+  moveSelected(sel = this.state.selected) {
     if (sel?.kind !== 'building') return;
     const r = this.world.beginMove(sel.id);
     if (!r.ok) return this.toast(r.reason, 'err');
@@ -183,12 +181,14 @@ export class Game {
 
   unlockPlant(idx) {
     const r = this.world.plants.unlock(idx);
+    this.bus.emit('plant:feedback', { idx, ok: r.ok });
     if (!r.ok) {
       this.toast(r.reason, 'err');
       return r;
     }
+    this.sfx('place');
     this.sim.gainXp(50);
-    this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
+    this.toast(`ปลดล็อกโซน ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();
     return r;
@@ -201,13 +201,6 @@ export class Game {
     s.grantReadyTick = s.tick + GRANT_COOLDOWN_TICKS;
     this.bus.emit('state:changed');
     this.toast(`ได้รับเงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}`, 'ok');
-  }
-
-  sandbox() {
-    this.state.money += SANDBOX_MONEY;
-    this.state.bonusPowerSupply += SANDBOX_POWER;
-    this.sim.recalc();
-    this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');
   }
 
   reset() {

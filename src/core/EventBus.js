@@ -5,9 +5,11 @@
 //   state:changed, metrics:changed, plants:changed, world:changed, reset
 //   tool:changed {tool}, rotation:changed {rotation}, selection:changed {info|null}
 //   toast {text, kind}, hint {text, kind}
-// Commands emitted by the UI (core listens):
+//   plant:feedback {idx, ok} for in-world signs
+// Renderer -> UI: thumbnail:ready {id, url}
+// Commands emitted by the UI or input (core listens):
 //   cmd:selectTool, cmd:move, cmd:grant, cmd:rotate, cmd:demolishSelected, cmd:unlockPlant,
-//   cmd:speed, cmd:sandbox, cmd:reset, cmd:clearSelection
+//   cmd:speed, cmd:reset, cmd:clearSelection
 
 export class EventBus {
   constructor() {
