@@ -1,0 +1,62 @@
+AI session log: Claude Code, "แชท 1" (worktree day-night-cycle-fe9583), 2026-12-17
+Author: Claude (Opus 5.5), working for the project owner and coordinated by the Managers session.
+Contains no secrets, credentials or personal data.
+
+== 1. Day and night cycle ==
+Branch: claude/day-night-cycle-fe9583   Commit: 3ad7724 (cut from master 77b9167)
+Spec: GDD "City clock" + "Day and night cycle" + acceptance test 12 (the text was quoted in the brief, because this worktree's GDD copy is older).
+- src/core/CityClock.js (new). The one city clock: hours = tick - clockOriginTick + tickMs / TICK_MS.
+  advanceClock() replaces Game.acc, so 1 city hour = 1 economy tick (10 s at 1x, 5 s at 2x).
+  Pause freezes it and speed changes keep the exact time. Several boundaries crossed in one frame are settled in order.
+- GameState: +tickMs, +clockOriginTick. Game.update now calls advanceClock.
+- SaveManager: additive clock {day, tickMs, originTick}, still schema 2. Older saves start at Day 1 00:00
+  with no offline earnings. Bad clock values reject the save. Hiding the page always flushes: flush(true).
+- src/render/lighting.js (new, pure, no Three.js). Hour -> sky, sun colour, intensity and direction, hemisphere fill,
+  exposure, lamps 0..1. Smoothstep keyframes at 0/5/6/7/12/17/18/19/24, continuous across midnight.
+- src/render/DayNight.js and StreetLights.js (new). They apply the lighting, add a lamp per two road blocks with
+  warm ground glow, and make glass windows glow at night (ProceduralModels.setWindowGlow, GLB materials named glass/window).
+  SceneManager.applyLighting replaces the fixed LIGHT_DIR.
+- HUD: clock pill "วันที่ N · HH:MM" with a phase icon (hud.js, styles.css).
+- constants.js: +DAY_HOURS, +DAY_PHASES. Lighting is visual only. Economy untouched.
+- Tests: src/tests/daynight.test.js (6). Result: node --test src/tests/*.test.js gave 38/38 pass. npm run build passed.
+- Browser check (Vite preview, port 5187, temporary launch config reverted):
+  night 22:00 readable (roads, sidewalks, ghost, checkerboard); sunrise orange; sunset pink.
+  Midnight 23:59 -> Day 2 00:00 with exactly 1 payout and no lighting change. Reload restored 22:00 at once. No console errors.
+- Docs: PROGRESS.md section, AGENTS.md invariants (one clock; lighting visual only).
+
+== 2. Crosswalks and traffic lights ==
+Branch: claude/road-crossings-signals   Commit: cfd3d6f (cut from master 77b9167)
+Spec: GDD "Crosswalks and traffic lights", "Road edits and saved choices" and the signal timing table (p.11).
+Scope chosen: road controls only. Vehicle braking, queues and congestion wait for the NPC branch, to avoid overlap.
+- src/core/RoadControls.js (new, world.roadControls). Syncs only when roads.version changes.
+  Junctions have 3-4 arms and exclude entrance/exit blocks. New arms get default crossings. Removals are remembered,
+  and rebuilt arms count as new. Adjacent junctions share one edge crossing. One manual mid-block crossing per straight block.
+  Bends, dead ends and entrance/exit blocks are rejected with Thai reasons.
+  Three-way lights default off and can be switched. Four-way lights are locked on, and the three-way preference returns when the 4th arm goes.
+  Signal phases on game seconds: NS 5 / amber 1 / clear 1 / EW 5 / amber 1 / clear 1 / walk 3+4 (skipped while
+  pedWaiting() is false). A newly lit signal starts all-red.
+- Game: cmd:toggleCrossing {x,z}, cmd:setLights {bx,bz,on}. Both free, no XP. Signals advance by dt x speed.
+- SaveManager: additive roadControls. Older saves get the defaults once. A malformed record rejects the save.
+- Render: TrafficLights.js (signal heads, crosswalk preview, junction approach highlight). RoadRenderer draws
+  stripes from markings(). UI: 🚸 tile in the Roads tray, junction panel in the inspector (Thai).
+- constants.js: +SIGNAL_TIMING.
+- Tests: src/tests/roadcontrols.test.js (8). Result: 40/40 pass. npm run build passed.
+- Browser check (port 5188, temporary launch config reverted): 4-way lights shown and locked, 3-way toggle works,
+  crosswalk tool places and removes, settings survive reload. No console errors.
+
+== 3. BACKLOG 1.13a/b design (not implemented, on hold) ==
+Connect NPCs to RoadControls (GDD p.11 "Pedestrian crossings and signal timing"). Design approved by Managers.
+- Pedestrians: a sidewalk-corner graph. They cross the asphalt only on marked stripes (no mid-block, no unmarked mouths),
+  wait at the curb, and always finish once on the stripes. Crossing removed mid-wait: reroute to another crossing,
+  or wait and pick another activity. Same-side trips are unaffected.
+- pedWaiting(key) comes from a live count of waiting residents. Adjacent junctions share one queue keyed by edge id.
+- Unsignalized crossings: pedestrians cross in groups (~2 s window), then waiting cars get a turn (~3 s) between groups.
+- Vehicles: stop at the nearest of: the vehicle ahead minus a gap, the stop line on red (or amber if it can still stop),
+  or an occupied crossing (including the exit crossing of a turn). Committed vehicles clear.
+- All on game dt (pause freezes, 2x halves phase times). Economy untouched.
+- Needs Gus-Update and road-crossings-signals on master first.
+
+== Process notes ==
+- Workspace safety followed. ai-logs/ was only listed (filenames), never read or edited. node_modules, dist and GLB contents were not scanned.
+  The main checkout C:\LarpYaso (uncommitted NPC work) was only read, never edited.
+- Nothing pushed, no PRs. Per the owner's rule, nothing merges until the owner approves after the final report.
