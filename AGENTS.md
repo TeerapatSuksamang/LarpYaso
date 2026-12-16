@@ -33,7 +33,8 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 
 ## Rendering and controls
 
-- Serve `public/assets/models/<modelPath>` at `/assets/models/<modelPath>`. Use lowercase houses, commercial, factories, energy, services and landscape folders. Reserve cars and humans for traffic. Add optional building art at the catalogue path, facing +Z.
+- Use `MODEL_URL` for document-relative `./assets/models/<modelPath>` URLs. Keep Vite base `./` for GitHub Pages under `/LarpYaso/`. Production builds list available filenames from `public/assets/models/`. Rebuild after adding art. Match path case exactly.
+- Use lowercase houses, commercial, factories, energy, services and landscape folders. Reserve cars and humans for traffic. Add optional building art at the catalogue path, facing +Z.
 - AssetManager caches and normalizes GLBs to 86% of the footprint, centers X/Z, grounds the bottom at y=0 and applies soft shadows and sRGB color maps. Keep a procedural fallback per building. Leave the checkerboard visible around models.
 - Preserve the orthographic diamond view, 45° azimuth, ~36° pitch, Q/E quarter turns, inertial drag, cursor zoom and elastic bounds. Do not add a camera reset button.
 - Keep cozy colors, lime checkerboard, terracotta streets with cream sidewalks, turquoise flowing water, soft shadows, badges and placement bounce. Keep the dock tooltip above the entire hint stack.

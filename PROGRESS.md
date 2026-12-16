@@ -5,13 +5,17 @@ Replace this file each phase. Keep it under 70 lines. Shared rules live in AGENT
 ## File map
 - `src/main.js` connects core, rendering, input and UI.
 - `src/config/constants.js` and `src/data/buildings.js` define timing, prices, stats, model paths and tooltips.
-- `src/core/Game.js`, `GameState.js`, `EventBus.js` and `Simulation.js` handle commands, state, ticks and grants.
-- `src/core/World.js`, `GridManager.js`, `RoadNetwork.js` and `PlantManager.js` manage layout and validation.
+- In `src/core/`, `Game.js` handles commands and grants, `GameState.js` initializes state, `EventBus.js` routes events and `Simulation.js` computes ticks.
+- Also in `src/core/`, `World.js` validates edits, `GridManager.js` tracks occupancy and rivers, `RoadNetwork.js` checks connectivity and `PlantManager.js` manages unlocks.
 - `src/input/InputController.js` handles pointer controls and shortcuts.
 - `src/render/` contains AssetManager, ProceduralModels, BuildingRenderer, RoadRenderer, TerrainRenderer, SceneManager, CameraController, OverlayRenderer and WorldFX.
 - `src/ui/` contains HUD, analytics, dock, inspector, toast, Plant map, DOM helpers and styles.
 - `public/assets/models/` contains houses, commercial, factories, energy, services, landscape, humans and cars.
 - `src/tests/phase1.test.js` covers placement, movement, rotation, economy, grants and fallback models.
+
+## GitHub Pages
+- Keep Vite base `./`. Both HEAD and GLTFLoader use `MODEL_URL` to resolve models relative to the page under `/LarpYaso/`.
+- Vite indexes exact GLB filenames at build time. Eight building paths match, eleven use procedural art without HTTP probes. Rebuild and publish after adding models.
 
 ## Phase 1
 - Organized 24 GLBs. Eight building models are mapped. Missing art uses procedural meshes.

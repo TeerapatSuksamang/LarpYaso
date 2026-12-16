@@ -203,7 +203,20 @@ test('missing models fall back to procedural meshes without reading GLB data', a
   const head = t.mock.method(globalThis, 'fetch', async () => ({ ok: false }));
   for (const def of BUILDINGS.filter((b) => !b.isRoad)) {
     assert.equal(await assets.ensure(def), null);
-    assert.equal(head.mock.calls.at(-1).arguments[0], '/assets/models/' + def.modelPath);
+    const url = head.mock.calls.at(-1).arguments[0];
+    assert.equal(url, './assets/models/' + def.modelPath);
+    assert.equal(new URL(url, 'https://example.org/LarpYaso/').pathname, '/LarpYaso/assets/models/' + def.modelPath);
     assert.equal(assets.createModel(def).name, 'proc_' + def.id);
+  }
+});
+
+test('the model probe and loader use the same subpath-safe URL', async (t) => {
+  const assets = new AssetManager();
+  const head = t.mock.method(globalThis, 'fetch', async () => ({ ok: true, headers: new Headers() }));
+  const load = t.mock.method(assets.loader, 'loadAsync', async () => ({ scene: { traverse() {} } }));
+  const def = defs.house_small;
+  assert.ok(await assets.ensure({ ...def, modelPath: '/' + def.modelPath }));
+  for (const mock of [head, load]) {
+    assert.equal(mock.mock.calls[0].arguments[0], './assets/models/' + def.modelPath);
   }
 });

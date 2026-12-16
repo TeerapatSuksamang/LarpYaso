@@ -3,6 +3,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { CELL_UNIT, MODEL_FIT, MODEL_URL } from '../config/constants.js';
 import { createProcedural } from './ProceduralModels.js';
 
+const builtModels = typeof __BUILT_MODELS__ !== 'undefined' && __BUILT_MODELS__
+  ? new Set(__BUILT_MODELS__.map(MODEL_URL))
+  : null;
+
 // Drop-in .glb pipeline:
 //   public/assets/models/<category>/<building.id>.glb  ->  used automatically (front faces +Z).
 //   Missing file  ->  silently falls back to the procedural model.
@@ -26,6 +30,7 @@ export class AssetManager {
   async tryLoad(def) {
     if (!def.modelPath) return null;
     const url = MODEL_URL(def.modelPath);
+    if (builtModels && !builtModels.has(url)) return null;
     // A dev/static server may answer 200 + index.html for unknown paths, so check the content type.
     const head = await fetch(url, { method: 'HEAD' });
     if (!head.ok) return null;

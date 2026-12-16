@@ -40,7 +40,8 @@ export const CAMERA_EDGE_MARGIN = 22; // elastic overscroll allowed past the wor
 
 // Asset pipeline
 export const MODEL_FIT = 0.86; // models fill this fraction of the lot
-export const MODEL_URL = (modelPath) => `/assets/models/${modelPath}`;
+// Resolve against the document so the same build works at / and /LarpYaso/.
+export const MODEL_URL = (modelPath) => `./assets/models/${modelPath.replace(/^\/+/, '')}`;
 
 // Main road (P5): row of road blocks, in lattice coordinates
 export const MAIN_ROAD_BZ = 24; // gz = 96
