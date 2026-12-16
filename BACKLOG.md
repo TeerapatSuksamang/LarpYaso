@@ -13,6 +13,15 @@ Priority follows GDD p.15: P0 before P1, P1 before P2. Status values: done / in 
 
 Owner rule (2026-12-17): reuse the two dev chats, แชท 1 and แชท 2, for new tasks instead of starting a chat per system. A new task cuts a new branch from the latest master in that chat's own worktree. Start a third dev chat only if both are busy and the task can't wait.
 
+## P0-COMPETITION — deadline (from Mix's planning chat, competition rulebook)
+| # | Item | Status | Owner |
+| --- | --- | --- | --- |
+| C.1 | itch.io submission: .zip HTML build of `dist/` uploaded **before 15:00 on 2026-12-17** | todo, needs the owner | owner + Managers |
+| C.2 | Start Menu | todo, not in any branch | needs a chat |
+| C.3 | One-round Win Condition with sandbox continuation | todo, owner must define the goal | owner decision |
+| C.4 | Background music (cozy, after a user gesture) | todo; SFX exist on mix-update | with package E |
+| C.5 | Decide on Mix's `origin/mix-update` (0eb863e): Phase 2B smog/audio/tooltips and Phase 3 CitizenSystem/TrafficSystem/touch. This duplicates the Gus NpcSystem and packages C/E. merge-tree vs integration-rc: conflicts in AGENTS, PROGRESS, main.js, hud.js, styles.css. | blocked, owner decision | owner |
+
 ## P0 — playable prototype
 | # | Item | GDD | Status | Owner |
 | --- | --- | --- | --- | --- |
