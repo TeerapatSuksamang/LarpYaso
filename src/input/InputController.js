@@ -5,7 +5,8 @@ const CLICK_SLOP = 5; // px
 // Mouse + keyboard input. Uses e.code so shortcuts work on any keyboard layout
 // (e.g. KeyR is "R" on English and "พ" on a Thai layout).
 export class InputController {
-  constructor({ canvas, sceneMgr, game, overlay, buildings }) {
+  constructor({ canvas, sceneMgr, game, overlay, buildings, trafficLights = null }) {
+    this.trafficLights = trafficLights;
     this.canvas = canvas;
     this.sceneMgr = sceneMgr;
     this.game = game;
@@ -97,10 +98,17 @@ export class InputController {
       } else {
         this.setHint(p.v.reason, 'err');
       }
+    } else if (tool.type === 'crosswalk' && this.pointer.inside && this.ground) {
+      this.overlay.clearGhost();
+      const t = this.world.roadControls.target(this.ground.x, this.ground.z);
+      this.trafficLights?.setPreview(t);
+      if (t.ok) this.setHint(t.has ? 'คลิกเพื่อลบทางม้าลายนี้' : 'คลิกเพื่อวางทางม้าลาย · ฟรี', 'ok');
+      else this.setHint(t.reason, 'err');
     } else {
       this.overlay.clearGhost();
       this.setHint(null, 'info');
     }
+    if (tool.type !== 'crosswalk' || !this.pointer.inside) this.trafficLights?.setPreview(null);
     // bulldoze hover
     if (tool.type === 'bulldoze' && this.pointer.inside && this.ground) {
       const e = this.pointedEntity();
@@ -123,7 +131,7 @@ export class InputController {
 
   updateCursor() {
     const t = this.state.tool.type;
-    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'move' ? 'move' : t === 'build' ? 'crosshair' : 'default';
+    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'move' ? 'move' : t === 'build' || t === 'crosswalk' ? 'crosshair' : 'default';
   }
 
   // ---------- pointer ----------
@@ -172,6 +180,8 @@ export class InputController {
         const p = this.placementAt(def);
         if (p) this.game.placeBuilding(def, p.x0, p.z0);
       }
+    } else if (tool.type === 'crosswalk') {
+      this.game.toggleCrossing(this.ground.x, this.ground.z);
     } else if (tool.type === 'bulldoze') {
       const ent = this.pointedEntity();
       if (ent) this.game.demolishEntity(ent);

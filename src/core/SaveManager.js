@@ -29,6 +29,7 @@ function snapshot({ state: s, world }) {
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
+    roadControls: world.roadControls.toJSON(),
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -94,6 +95,8 @@ function restore(data, bus) {
       Object.assign(b, { baseAx, baseAz });
     }
   }
+  // Crossing and signal choices are additive: older saves get the defaults once at start.
+  if (data.roadControls !== undefined) world.roadControls.load(data.roadControls);
   return world;
 }
 

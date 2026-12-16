@@ -33,6 +33,8 @@ export class Game {
     bus.on('cmd:sandbox', () => this.sandbox());
     bus.on('cmd:reset', () => this.reset());
     bus.on('cmd:clearSelection', () => this.select(null));
+    bus.on('cmd:toggleCrossing', ({ x, z }) => this.toggleCrossing(x, z));
+    bus.on('cmd:setLights', ({ bx, bz, on }) => this.setLights(bx, bz, on));
   }
 
   start() {
@@ -45,6 +47,7 @@ export class Game {
   update(dtMs) {
     const sp = this.state.speed;
     if (sp <= 0) return;
+    this.world.roadControls.advance((dtMs * sp) / 1000); // signal phases run on game seconds
     this.acc += dtMs * sp;
     while (this.acc >= TICK_MS) {
       this.acc -= TICK_MS;
@@ -171,6 +174,27 @@ export class Game {
     this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();
+    return r;
+  }
+
+  // Crosswalks and traffic lights: free, no XP, no refund (GDD).
+  toggleCrossing(x, z) {
+    const r = this.world.roadControls.toggle(x, z);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(r.added ? 'วางทางม้าลายแล้ว' : 'ลบทางม้าลายแล้ว', 'ok');
+      this.world.afterChange();
+    }
+    return r;
+  }
+
+  setLights(bx, bz, on) {
+    const r = this.world.roadControls.setLights(bx, bz, on);
+    if (!r.ok) this.toast(r.reason, 'err');
+    else {
+      this.toast(on ? '🚦 เปิดไฟจราจรแล้ว' : 'ปิดไฟจราจรแล้ว', 'ok');
+      this.world.afterChange();
+    }
     return r;
   }
 

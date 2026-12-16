@@ -96,3 +96,6 @@ export const VEHICLES = [
   { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb' },
   { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb' },
 ];
+
+// Crosswalks and traffic lights (GDD p.04 and p.11). Signal times are game seconds at 1x.
+export const SIGNAL_TIMING = { green: 5, amber: 1, clearance: 1, pedStart: 3, pedFinish: 4 };

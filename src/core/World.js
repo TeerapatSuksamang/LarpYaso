@@ -2,6 +2,7 @@ import { REFUND_RATE, ROAD_SIZE, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { GridManager } from './GridManager.js';
 import { PlantManager } from './PlantManager.js';
+import { RoadControls } from './RoadControls.js';
 import { RoadNetwork } from './RoadNetwork.js';
 import { TreeManager } from './TreeManager.js';
 
@@ -33,6 +34,7 @@ export class World {
     this.grid = new GridManager();
     this.plants = new PlantManager(state);
     this.roads = new RoadNetwork(this.grid, this.plants);
+    this.roadControls = new RoadControls(this.roads); // crosswalks and traffic lights
     this.buildings = new Map(); // shared building and tree IDs match positive grid occupancy
     this.trees = new TreeManager(this);
     this.movingId = null;
@@ -48,6 +50,7 @@ export class World {
     this.grid.clearOccupancy();
     this.plants.reset();
     this.roads.reset();
+    this.roadControls.reset();
     if (!noTrees) this.trees.scatter();
     this.afterChange();
   }
@@ -63,6 +66,7 @@ export class World {
 
   afterChange() {
     this.roads.recomputeMouths();
+    this.roadControls.sync(); // only acts when a road edit succeeded
     this.refreshStatus();
     this.version++;
     this.bus.emit('world:changed');
@@ -333,6 +337,7 @@ export class World {
         size: '4×4',
         connected: true,
         statusText: arch ? 'ถาวร — รื้อไม่ได้' : 'เชื่อมต่อเครือข่ายถนน',
+        junction: this.roadControls.junctionAt(entity.bx, entity.bz),
         status: 'ok',
         canRotate: false,
         canDemolish: this.canDemolishRoad(entity.bx, entity.bz),

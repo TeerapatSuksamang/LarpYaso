@@ -42,9 +42,20 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - Dropped the school XP multiplier with D5. Mix's XP test now uses a police station with the same upkeep.
 - Removed the duplicated Development section from AGENTS.md and added "Working together" rules.
 
+## Crosswalks and traffic lights (branch `claude/road-crossings-signals`)
+- `src/core/RoadControls.js` (owned by World as `world.roadControls`) syncs after every successful road edit.
+- Junctions (3–4 arms, not entrance/exit) get crossings on new arms. Removals are remembered, and rebuilt arms count as new. Adjacent junctions share one edge crossing.
+- Straight blocks take one manual mid-block crossing. Bends, dead ends and entrance/exit blocks are rejected in Thai.
+- Three-way lights default off and can be switched in the inspector. Four-way lights are locked on, and the three-way choice returns when the fourth arm goes.
+- Signal phases (game seconds, `SIGNAL_TIMING`): NS green 5 → amber 1 → clear 1 → EW green 5 → amber 1 → clear 1 → walk 7 (skipped while `pedWaiting()` is false).
+- `Game.update` advances the signals with dt × speed, so pause freezes them. A newly lit signal starts all-red.
+- Commands: `cmd:toggleCrossing {x,z}` and `cmd:setLights {bx,bz,on}`. Both are free with no XP. Saves gain an additive `roadControls` field, and older saves get the defaults once.
+- UI: 🚸 tile in the Roads tray, hover preview (white adds, red removes) and junction panel in the inspector. Render: `TrafficLights.js`; RoadRenderer draws stripes from `markings()`.
+- Not done (needs the NPC branch): vehicle braking, queues, congestion highlights, pedestrians using crossings. Hook: set `roadControls.pedWaiting` and read `signalAt(key)`.
+
 ## Verify
 - Run `npm install` after pulling, because package.json changed.
-- `node --test src/tests/phase1.test.js src/tests/phase2a.test.js src/tests/economy.test.js` gives 32/32 pass.
+- `node --test src/tests/*.test.js` gives 40/40 pass (adds `roadcontrols.test.js`).
 - `npm run build` passes.
 - Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
@@ -52,4 +63,4 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - Buildings must face the road: restrict rotation so the front (+Z) touches the road (requested by the owner).
 - Smog and waste piles from `metrics.pollution` and `metrics.waste.meter`. Audio after a player gesture.
 - Milestones (GDD p.03). Touch tap-to-confirm, plus +/− and Cancel buttons (GDD p.12).
-- Phase 3 traffic: VEHICLES tiers, RoadNetwork blocks and `block.arch` spawns. Exclude trees and move previews.
+- Traffic on top of RoadControls after the NPC merge: braking at stripes and red lights, queues, congestion view (GDD p.11).

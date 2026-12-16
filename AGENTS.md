@@ -23,14 +23,14 @@ This is the shared project guide for Codex and Claude. Read PROGRESS.md for the 
 
 ## Development
 
-Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm run dev` for local development, `npm run build` for production and `npm run preview` to preview the build. Run `node --test src/tests/*.test.js` (phase1, phase2a, economy) for regression tests. Run `npm install` after a fresh clone or after package changes.
+Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm run dev` for local development, `npm run build` for production and `npm run preview` to preview the build. Run `node --test src/tests/*.test.js` (phase1, phase2a, economy, roadcontrols) for regression tests. Run `npm install` after a fresh clone or after package changes.
 
 - `src/main.js` wires the event bus, game, input, renderer and UI. It advances simulation in milliseconds and renderer animations in seconds. Browser debugging is available via `window.__city`.
 - `src/config/constants.js` owns shared tunables. `src/data/buildings.js` owns the eight GDD categories, the 20 GDD building types plus two decorative trees (22 definitions), unlock levels, Thai stat tags and model paths.
 - `src/core/` owns state and rules. Keep it independent of Three.js and the DOM. Game handles commands, World validates and commits layout edits, GridManager owns the masks, RoadNetwork owns connectivity, PlantManager handles unlocks, TreeManager scatters wild trees and checks clearing costs, Simulation calculates metrics and XP, WasteSystem is a pure function for the GDD page-07 waste order, and SaveManager validates and persists cities.
 - `src/render/` owns scene objects. `src/ui/` uses HTML and CSS, reads state and emits commands. Keep UI independent of Three.js, World and Simulation. Keep DOM manipulation out of core and render. Pass viewport information from main and draw texture labels on OffscreenCanvas. Use `main.js` for the projected inspector anchor.
 - `src/input/InputController.js` maps pointer events and layout-independent `e.code` shortcuts. Use the same World validation for preview and commit.
-- Route commands through EventBus, including `cmd:selectTool`, `cmd:move`, `cmd:rotate`, `cmd:demolishSelected`, `cmd:grant`, `cmd:unlockPlant`, `cmd:speed`, `cmd:sandbox`, `cmd:reset` and `cmd:clearSelection`. Subscribe to world, metrics, state, plants, tool and selection changes. Show Thai feedback through hint and toast events.
+- Route commands through EventBus, including `cmd:selectTool`, `cmd:move`, `cmd:rotate`, `cmd:demolishSelected`, `cmd:grant`, `cmd:unlockPlant`, `cmd:speed`, `cmd:sandbox`, `cmd:reset`, `cmd:clearSelection`, `cmd:toggleCrossing` and `cmd:setLights`. Subscribe to world, metrics, state, plants, tool and selection changes. Show Thai feedback through hint and toast events.
 
 ## City invariants
 
@@ -44,6 +44,7 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 - Waste follows GDD page 07: pool backlog and new waste, reserve recycling, burn the rest, compute the power ratio with incinerator output, recycle by power ratio, then carry the remainder in `state.wasteBacklog`. Never process more than is available. Idle facilities still pay upkeep.
 - The power ratio scales store, factory and recycling output. Tax is never scaled. Revenue multipliers use rounded health for factories and rounded happiness for stores.
 - Pollution = building emissions (parks −3, trees negative) + deforestation + processing emissions + overflow, clamped to 0–100 and recalculated each tick. Target health = pollution band + 15 per hospital − waste penalty. Actual health steps by at most five per tick. Happiness = 80 + 0.4×(health−100) + 5 per park + 0.1×safety − 20×(1−power ratio) − waste penalty. Eco is 100 minus pollution. Keep one pollution system and no building power switches.
+- RoadControls owns crosswalks and traffic lights and syncs only when `roads.version` changes, so rejected edits and previews never touch it. Junctions have 3–4 arms and exclude entrance/exit blocks. Four-way lights are always on. Crossing and signal edits are free and give no XP or refund. Signals run on game seconds (pause freezes). Save only the player's choices, never live phases.
 - Keep the $500 emergency grant conditional on funds below $200 and net profit at or below zero. Enforce the cooldown in Game as well as the HUD.
 
 ## Forest, progression and saves

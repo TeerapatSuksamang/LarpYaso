@@ -9,6 +9,7 @@ import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
+import { TrafficLights } from './render/TrafficLights.js';
 import { UIManager } from './ui/UIManager.js';
 
 // ---- core (no rendering, no DOM) ----
@@ -34,6 +35,7 @@ const terrain = new TerrainRenderer(sceneMgr.scene, game.world);
 const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
+const trafficLights = new TrafficLights(sceneMgr.scene, game.world);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
 
 // ---- input + UI ----
@@ -43,6 +45,7 @@ const ui = new UIManager({ bus, state: game.state, root: document.getElementById
 let anchor = null;
 bus.on('world:changed', () => {
   roads.sync();
+  trafficLights.sync();
   buildings.sync();
   overlay.refreshMouths();
   overlay.refreshPlants();
@@ -53,11 +56,12 @@ bus.on('plants:changed', () => {
 });
 bus.on('selection:changed', ({ entity, info }) => {
   overlay.setSelection(entity);
+  trafficLights.setSelection(entity);
   anchor = info ? info.anchor : null;
 });
 
 // Refresh pointer hits only after the renderers have synced a grid edit.
-new InputController({ canvas, sceneMgr, game, overlay, buildings });
+new InputController({ canvas, sceneMgr, game, overlay, buildings, trafficLights });
 game.start();
 saves.watch(game);
 
@@ -73,6 +77,7 @@ function frame(now) {
   terrain.update(t);
   buildings.update(t, dt);
   overlay.update(t);
+  trafficLights.update();
   overlay.updateButtons(t, sceneMgr.cameraCtl);
 
   if (anchor) {
