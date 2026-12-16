@@ -58,7 +58,7 @@ test('01 new game: $5,000, nothing built, one tick leaves cash unchanged', () =>
 test('02 build a small house and demolish it before settlement: $4,950, single refund', () => {
   const game = new Game(new EventBus(), { noTrees: true });
   game.start();
-  const r = game.world.place(defs.house_small, 82, 100, 0);
+  const r = game.world.place(defs.house_small, 82, 100, 2);
   assert.ok(r.ok, r.reason);
   const entity = { kind: 'building', id: r.building.id };
   assert.equal(game.world.demolish(entity).refund, 150);
@@ -152,7 +152,7 @@ test('incinerator power counts toward the power ratio; idle facilities still pay
 test('09 pause freezes cash and the waste backlog', () => {
   const game = new Game(new EventBus(), { noTrees: true });
   game.start();
-  assert.ok(game.world.place(defs.house_small, 82, 100, 0).ok); // level 1 building
+  assert.ok(game.world.place(defs.house_small, 82, 100, 2).ok); // level 1 building
   game.setSpeed(0);
   const before = [game.state.money, game.state.wasteBacklog, game.state.tick];
   game.update(60000);

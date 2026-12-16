@@ -22,13 +22,18 @@ export function emptyMetrics() {
     upkeep: 0,
     net: 0,
     waste: { incoming: 0, backlog: 0, recycled: 0, burned: 0, left: 0, meter: 0, level: 0, recycleCap: 0, burnCap: 0 },
+    // GDD p.06 demand bars and arrivals. occupancy maps home ID -> residents.
+    growth: {
+      on: false, capacity: 0, vacancies: 0, customers: 0, jobs: 0, occupancy: {},
+      homes: 100, shops: 0, industry: 0, rate: 0, reason: 'beds', progress: 0,
+    },
     breakdown: { tax: 0, commerce: 0, industry: 0, recycling: 0 },
     buildings: 0,
     inactive: 0,
   };
 }
 
-export function createState() {
+export function createState({ growth = false } = {}) {
   const plants = new Array(PLANT_COUNT).fill(false);
   plants[plantIndex(START_PLANT.px, START_PLANT.pz)] = true;
   return {
@@ -42,6 +47,10 @@ export function createState() {
     smallItemXp: 0,
     deforestationPollution: 0,
     bonusPowerSupply: 0,
+    growth, // GDD p.06 gradual growth trial; false keeps the baseline (homes fill at once)
+    residents: 0, // trial population, saved
+    arrivalProgress: 0, // fractional arrivals carried while eligible
+    milestones: { firstHome: false, firstSales: false },
     grantReadyTick: 0,
     plants,
     tool: { type: 'select', buildingId: null }, // select | pan | bulldoze | build | move
@@ -52,6 +61,6 @@ export function createState() {
 }
 
 export function resetState(state) {
-  const fresh = createState();
+  const fresh = createState({ growth: state.growth });
   Object.assign(state, fresh);
 }

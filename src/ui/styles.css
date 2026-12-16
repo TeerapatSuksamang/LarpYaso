@@ -833,3 +833,168 @@ kbd {
   .tab[data-cat="nature"] { width: 86px; }
   .tab[data-cat="nature"] .tab-label { display: block; max-width: none; font-size: 10px; }
 }
+
+/* ---------- resident speech bubbles ---------- */
+#ui-root > .npc-bubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+.npc-bubble {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  max-width: 220px;
+  padding: 5px 10px;
+  border-radius: 14px;
+  background: var(--glass);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  animation: bubble-pop 0.25s ease-out;
+}
+.npc-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--glass);
+  transform: translateX(-50%) rotate(45deg);
+  border-right: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--line);
+}
+@keyframes bubble-pop {
+  from { transform: translate(-50%, -80%) scale(0.6); opacity: 0; }
+  to { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+}
+
+/* ---------- demand bars (GDD p.06) ---------- */
+.demand-dock {
+  align-self: flex-end;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.tab.demand {
+  width: auto;
+  height: auto;
+  padding: 4px 8px;
+}
+.tab.demand.open {
+  background: rgba(240, 165, 91, 0.18);
+}
+.demand-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 44px;
+}
+.demand-compact {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+}
+.dbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 26px;
+}
+.dico {
+  font-size: 13px;
+  line-height: 1;
+}
+.dmeter {
+  position: relative;
+  width: 9px;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(90, 70, 48, 0.12);
+  overflow: hidden;
+}
+.dmeter i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 5px;
+  transition: height 0.4s ease;
+}
+.dbar.homes i { background: var(--green); }
+.dbar.shops i { background: var(--blue); }
+.dbar.industry i { background: var(--accent); }
+.dv {
+  font-family: var(--font);
+  font-size: 10.5px;
+  color: var(--ink-soft);
+}
+.dbar.high .dv {
+  color: var(--ink);
+}
+.dbar.high .dmeter {
+  box-shadow: 0 0 0 2px rgba(242, 180, 65, 0.55);
+  animation: demand-pulse 1.6s ease-in-out infinite;
+}
+@keyframes demand-pulse {
+  50% { box-shadow: 0 0 0 3px rgba(242, 180, 65, 0.25); }
+}
+.demand-panel {
+  align-self: flex-end;
+  width: min(360px, 94vw);
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1.5px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+}
+.dtitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.drow, .dneeds {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  border-radius: 12px;
+  background: rgba(90, 70, 48, 0.05);
+}
+.drow.high {
+  background: rgba(242, 180, 65, 0.2);
+}
+.dhead {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+.dneed {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.drow .btn-s, .dneed .btn-s {
+  justify-self: start;
+}
+@media (max-width: 720px) {
+  .demand-bars { display: none; }
+  .demand-compact { display: flex; }
+}

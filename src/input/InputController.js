@@ -5,12 +5,13 @@ const CLICK_SLOP = 5; // px
 // Mouse + keyboard input. Uses e.code so shortcuts work on any keyboard layout
 // (e.g. KeyR is "R" on English and "พ" on a Thai layout).
 export class InputController {
-  constructor({ canvas, sceneMgr, game, overlay, buildings }) {
+  constructor({ canvas, sceneMgr, game, overlay, buildings, people = null }) {
     this.canvas = canvas;
     this.sceneMgr = sceneMgr;
     this.game = game;
     this.overlay = overlay;
     this.buildings = buildings;
+    this.people = people;
     this.bus = game.bus;
 
     this.pointer = { x: 0, y: 0, inside: false };
@@ -69,11 +70,11 @@ export class InputController {
       const v = this.world.validateRoad(bx, bz);
       return { def, x0: bx * ROAD_SIZE, z0: bz * ROAD_SIZE, fw: ROAD_SIZE, fd: ROAD_SIZE, rot: 0, bx, bz, v };
     }
-    const rot = this.state.rotation;
-    const { fw, fd } = this.world.footprint(def, rot);
-    const x0 = Math.round(this.ground.x - fw / 2);
-    const z0 = Math.round(this.ground.z - fd / 2);
-    return { def, x0, z0, fw, fd, rot, v: this.world.validate(def, x0, z0, rot, this.world.movingId ?? 0) };
+    // Same World validation as the commit. The ghost turns to face a road on its own;
+    // the chosen turn becomes the current rotation, so R moves on to the next facing option.
+    const p = this.world.facingPlacement(def, this.ground.x, this.ground.z, this.state.rotation, this.world.movingId ?? 0);
+    if (p.v.ok && p.rot !== this.state.rotation) this.state.rotation = p.rot;
+    return { def, ...p };
   }
 
   setHint(text, kind) {
@@ -233,7 +234,8 @@ export class InputController {
     if (this.downAt && e.button === 0) {
       const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
       if (moved <= CLICK_SLOP && this.ground) {
-        const ent = this.pointedEntity();
+        const ray = this.state.tool.type === 'select' && this.people && this.sceneMgr.pointerRay(e.clientX, e.clientY);
+        const ent = (ray && this.people.pick(ray)) || this.pointedEntity();
         this.game.select(ent);
       }
     }

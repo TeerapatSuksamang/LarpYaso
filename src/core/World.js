@@ -57,6 +57,29 @@ export class World {
     return { fw: odd ? def.d : def.w, fd: odd ? def.w : def.d };
   }
 
+  // The building's front (model +Z) must share at least one edge cell with a road.
+  frontOnRoad(x0, z0, fw, fd, rot) {
+    const g = this.grid;
+    return g.touchesFront(x0, z0, fw, fd, rot, (x, z) => g.occ[g.idx(x, z)] === -1);
+  }
+
+  // Placement preview: keep the player's rotation when it faces a road, otherwise turn
+  // to the next orientation (clockwise) that does. The footprint stays centred on (cx, cz).
+  facingPlacement(def, cx, cz, preferredRot, ignoreId = 0) {
+    let first;
+    for (let i = 0; i < 4; i++) {
+      const rot = (preferredRot + i) % 4;
+      const { fw, fd } = this.footprint(def, rot);
+      const x0 = Math.round(cx - fw / 2);
+      const z0 = Math.round(cz - fd / 2);
+      const p = { x0, z0, fw, fd, rot, v: this.validate(def, x0, z0, rot, ignoreId) };
+      if (p.v.ok) return p;
+      first ??= p;
+      if (def.requiresRoad === false) break; // trees have no front rule; keep the player's turn
+    }
+    return first;
+  }
+
   list() {
     return [...this.buildings.values()].filter((b) => !b.wild);
   }
@@ -68,16 +91,31 @@ export class World {
     this.bus.emit('world:changed');
   }
 
-  // connected = touches a road; active = connected (+ river for the dam)
+  // connected = front faces a road; active = connected (+ river for the dam)
   refreshStatus() {
     const g = this.grid;
     for (const b of this.buildings.values()) {
       const def = BUILDING_BY_ID[b.defId];
-      b.connected = def.requiresRoad !== false && g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.occ[g.idx(x, z)] === -1);
+      b.connected = def.requiresRoad !== false && this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, b.rot);
       const riverOk = def.needsRiver ? g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.river[g.idx(x, z)] === 1) : true;
       b.riverOk = riverOk;
       b.active = !b.wild && (def.requiresRoad === false || b.connected) && riverOk;
     }
+  }
+
+  // Front entrance: the middle front cell that touches a road. x/z is the point on the
+  // building edge (the sidewalk), bx/bz the road block in front of it. Null without a road.
+  doorOf(b) {
+    const g = this.grid;
+    const cells = [];
+    g.touchesFront(b.x0, b.z0, b.fw, b.fd, b.rot, (x, z) => {
+      if (g.occ[g.idx(x, z)] === -1) cells.push([x, z]);
+      return false;
+    });
+    if (!cells.length) return null;
+    const [cx, cz] = cells[Math.floor(cells.length / 2)];
+    const edge = [[0.5, 0], [0, 0.5], [0.5, 1], [1, 0.5]][b.rot];
+    return { x: cx + edge[0], z: cz + edge[1], ...this.roadBlockAt(cx, cz) };
   }
 
   // ---------- roads ----------
@@ -116,12 +154,10 @@ export class World {
     if (!this.roads.isConnected()) {
       result = fail('รื้อไม่ได้: จะทำให้เครือข่ายถนนขาดจากกัน');
     } else {
-      const g = this.grid;
       for (const b of wasConnected) {
-        const still = g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.occ[g.idx(x, z)] === -1);
-        if (!still) {
+        if (!this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, b.rot)) {
           const def = BUILDING_BY_ID[b.defId];
-          result = fail(`รื้อไม่ได้: ${def.th} จะไม่มีถนนเชื่อม`);
+          result = fail(`รื้อไม่ได้: ด้านหน้า${def.th}จะไม่ติดถนน`);
           break;
         }
       }
@@ -131,7 +167,8 @@ export class World {
   }
 
   // ---------- buildings ----------
-  validate(def, x0, z0, rot = 0, ignoreId = 0) {
+  // options.anyFacing: accept any road-side contact (only for loading saves made before the facing rule).
+  validate(def, x0, z0, rot = 0, ignoreId = 0, options = {}) {
     const g = this.grid;
     if (!ignoreId && this.state.level < def.unlockLevel) return fail(`ปลดล็อกที่ Lv.${def.unlockLevel}`);
     const { fw, fd } = this.footprint(def, rot);
@@ -175,6 +212,9 @@ export class World {
       if (!riverTouch) return fail('เขื่อนต้องติดริมแม่น้ำ');
     }
     if (def.requiresRoad !== false && !roadTouch) return fail(def.needsRiver ? 'เขื่อนต้องติดถนนด้วย' : 'อาคารต้องมีด้านที่ติดถนนอย่างน้อย 1 ช่อง');
+    if (def.requiresRoad !== false && !options.anyFacing && !this.frontOnRoad(x0, z0, fw, fd, rot)) {
+      return fail('ด้านหน้าอาคารต้องหันเข้าถนน');
+    }
     return { ok: true, fw, fd };
   }
 
@@ -237,24 +277,26 @@ export class World {
     const b = this.buildings.get(id);
     if (!b || b.wild || this.movingId != null) return fail('หมุนอาคารนี้ไม่ได้');
     const def = BUILDING_BY_ID[b.defId];
-    const rot = (b.rot + 1) % 4;
-    const { dx, dz } = rotationOffset(def, rot);
-    // Always try the canonical position first, independent of previous nudges.
+    // Turn clockwise to the next orientation whose front faces a road, skipping the others.
     let target;
-    let reason;
-    for (const offset of nudges) {
-      const x0 = b.baseAx + dx + offset.x;
-      const z0 = b.baseAz + dz + offset.z;
-      const v = this.validate(def, x0, z0, rot, id);
-      if (v.ok) {
-        target = { x0, z0, v };
-        break;
+    for (let step = 1; step <= 3 && !target; step++) {
+      const rot = (b.rot + step) % 4;
+      const { dx, dz } = rotationOffset(def, rot);
+      // Always try the canonical position first, independent of previous nudges.
+      for (const offset of nudges) {
+        const x0 = b.baseAx + dx + offset.x;
+        const z0 = b.baseAz + dz + offset.z;
+        const v = this.validate(def, x0, z0, rot, id);
+        if (v.ok) {
+          target = { x0, z0, rot, v };
+          break;
+        }
+        if (def.w === def.d) break;
       }
-      reason ??= v.reason;
-      if (def.w === def.d) break;
     }
-    if (!target) return fail(`หมุนไม่ได้ เพราะ${reason}`);
-    const { x0, z0, v } = target;
+    // With the facing rule the usual blocker is "no other side faces a road"; say that plainly.
+    if (!target) return fail('หมุนไม่ได้ — ด้านอื่นไม่มีถนนให้หันหน้าเข้า หรือมีของขวางอยู่');
+    const { x0, z0, rot, v } = target;
 
     this.grid.fillRect(b.x0, b.z0, b.fw, b.fd, 0);
     Object.assign(b, { x0, z0, rot, fw: v.fw, fd: v.fd });
@@ -312,7 +354,8 @@ export class World {
 
   entityExists(entity) {
     if (!entity) return false;
-    return entity.kind === 'road' ? this.roads.has(entity.bx, entity.bz) : this.buildings.has(entity.id);
+    if (entity.kind === 'road') return this.roads.has(entity.bx, entity.bz);
+    return entity.kind === 'building' && this.buildings.has(entity.id);
   }
 
   // Plain-data description for the UI inspector (no Three.js objects)
@@ -348,7 +391,9 @@ export class World {
       statusText = b.wild ? `ต้นไม้ป่า · ตัดแล้วมลพิษ +${def.chopPollution}%` : `ลดมลพิษ ${-def.stats.pollution}% · ความสุข +${def.stats.happiness}`;
     } else if (!b.connected) {
       status = 'bad';
-      statusText = 'ไม่ติดถนน — ไม่ทำงาน';
+      const g = this.grid;
+      const sideRoad = g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.occ[g.idx(x, z)] === -1);
+      statusText = sideRoad ? 'ด้านหน้าไม่หันเข้าถนน — กด R เพื่อหมุน' : 'ไม่ติดถนน — ไม่ทำงาน';
     } else if (!b.riverOk) {
       status = 'bad';
       statusText = 'ไม่ติดแม่น้ำ — ไม่ทำงาน';
@@ -368,6 +413,9 @@ export class World {
       plant: plantLabel(this.plants.plantOfCell(b.x0, b.z0)),
       size: `${b.fw}×${b.fd}`,
       rotation: b.wild ? null : b.rot * 90,
+      residents: def.category === 'residential'
+        ? { occupied: this.state.metrics.growth?.occupancy?.[b.id] ?? 0, capacity: def.stats.pop }
+        : null,
       chopCost: b.wild ? def.chopCost : 0,
       connected: b.connected,
       status,

@@ -1,6 +1,8 @@
 import './styles.css';
 import { h } from './dom.js';
 import { mountAnalytics } from './analytics.js';
+import { mountBubbles } from './bubbles.js';
+import { mountDemand } from './demand.js';
 import { mountDock } from './dock.js';
 import { mountHud } from './hud.js';
 import { mountInspector } from './inspector.js';
@@ -20,9 +22,15 @@ export class UIManager {
     const stack = h('div', { class: 'bottom-stack' });
     root.append(stack);
     mountToast({ bus, state, el: stack });
-    mountDock({ bus, state, el: stack });
+    mountDock({ bus, state, el: stack, demand: mountDemand({ bus, state }) });
 
     this.inspector = mountInspector({ bus, root });
+    this.bubbles = mountBubbles({ root });
+  }
+
+  // Called each frame with projected resident speech bubbles.
+  setBubbles(list) {
+    this.bubbles.set(list);
   }
 
   // Called each frame with the selected building's projected screen position.

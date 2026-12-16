@@ -13,6 +13,7 @@ export function mountInspector({ bus, root }) {
       card.hidden = true;
       return;
     }
+    if (info.kind === 'npc') return renderResident();
     const dem = info.canDemolish;
     const badge = { ok: '🟢', warn: '🟡', bad: '🔴' }[info.status] || '🟢';
     const rotateBtn = h(
@@ -48,11 +49,35 @@ export function mountInspector({ bus, root }) {
         h('span', { class: 'chip' }, `📍 Plant ${info.plant}`),
         h('span', { class: 'chip' }, `📐 ${info.size}`),
         info.rotation != null ? h('span', { class: 'chip' }, `🧭 ${info.rotation}°`) : null,
+        info.residents ? h('span', { class: 'chip', title: 'ผู้อยู่อาศัย / เตียงทั้งหมด' }, `👥 ${info.residents.occupied}/${info.residents.capacity}`) : null,
       ),
       h('div', { class: `status ${info.status}` }, `${badge} ${info.statusText}`),
       h('div', { class: 'insp-actions' }, info.canRotate ? [rotateBtn, moveBtn] : null, demBtn),
       !dem.ok ? h('div', { class: 'why' }, dem.reason) : null,
     ].filter(Boolean));
+    card.hidden = false;
+  }
+
+  // Tapped resident (GDD p.10): name, home, activity, destination and travel mode.
+  // Health and happiness are labelled as city scores, not personal ones.
+  function renderResident() {
+    card.replaceChildren(
+      h(
+        'div',
+        { class: 'insp-head' },
+        h('span', { class: 'insp-ico' }, info.icon),
+        h('div', {}, h('div', { class: 'insp-th' }, info.th), h('div', { class: 'insp-en' }, info.en)),
+        h('button', { class: 'x', title: 'ปิด', onClick: () => bus.emit('cmd:clearSelection') }, '✕'),
+      ),
+      h(
+        'div',
+        { class: 'chips' },
+        h('span', { class: 'chip' }, `🏠 ${info.home}`),
+        h('span', { class: 'chip' }, `🚦 ${info.mode}`),
+      ),
+      h('div', { class: 'status ok' }, `${info.activity} · ${info.destination}`),
+      h('div', { class: 'why' }, `คะแนนเมือง: สุขภาพ ${info.health} · ความสุข ${info.happiness}`),
+    );
     card.hidden = false;
   }
 

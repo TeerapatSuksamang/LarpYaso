@@ -87,12 +87,40 @@ export const plantLabel = (idx) => `P${idx + 1}`;
 export const nextLevelXp = (level) => Math.floor(100 * Math.pow(1.35, level - 1));
 export const SMALL_ITEM_XP_CAP = 10; // total road and tree XP per economy tick
 export const VEHICLES = [
-  { unlockLevel: 1, name: 'Classic Compact', modelPath: 'cars/classic_car.glb' },
-  { unlockLevel: 1, name: 'Retro Scooter', modelPath: 'cars/old_scooter.glb' },
-  { unlockLevel: 2, name: 'Vintage Pickup', modelPath: 'cars/old_pickup_truck.glb' },
-  { unlockLevel: 3, name: 'Delivery Rider', modelPath: 'cars/delivery_rider.glb' },
-  { unlockLevel: 4, name: 'Family Wagon', modelPath: 'cars/old_wagon.glb' },
-  { unlockLevel: 5, name: 'Modern SUV', modelPath: 'cars/modern_suv.glb' },
-  { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb' },
-  { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb' },
+  { unlockLevel: 1, name: 'Classic Compact', modelPath: 'cars/classic_car.glb', kind: 'car' },
+  { unlockLevel: 1, name: 'Retro Scooter', modelPath: 'cars/old_scooter.glb', kind: 'moto' },
+  { unlockLevel: 2, name: 'Vintage Pickup', modelPath: 'cars/old_pickup_truck.glb', kind: 'car' },
+  { unlockLevel: 3, name: 'Delivery Rider', modelPath: 'cars/delivery_rider.glb', kind: 'moto' },
+  { unlockLevel: 4, name: 'Family Wagon', modelPath: 'cars/old_wagon.glb', kind: 'car' },
+  { unlockLevel: 5, name: 'Modern SUV', modelPath: 'cars/modern_suv.glb', kind: 'car' },
+  { unlockLevel: 6, name: 'Electric Mini Bike', modelPath: 'cars/electric_scooter.glb', kind: 'moto' },
+  { unlockLevel: 6, name: 'Electric Sedan', modelPath: 'cars/modern_electric_car.glb', kind: 'car' },
 ];
+
+// Residents on screen (GDD p.10–11). Visible people are representatives: they never change the economy.
+// Draw limits by population; interpolate between rows.
+export const NPC_LIMITS = [
+  { population: 0, walkers: 0, cars: 0, motos: 0 },
+  { population: 10, walkers: 3, cars: 1, motos: 1 },
+  { population: 50, walkers: 10, cars: 3, motos: 2 },
+  { population: 100, walkers: 20, cars: 5, motos: 4 },
+  { population: 250, walkers: 30, cars: 8, motos: 6 },
+  { population: 500, walkers: 50, cars: 12, motos: 8 },
+];
+// Road blocks travelled: walk up to WALK_MAX, motorcycle up to MOTO_MAX, car beyond.
+export const NPC_WALK_MAX_BLOCKS = 3;
+export const NPC_MOTO_MAX_BLOCKS = 7;
+export const NPC_SPEED = { walk: 1.4, moto: 4.5, car: 5.5 }; // world units per game second
+export const NPC_MAX_BUBBLES = 3;
+
+// Building demand and gradual growth (GDD p.06 P1 trial). `state.growth` switches it on;
+// `?growth=0` keeps the baseline that fills every active home at once.
+export const GROWTH_LOW_SCORE = 60; // health or happiness below this: one arrival every three ticks
+export const GROWTH_SLOW_COVERAGE_POP = 10; // from here, shops or jobs under half of residents halve arrivals
+export const GROWTH_FAST_MIN_POP = 30; // thriving cities admit two per tick from here
+export const GROWTH_FAST_SCORE = 80;
+export const GROWTH_TICK_XP_BASE = 4;
+export const GROWTH_TICK_XP_STEP = 50; // +1 XP per full $50 of gross operating income
+export const GROWTH_TICK_XP_CAP = 8;
+export const GROWTH_MILESTONE_XP = 10; // first occupied home, first store or factory sale
+export const DEMAND_BANDS = { low: 30, high: 70 }; // <30 low, 30–69 moderate, ≥70 highlighted

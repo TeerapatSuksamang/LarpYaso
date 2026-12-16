@@ -24,13 +24,16 @@ function boot(query = '?notrees=1', storage = memory()) {
   bus.on('level:up', (event) => levels.push(event));
   let replaced;
   const url = new URL('https://example.org/LarpYaso/' + query);
-  const game = new Game(bus, saves.boot(bus, url, (href) => { replaced = href; }));
+  // These tests cover the baseline (every active bed occupied); npc/growth tests cover the GDD p.06 trial.
+  const options = saves.boot(bus, url, (href) => { replaced = href; });
+  const game = new Game(bus, { ...options, growth: query.includes('growth') ? undefined : false });
   game.start();
   saves.watch(game);
   return { game, world: game.world, state: game.state, saves, storage, levels, replaced };
 }
 
-function place(world, type, x, z, rot = 0) {
+// Lots below the starter road use rotation 2 so the front (model +Z) faces north onto it.
+function place(world, type, x, z, rot = 2) {
   const result = world.place(defs[type], x, z, rot);
   assert.ok(result.ok, result.reason);
   return result.building;
@@ -38,16 +41,22 @@ function place(world, type, x, z, rot = 0) {
 
 test('nudge is minimal, respects a planted tree, and returns to the original anchor', () => {
   const { world, state } = boot('?level=2&notrees=1');
-  const b = place(world, 'house_medium', 110, 100);
-  place(world, 'single_tree', 110, 104);
+  // Road corner: the front may face the starter road (north, rot 2) or a road column (west, rot 3).
+  for (const bz of [25, 26]) assert.ok(world.placeRoad(26, bz).ok);
+  const b = place(world, 'house_medium', 108, 100);
   const xp = state.xp;
-  for (let turn = 1; turn <= 4; turn++) {
+  for (const [rot, x0, z0] of [[3, 108, 100], [2, 108, 100]]) {
     assert.ok(world.rotate(b.id).ok);
-    assert.deepEqual([b.x0, b.z0], [turn % 2 ? 112 : 110, 100]);
-    assert.deepEqual([b.baseAx, b.baseAz], [110, 100]);
+    // rot 3 starts at the canonical (108, 99) on the road and nudges one cell south.
+    assert.deepEqual([b.rot, b.x0, b.z0], [rot, x0, z0]);
+    assert.deepEqual([b.baseAx, b.baseAz], [108, 100]);
   }
   assert.equal(state.xp, xp);
-  assert.equal(b.rot, 0);
+  // A planted tree in the west-facing footprint blocks that turn, so R refuses atomically.
+  place(world, 'single_tree', 110, 104, 0);
+  const before = { ...b };
+  assert.equal(world.rotate(b.id).ok, false);
+  assert.deepEqual(b, before);
 });
 
 test('forests use empty, buffered grass in each Plant and persist independently of notrees', () => {
@@ -138,8 +147,9 @@ test('economy event uses gross revenue, with minimum tick XP', () => {
 
 test('save preserves committed nudge, trees, roads, grants and health without replaying rewards', () => {
   const { game, state, world, saves, storage } = boot('?notrees=1&level=3&energy=7');
-  const b = place(world, 'house_medium', 110, 100);
-  world.rotate(b.id);
+  assert.ok(world.placeRoad(26, 25).ok);
+  const b = place(world, 'house_medium', 108, 100);
+  assert.ok(world.rotate(b.id).ok); // west-facing, nudged
   world.placeRoad(22, 25);
   place(world, 'tree_grove', 104, 115);
   state.deforestationPollution = 4.5;
@@ -169,6 +179,21 @@ test('save preserves committed nudge, trees, roads, grants and health without re
   assert.equal(storage[SAVE_KEY], undefined);
   assert.equal(fresh.replaced, 'https://example.org/LarpYaso/?notrees=1&level=2&money=700#map');
   assert.deepEqual([fresh.state.money, fresh.state.level, fresh.world.buildings.size], [700, 2, 0]);
+});
+
+test('saves from before the facing rule load; away-facing lots stay inactive until turned', () => {
+  const { world, saves, storage } = boot('?notrees=1');
+  const b = place(world, 'house_small', 110, 100);
+  saves.flush();
+  const data = JSON.parse(storage[SAVE_KEY]);
+  data.buildings[0].rotIndex = 0; // back to the road, as older builds allowed
+  storage[SAVE_KEY] = JSON.stringify(data);
+  const old = boot('', storage);
+  const legacy = old.world.buildings.get(b.id);
+  assert.deepEqual([legacy.rot, legacy.active], [0, false]);
+  assert.match(old.world.describe({ kind: 'building', id: b.id }).statusText, /ด้านหน้า.*R/);
+  assert.ok(old.world.rotate(b.id).ok);
+  assert.deepEqual([legacy.rot, legacy.active], [2, true]);
 });
 
 test('debounce, reset, invalid records and unavailable storage are safe', (t) => {

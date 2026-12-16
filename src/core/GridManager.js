@@ -73,6 +73,20 @@ export class GridManager {
     return false;
   }
 
+  // true when a cell just outside the FRONT edge satisfies fn(x, z).
+  // Models face +Z and render with rotation.y = rot × 90°, so the front is
+  // rot 0 → +Z (z0+d), 1 → +X (x0+w), 2 → −Z (z0−1), 3 → −X (x0−1).
+  touchesFront(x0, z0, w, d, rot, fn) {
+    const along = rot % 2 === 0;
+    const line = [z0 + d, x0 + w, z0 - 1, x0 - 1][rot];
+    const [from, to] = along ? [x0, x0 + w] : [z0, z0 + d];
+    for (let i = from; i < to; i++) {
+      const [x, z] = along ? [i, line] : [line, i];
+      if (this.inBounds(x, z) && fn(x, z)) return true;
+    }
+    return false;
+  }
+
   clearOccupancy() {
     this.occ.fill(0);
     this.mouth.fill(0);

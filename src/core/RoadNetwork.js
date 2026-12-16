@@ -121,6 +121,36 @@ export class RoadNetwork {
     return seen.size === this.blocks.size;
   }
 
+  // Shortest four-way route between two blocks (GDD p.11), inclusive. Null when unreachable.
+  path(from, to) {
+    if (!this.has(from.bx, from.bz) || !this.has(to.bx, to.bz)) return null;
+    const goal = this.key(to.bx, to.bz);
+    const prev = new Map([[this.key(from.bx, from.bz), -1]]);
+    const queue = [from];
+    for (let i = 0; i < queue.length; i++) {
+      const cur = queue[i];
+      const ck = this.key(cur.bx, cur.bz);
+      if (ck === goal) {
+        const out = [];
+        for (let k = ck; k !== -1; k = prev.get(k)) {
+          const b = this.blocks.get(k);
+          out.push({ bx: b.bx, bz: b.bz });
+        }
+        return out.reverse();
+      }
+      for (const [dx, dz] of DIRS) {
+        const nx = cur.bx + dx;
+        const nz = cur.bz + dz;
+        if (!this.has(nx, nz)) continue;
+        const k = this.key(nx, nz);
+        if (prev.has(k)) continue;
+        prev.set(k, ck);
+        queue.push({ bx: nx, bz: nz });
+      }
+    }
+    return null;
+  }
+
   // Dead-end roads keep a free 4x4 "mouth" in front of them. Buildings may not cover it.
   recomputeMouths() {
     const g = this.grid;

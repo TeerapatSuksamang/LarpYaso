@@ -86,7 +86,8 @@ export function mountHud({ bus, state, root, openPlantMap, toggleAnalytics }) {
     const interval = state.speed ? `${TICK_MS / (1000 * state.speed)}s` : 'รอบ';
     net.textContent = `${signedMoney(m.net)}/${interval}`;
     net.className = `sub ${m.net >= 0 ? 'up' : 'down'}`;
-    pop.textContent = fmt(m.population);
+    // trial: residents / beds (GDD p.06); baseline shows the population alone
+    pop.textContent = m.growth?.on ? `${fmt(m.population)}/${fmt(m.growth.capacity)}` : fmt(m.population);
     health.textContent = `${m.health}%`;
     grant.hidden = !needsGrant(state);
     const wait = Math.max(0, state.grantReadyTick - state.tick);

@@ -1,55 +1,63 @@
-# Little Big Earth — Phase 2A merged (Gus economy + Mix forest/levels/save)
+# Little Big Earth — Building demand and gradual growth (GDD p.06 trial)
 
 Shared rules are in AGENTS.md. Replace this handoff each phase and keep it under 70 lines.
-The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GDD_ALIGNMENT.md`.
+The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GDD_ALIGNMENT.md` (this phase is D8).
 
 ## File map
-- `src/main.js` supplies storage, URL, viewport and lifecycle events. It wires Game, input, UI and Three.js.
-- `src/config/constants.js` holds timing, health, multiplier and waste bands, happiness weights, XP thresholds, VEHICLES and MODEL_URL.
-- `src/data/buildings.js` has 8 categories: 20 GDD types plus 2 trees, with unlock levels, waste stats and Thai tags.
+- `src/main.js` wires Game, input, UI and Three.js, and projects the inspector anchor and NPC speech bubbles.
+- `src/config/constants.js` holds the timing, health, waste and XP bands, VEHICLES (with `kind`), NPC_LIMITS, the new GROWTH_* tunables and DEMAND_BANDS.
 - `src/core/`:
-  - Game.js handles commands and resident alerts.
-  - GameState.js initializes state. EventBus.js routes events.
-  - Simulation.js computes the economy, waste, health and XP.
-  - WasteSystem.js is the pure GDD page-07 function.
-  - World.js validates edits. GridManager.js owns the masks.
-  - RoadNetwork.js handles connectivity, PlantManager.js land unlocks, TreeManager.js forests and chopping.
-  - SaveManager.js handles schema-2 saves.
-- `src/input/InputController.js` handles keyboard and pointer gestures.
-- `src/render/` holds the scene, Surfaces tiers and procedural fallbacks, including the incinerator and recycling center.
-- `src/ui/` holds UIManager, hud (levels, waste pill, income rise), analytics, dock, inspector, toast, plantMap, dom and styles.
-- Tests: `src/tests/phase1.test.js`, `phase2a.test.js` (Mix) and `economy.test.js` (GDD page 16, cities A/B/C).
+  - Game (commands, alerts and milestone toasts; owns `npcs`), GameState, EventBus, Simulation, WasteSystem.
+  - World, GridManager, RoadNetwork, PlantManager, TreeManager, SaveManager, NpcSystem.
+  - New: `Growth.js`, pure functions `occupancy`, `arrivalRate`, `admit`, `demandScores` and `growthTickXp`.
+- `src/render/`: scene, Surfaces, procedural models, NpcRenderer.
+- `src/ui/`: hud (population now P/beds), dock, inspector (home chip 👥 occupied/capacity, resident card), bubbles, analytics, toast and plantMap.
+  - New: `demand.js`, the bars and panel.
+- Tests in `src/tests/`: `phase1`, `phase2a` (Mix, now pinned to the baseline), `economy` (GDD p.16), `npc` and the new `growth`.
 
-## Economy (Gus)
-- Category 08 Waste has the Incinerator ($600, Lv.2) and the Recycling Center ($1,200, Lv.6).
-- School and Recycling Factory are removed (decision D5).
-- Tick order follows GDD page 06. `state.wasteBacklog` carries waste between ticks.
-- The waste meter is full at 100 units. At 51–75%: −5 health and −5 happiness. Above 75%: −10 health, −10 happiness and +10 pollution.
-- Health steps by 5 per tick. Happiness uses the GDD formula. Multipliers use rounded scores. Recycling sales count as income.
-- One-time Thai warnings fire for power shortage, high waste and high pollution.
+## Earlier phases (on Gus-Update, not yet committed)
+- Economy (GDD tick order, waste). Mix's forest, levels and saves.
+- Buildings face the road (`World.frontOnRoad`, `facingPlacement`).
+- NPC P0: door-to-door BFS trips, walk/moto/car, three bubbles, tap a resident. Bubble layer uses `#ui-root > .npc-bubbles { pointer-events: none }`.
 
-## Forest, levels and save (Mix)
-- Wild trees occupy real cells and are chopped for $25 or $60, adding 0.5 or 1.5 deforestation pollution. Planted trees need no road.
-- `world:placed` gives construction XP. Roads and trees share 10 XP per tick. A Plant purchase gives 50 XP.
-- Tick XP is 15% of gross income, at least 5. Six tiers gate buildings and vehicles. `level:up` pays $250 × level.
-- The save key `little_big_earth_save_v2` stores layout, trees, health, happiness, progression, grant timing, bonusPowerSupply and wasteBacklog.
-- URL options: `?cmd=clear`, `?notrees=1`, `money`, `energy`, `level` and `unlock` overrides.
-
-## Merge fixes (branch `fix/merge-gus-mix`)
-- Removed 9 leftover `=======` markers from PR #1 in Game, GameState, Simulation, buildings, hud and PROGRESS.
-- Kept both systems. Pollution = buildings + deforestation + waste processing + overflow.
-- Renamed `bonusPower` to `bonusPowerSupply` everywhere.
-- Dropped the school XP multiplier with D5. Mix's XP test now uses a police station with the same upkeep.
-- Removed the duplicated Development section from AGENTS.md and added "Working together" rules.
+## Gradual growth (D8, on for new cities)
+- `state.growth` switches the trial. `state.residents` is the population, `state.arrivalProgress` the carried fraction, `state.milestones` the two flags.
+  - `SaveManager.boot` turns it on for new cities. `?growth=0` (or `createState()` in tests) is the old baseline where homes fill at once.
+- New homes start empty. `Simulation.recalc(advance)` step 0 runs before the snapshot:
+  - Clamp residents to beds.
+  - Read `arrivalRate` from the last metrics: health, happiness and the power forecast.
+  - On a tick, `admit` adds whole residents.
+- Rates, first match wins:
+  - none without beds or power
+  - 1/3 with partial power, or health or happiness below 60
+  - 1/2 at 10+ residents when shops or jobs cover under half of them
+  - 2 at 30+ residents when the city is thriving
+  - otherwise 1
+- Occupancy fills the oldest active home first (lowest ID). Demolition rehouses residents and only those without a bed leave. Moves and rotations keep the same ID, so the same occupants.
+- Residential waste scales by occupied beds over capacity. Power demand stays at full for every active home.
+- `metrics.growth` holds capacity, vacancies, customers C, jobs J, occupancy, the homes/shops/industry scores, rate, reason and progress.
+- Trial XP:
+  - 0 without residents, otherwise 4 + 1 per $50 of gross income, capped at 8.
+  - No placement XP (roads and trees included).
+  - `growth:milestone` gives 10 XP once each for the first occupied home and the first store or factory sale, with a Thai toast.
+  - Plant purchase XP stays.
+- Saves add `growth`, `residents`, `arrivalProgress` and `milestones`. Saves from before the trial load with homes full and reached milestones marked.
+- NPCs only leave homes that have occupants. Their count follows the live population, re-synced each tick.
+- UI: three bars (🏠 green, 🛍️ blue, 🏭 orange) sit above the right end of the dock. 70+ pulses. Under 720 px they collapse into one "ความต้องการ" button.
+  - The panel shows beds, the arrival rate and its reason, the shopping gap and next store, and the job gap with the factory's pollution and power.
+  - Infrastructure needs are listed first: power shortfall, waste growth, health < 70 → hospital, happiness < 75 → park, no safety → police or fire, with unlock levels.
+  - The panel's links emit `ui:openCategory`.
 
 ## Verify
-- Run `npm install` after pulling, because package.json changed.
-- `node --test src/tests/phase1.test.js src/tests/phase2a.test.js src/tests/economy.test.js` gives 32/32 pass.
-- `npm run build` passes.
-- Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
+- `node --test src/tests/*.test.js` gives 56/56 (44 earlier and 12 growth). `npm run build` passes.
+- growth tests cover:
+  - GDD checks 17 (five medium houses: 75 beds, 0 residents, then +1 and $2 on the first tick, kept across save and reload) and 18 (bars 0/50/100, then Industry 50)
+  - the arrival rules in order, fractions, oldest-first fill and rehousing, slowdowns without eviction, waste scaling
+  - XP: the sequence 4,4,5,5,6,6,7,7,8,8; level 2 at tick 13 (house, grocery, factory) and at tick 23 (powered medium house alone)
+  - old saves, and the baseline with `growth=0`
+- Browser `?cmd=clear&level=6&notrees=1`: a medium house and a grocery with no power show reason "ยังไม่มีไฟฟ้า" and admit nobody. After adding wind, 1 resident per tick arrives, the HUD shows 2/15 and XP is 28 (20 milestone + 4 + 4).
 
 ## Next
-- Buildings must face the road: restrict rotation so the front (+Z) touches the road (requested by the owner).
-- Smog and waste piles from `metrics.pollution` and `metrics.waste.meter`. Audio after a player gesture.
-- Milestones (GDD p.03). Touch tap-to-confirm, plus +/− and Cancel buttons (GDD p.12).
-- Phase 3 traffic: VEHICLES tiers, RoadNetwork blocks and `block.arch` spawns. Exclude trees and move previews.
+- Playtest pacing against the GDD target (level 2 in 2–4 minutes at 1×). Owner decides whether the trial stays the default (D8).
+- NPC P1: day clock, happiness animation bands, park benches. Then service vehicles and visitors.
+- Smog and waste piles, audio, milestones from GDD p.03, touch controls (GDD p.12).

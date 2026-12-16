@@ -5,6 +5,7 @@ import { Game } from './core/Game.js';
 import { InputController } from './input/InputController.js';
 import { AssetManager } from './render/AssetManager.js';
 import { BuildingRenderer } from './render/BuildingRenderer.js';
+import { NpcRenderer } from './render/NpcRenderer.js';
 import { OverlayRenderer } from './render/OverlayRenderer.js';
 import { RoadRenderer } from './render/RoadRenderer.js';
 import { SceneManager } from './render/SceneManager.js';
@@ -34,6 +35,7 @@ const terrain = new TerrainRenderer(sceneMgr.scene, game.world);
 const roads = new RoadRenderer(sceneMgr.scene, game.world);
 const buildings = new BuildingRenderer(sceneMgr.scene, game.world, assets);
 const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
+const people = new NpcRenderer(sceneMgr.scene, game.npcs, assets);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
 
 // ---- input + UI ----
@@ -41,6 +43,7 @@ const ui = new UIManager({ bus, state: game.state, root: document.getElementById
 
 // ---- wire core events to the 3D layer ----
 let anchor = null;
+let anchorNpc = null;
 bus.on('world:changed', () => {
   roads.sync();
   buildings.sync();
@@ -54,10 +57,11 @@ bus.on('plants:changed', () => {
 bus.on('selection:changed', ({ entity, info }) => {
   overlay.setSelection(entity);
   anchor = info ? info.anchor : null;
+  anchorNpc = entity?.kind === 'npc' ? entity.id : null;
 });
 
 // Refresh pointer hits only after the renderers have synced a grid edit.
-new InputController({ canvas, sceneMgr, game, overlay, buildings });
+new InputController({ canvas, sceneMgr, game, overlay, buildings, people });
 game.start();
 saves.watch(game);
 
@@ -73,7 +77,15 @@ function frame(now) {
   terrain.update(t);
   buildings.update(t, dt);
   overlay.update(t);
+  people.update();
   overlay.updateButtons(t, sceneMgr.cameraCtl);
+
+  const walker = anchorNpc && game.npcs.get(anchorNpc);
+  if (walker) anchor = { x: walker.pos.x, z: walker.pos.z, h: 1.2 };
+  ui.setBubbles(game.npcs.speech().map((b) => {
+    const p = sceneMgr.toScreen(b.x, 1.4, b.z);
+    return { ...b, x: p.x, y: p.y, visible: p.visible };
+  }));
 
   if (anchor) {
     const p = sceneMgr.toScreen(anchor.x, anchor.h + 1, anchor.z);
@@ -88,4 +100,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // handy for debugging in the browser console
-window.__city = { game, sceneMgr, bus, overlay };
+window.__city = { game, sceneMgr, bus, overlay, people };

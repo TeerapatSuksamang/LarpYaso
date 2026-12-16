@@ -1,9 +1,10 @@
 import {
   BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
   HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, SMALL_ITEM_XP_CAP, TAX_PER_CITIZEN,
-  WASTE_BANDS, WASTE_METER_UNITS, nextLevelXp,
+  WASTE_BANDS, WASTE_METER_UNITS, GROWTH_MILESTONE_XP, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { admit, arrivalRate, demandScores, growthTickXp, occupancy } from './Growth.js';
 import { processWaste } from './WasteSystem.js';
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
@@ -18,6 +19,7 @@ export class Simulation {
     this.world = world;
     this.bus = bus;
     bus.on('world:placed', (def) => {
+      if (state.growth) return; // the trial replaces placement XP with two milestones
       let xp = Math.max(2, Math.floor(def.cost * 0.03));
       if (def.isRoad || def.isTree) {
         xp = Math.min(xp, SMALL_ITEM_XP_CAP - state.smallItemXp);
@@ -45,19 +47,46 @@ export class Simulation {
   recalc(advance = false) {
     const s = this.state;
     const all = this.world.list();
-    const active = all.filter((b) => b.active).map((b) => BUILDING_BY_ID[b.defId]);
+    const activeRecords = all.filter((b) => b.active);
+    const active = activeRecords.map((b) => BUILDING_BY_ID[b.defId]);
     const sum = (key, category) => active.reduce((total, def) => {
       if (category && def.category !== category) return total;
       return total + (def.stats[key] ?? 0);
     }, 0);
 
+    // 0 Arrivals (GDD p.06 trial): before the snapshot, from the last scores and power forecast.
+    const homes = activeRecords
+      .filter((b) => BUILDING_BY_ID[b.defId].category === 'residential')
+      .map((b) => ({ id: b.id, capacity: BUILDING_BY_ID[b.defId].stats.pop, waste: BUILDING_BY_ID[b.defId].stats.waste ?? 0 }));
+    const capacity = homes.reduce((t, h) => t + h.capacity, 0);
+    const customers = sum('customers');
+    const jobs = sum('workers');
+    const prev = s.metrics;
+    if (s.growth) {
+      s.residents = Math.min(s.residents, capacity); // residents without a bed leave
+      const arrival = arrivalRate({
+        population: s.residents, capacity, supply: prev.supply, powerRatio: prev.powerRatio,
+        health: prev.health, happiness: prev.happiness, customers, jobs,
+      });
+      if (advance) {
+        const a = admit(s.arrivalProgress, arrival.rate, capacity - s.residents);
+        s.residents += a.arrived;
+        s.arrivalProgress = a.progress;
+      }
+    } else {
+      s.residents = capacity; // baseline: every active bed is occupied
+      s.arrivalProgress = 0;
+    }
+    const occupied = occupancy(homes, s.residents);
+
     // 1 Snapshot
-    const population = sum('pop');
+    const population = s.residents;
     const demand = sum('demand');
     const plantSupply = sum('supply') + s.bonusPowerSupply;
 
-    // 2 Waste and power
+    // 2 Waste and power. Homes make waste in proportion to occupied beds.
     const totals = Object.fromEntries(WASTE_KEYS.map((k) => [k, sum(k)]));
+    totals.waste = sum('waste') - homes.reduce((t, h) => t + h.waste * (1 - occupied[h.id] / h.capacity), 0);
     const w = processWaste(s.wasteBacklog, totals, plantSupply, demand);
     const { supply, powerRatio } = w;
     const meter = Math.min(100, Math.round((w.left / WASTE_METER_UNITS) * 100));
@@ -101,14 +130,32 @@ export class Simulation {
       },
       income, upkeep, net, breakdown: { tax, commerce, industry, recycling },
       buildings: all.length, inactive: all.length - active.length,
+      growth: {
+        on: s.growth, capacity, vacancies: capacity - population, customers, jobs, occupancy: occupied,
+        ...demandScores({ population, capacity, customers, jobs }),
+        // the rate the next tick will use, from this forecast
+        ...(s.growth
+          ? arrivalRate({ population, capacity, supply, powerRatio, health, happiness, customers, jobs })
+          : { rate: 0, reason: 'baseline' }),
+        progress: s.arrivalProgress,
+      },
     };
     if (advance) {
       s.wasteBacklog = w.left;
       s.money = Math.max(0, s.money + net);
       s.tick++;
       s.smallItemXp = 0;
-      const xp = Math.max(5, Math.floor(income * 0.15));
+      let xp = s.growth ? growthTickXp(population, income) : Math.max(5, Math.floor(income * 0.15));
+      const reached = [];
+      if (s.growth) {
+        // One-time city milestones replace placement XP in the trial.
+        if (!s.milestones.firstHome && population > 0) reached.push('firstHome');
+        if (!s.milestones.firstSales && commerce + industry > 0) reached.push('firstSales');
+        for (const key of reached) s.milestones[key] = true;
+        xp += reached.length * GROWTH_MILESTONE_XP;
+      }
       this.gainXp(xp);
+      for (const key of reached) this.bus.emit('growth:milestone', { key, xp: GROWTH_MILESTONE_XP });
       this.bus.emit('economy:tick', { income, net, xp });
     }
     // 5 Display

@@ -14,7 +14,9 @@ function city() {
   return game;
 }
 
-function place(world, id, x, z, rot = 0) {
+// Most lots sit just below the starter road (z 96–99). Rotation 2 keeps the rot-0 footprint
+// and turns the front (model +Z) north, toward that road.
+function place(world, id, x, z, rot = 2) {
   const result = world.place(defs[id], x, z, rot);
   assert.ok(result.ok, result.reason);
   return result.building;
@@ -32,8 +34,9 @@ test('road adjacency, 4×4 mouth, protected endpoints, connectivity and exact ro
   assert.equal(world.placeRoad(26, 25).ok, false);
   assert.match(world.validate(defs.house_small, 104, 104, 0).reason, /ปลายถนน/);
   const road = { kind: 'road', bx: 26, bz: 25 };
-  const b = place(world, 'house_small', 108, 102);
-  assert.equal(world.demolish(road).ok, false);
+  assert.match(world.validate(defs.house_small, 108, 102, 0).reason, /ด้านหน้า/);
+  const b = place(world, 'house_small', 108, 102, 3); // front faces the new road to the west
+  assert.match(world.demolish(road).reason, /ด้านหน้า/);
   assert.equal(world.demolish({ kind: 'building', id: b.id }).refund, 150);
   assert.equal(world.demolish(road).refund, 7.5);
   assert.equal(state.money, 4947.5);
@@ -44,40 +47,48 @@ test('dam needs a bank and a road on initial placement and relocation', () => {
   assert.match(world.validate(defs.hydro, 108, 100, 0).reason, /แม่น้ำ/);
   assert.match(world.validate(defs.hydro, 108, 120, 0).reason, /ถนน/);
   for (let bz = 25; bz <= 30; bz++) assert.ok(world.placeRoad(26, bz).ok);
-  const dam = place(world, 'hydro', 108, 120);
-  assert.ok(dam.active);
-  assert.ok(world.rotate(dam.id).ok);
-  assert.ok(dam.connected && dam.riverOk);
-  assert.ok(world.rotate(dam.id).ok);
+  // The only lot here that touches the river also turns its front west onto the road.
+  assert.match(world.validate(defs.hydro, 108, 118, 1).reason, /ด้านหน้า/);
+  const dam = place(world, 'hydro', 108, 118, 3);
+  assert.ok(dam.active && dam.connected && dam.riverOk);
+  const before = { ...dam };
+  assert.equal(world.rotate(dam.id).ok, false);
+  assert.deepEqual(dam, before);
   world.beginMove(dam.id);
   assert.equal(world.finishMove(108, 100, 0).ok, false);
   world.cancelMove();
-  assert.equal(world.entityAt(108, 120).id, dam.id);
+  assert.equal(world.entityAt(108, 118).id, dam.id);
 });
 
 for (const id of ['house_medium', 'house_large', 'factory_chem', 'mall']) {
-  test(id + ' preserves every occupied cell over four turns from either orientation', () => {
-    for (const start of [0, 1]) {
-      const { world } = city();
-      const { w, d } = defs[id];
-      // The 8×6 needs an inside corner to touch a road in both orientations.
-      if (w === 8) assert.ok(world.placeRoad(26, 25).ok);
-      const ax = 108;
-      const az = w === 8 ? 101 : 96 - d;
-      const expected = (rot) => rot % 2 ? [ax + (w === 8 ? 1 : 0), az - 1, d, w] : [ax, az, w, d];
-      const [x, z] = expected(start);
-      const b = place(world, id, x, z, start);
-      const original = world.grid.occ.slice();
-      for (let i = 1; i <= 4; i++) {
-        const result = world.rotate(b.id);
-        assert.ok(result.ok, result.reason);
-        assert.deepEqual([b.baseAx, b.baseAz, b.rot], [ax, az, (start + i) % 4]);
-        assert.deepEqual([b.x0, b.z0, b.fw, b.fd], expected(start + i));
-      }
-      assert.deepEqual(world.grid.occ, original);
-    }
+  test(id + ' at a road corner turns only between road-facing sides and keeps its anchor', () => {
+    const { world } = city();
+    // Starter road to the north and a road column to the west: fronts may face north (2) or west (3).
+    for (const bz of [25, 26, 27]) assert.ok(world.placeRoad(26, bz).ok);
+    const b = place(world, id, 108, 100, 2);
+    const original = world.grid.occ.slice();
+    const seen = [];
+    do {
+      const result = world.rotate(b.id);
+      assert.ok(result.ok, result.reason);
+      assert.ok(b.connected, `rot ${b.rot} must face a road`);
+      assert.deepEqual([b.baseAx, b.baseAz], [108, 100]);
+      seen.push(b.rot);
+    } while (b.rot !== 2 && seen.length < 4);
+    assert.deepEqual(seen, [3, 2]);
+    assert.deepEqual([b.x0, b.z0], [108, 100]);
+    assert.deepEqual(world.grid.occ, original);
   });
 }
+
+test('a lone lot below the road can only face north', () => {
+  const { world } = city();
+  for (const rot of [0, 1, 3]) assert.match(world.validate(defs.house_medium, 110, 100, rot).reason, /ด้านหน้า|ทับถนน/);
+  assert.ok(world.validate(defs.house_medium, 110, 100, 2).ok);
+  // Placement preview turns the ghost toward the road on its own.
+  assert.equal(world.facingPlacement(defs.house_medium, 112.5, 102, 0).rot, 2);
+  assert.equal(world.facingPlacement(defs.single_tree, 112, 110, 1).rot, 1);
+});
 
 test('blocked rotation is atomic and emits Thai feedback', () => {
   const game = city();
@@ -97,13 +108,14 @@ test('blocked rotation is atomic and emits Thai feedback', () => {
 test('move frees cells, cancels exactly, then allows a one-cell overlap with zero funds', () => {
   const game = city();
   const { world, state } = game;
-  const b = place(world, 'house_medium', 110, 91, 1);
+  // Above the starter road, rotation 0 faces south onto it.
+  const b = place(world, 'house_medium', 110, 92, 0);
   const before = { ...b };
   const grid = world.grid.occ.slice();
   const select = () => game.select({ kind: 'building', id: b.id });
   select();
   game.bus.emit('cmd:move');
-  assert.equal(world.entityAt(110, 91), null);
+  assert.equal(world.entityAt(110, 92), null);
   assert.equal(state.metrics.population, 15);
   game.rotateAction();
   assert.equal(game.finishMove(110, 110).ok, false);
@@ -113,13 +125,14 @@ test('move frees cells, cancels exactly, then allows a one-cell overlap with zer
   state.money = 0;
   select();
   game.moveSelected();
-  assert.ok(game.finishMove(111, 91).ok);
+  assert.ok(game.finishMove(111, 92).ok);
   assert.equal(state.money, 0);
-  assert.deepEqual([b.baseAx, b.baseAz, b.rot], [111, 92, 1]);
-  assert.equal(world.entityAt(110, 91), null);
-  assert.equal(world.entityAt(114, 91).id, b.id);
-  assert.ok(world.rotate(b.id).ok);
-  assert.equal(b.z0, 92);
+  assert.deepEqual([b.baseAx, b.baseAz, b.rot], [111, 92, 0]);
+  assert.equal(world.entityAt(110, 92), null);
+  assert.equal(world.entityAt(115, 92).id, b.id);
+  // No other side of this lot faces a road, so R refuses without moving it.
+  assert.match(world.rotate(b.id).reason, /หมุนไม่ได้/);
+  assert.deepEqual([b.x0, b.z0, b.rot], [111, 92, 0]);
 });
 
 test('tick timing, immediate population, tax without power, independent demand ratios', () => {

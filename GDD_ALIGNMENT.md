@@ -24,6 +24,7 @@ Decision status:
 | D4 | Building toggles | Facilities can be switched off | No power switches | Keep none for now. Toggles are P1. |
 | D5 | School and Recycling Factory | Removed. Recycling Factory becomes the Recycling Center | Both exist | Remove both to keep 20 types. Needs approval because it removes systems. |
 | D6 | Model folders | `residential/` | `houses/` | Keep `houses/`. The GDD sample path is only an example. |
+| D8 | Population growth | P1 trial: empty beds fill one citywide arrival rate at a time, demand bars, trial XP (4 + $50 steps, cap 8, two 10 XP milestones) | Active homes filled at once, 15% tick XP and placement XP | The owner asked to implement it (2026-12-17). The trial is on for new cities. `?growth=0` keeps the baseline for comparison, as the GDD asks. |
 | D7 | Simulation formulas | Health step 5. Happiness = full formula with no catalogue bonuses. Waste system. | Health step 10. Happiness = 80 + catalogue bonuses. No waste. | Adopt the GDD. The worked examples on GDD pages 09 and 16 only reproduce with these rules. |
 
 Phase 2A changes AGENTS.md invariants (health step, happiness, category count), so it starts only after D5 and D7 are approved.
@@ -56,9 +57,11 @@ Run this before the existing Phase 2 items (trees, smog, level, SFX, save), beca
    - Add GDD page-16 checks 03–06: power ratio 0.5, the three waste cases with conservation, recovery 55→75 in four ticks, and cities A/B/C at $298.50 / $368.00 / $248.33.
    - Keep `phase1.test.js` green and update it when D-decisions change rules.
 
+- D8 is implemented. Both GDD worked examples reproduce: level 2 at tick 13 (medium house, grocery, factory) and tick 23 (powered medium house alone). GDD checks 17 and 18 are in `growth.test.js`. The Plant purchase still gives 50 XP, because the GDD only replaces placement XP.
+
 ## C. Later GDD items (map onto existing phases)
 - **Phase 2:** milestones (First home, Powered, Healthy, Sustainable) stored with level progression. Reduced-motion and sound toggles. Waste piles in render.
-- **Phase 3:** NPC state machine (hospital → home → work → park → shop → walk). Speech bubbles, at most three at a time. Walk, motorcycle or car by distance. Population-based draw limits.
+- **Phase 3:** NPC P0 is done (NpcSystem, NpcRenderer, bubbles). Still open: daily routine clock, happiness animation bands, household variety, service and delivery vehicles, visitors through the entrance and exit.
 - **Out of scope** (per GDD): multiplayer, disasters, traffic simulation, loans, research and the other items listed on GDD page 15.
 
 ## Playtest review (2026-12-17)
@@ -71,7 +74,7 @@ Chrome preview of the dev server. I played medium house → coal → grocery →
 | Done (2A) | Waste | Stats, backlog, incinerator, recycling center, HUD pill and analytics row. |
 | Missing | Milestones | No milestone state or celebration. |
 | Missing | Save / load | No localStorage code yet (Phase 2). |
-| Missing | NPCs, traffic, speech bubbles | No NPC code (Phase 3). |
+| Done (NPC P0) | NPCs, travel, speech bubbles | Door-to-door BFS trips, walk/moto/car bands, GDD draw limits, three-bubble limit, tap for details. Service vehicles and visitors remain. |
 | Missing | Audio, reduced motion, sound toggle | No audio or motion settings. |
 | Missing | Pollution visuals | No smog, haze or terrain tint driven by pollution. |
 | Done (2A) | Happiness | Uses the GDD formula. |

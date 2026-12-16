@@ -8,7 +8,7 @@ const TOOLS = [
 ];
 
 // Compact category dock + building tiles + smart hover popover.
-export function mountDock({ bus, state, el }) {
+export function mountDock({ bus, state, el, demand = null }) {
   let activeCat = null;
   const tray = h('div', { class: 'tray', hidden: true });
   const tip = h('div', { class: 'tip', hidden: true });
@@ -35,6 +35,15 @@ export function mountDock({ bus, state, el }) {
     ),
   );
   tabs.append(...toolBtns, h('span', { class: 'sep' }), ...catBtns);
+  if (demand) {
+    // demand bars sit beside the construction menu; their panel opens above it
+    el.insertBefore(demand.panel, tabs);
+    el.insertBefore(h('div', { class: 'demand-dock' }, demand.button), tabs);
+  }
+  bus.on('ui:openCategory', ({ id }) => {
+    activeCat = id;
+    renderTray();
+  });
 
   function toggleCat(id) {
     activeCat = activeCat === id ? null : id;

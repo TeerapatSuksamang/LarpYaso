@@ -29,6 +29,7 @@ function snapshot({ state: s, world }) {
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
+    growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, milestones: { ...s.milestones },
     unlockedPlants: s.plants, roads: [...world.roads.blocks.values()].map(({ bx, bz }) => ({ bx, bz })),
     buildings, trees,
   };
@@ -87,14 +88,44 @@ function restore(data, bus) {
       const { fw, fd } = world.footprint(def, rotIndex);
       check(grid.inBounds(ax, az) && grid.inBounds(ax + fw - 1, az + fd - 1));
       check(grid.rectEvery(ax, az, fw, fd, (i) => !grid.occ[i] && !grid.river[i]));
-      if (!wild) check(world.validate(def, ax, az, rotIndex, id).ok);
+      // Older saves may hold buildings that face away from the road. Load them; they show as
+      // inactive with a "press R" hint until the player turns them toward a road.
+      if (!wild) check(world.validate(def, ax, az, rotIndex, id, { anyFacing: true }).ok);
       const b = world.insert(def, ax, az, rotIndex, { id, wild });
       const limit = def.w === def.d ? 0 : 2;
       check(Math.abs(b.baseAx - baseAx) <= limit && Math.abs(b.baseAz - baseAz) <= limit);
       Object.assign(b, { baseAx, baseAz });
     }
   }
+  restoreGrowth(data, world);
   return world;
+}
+
+// Occupants and fractional progress (GDD p.06). A save from before the trial counted every
+// active bed as occupied: keep those homes full and mark reached milestones, so no XP is retroactive.
+function restoreGrowth(data, world) {
+  const { state } = world;
+  world.refreshStatus();
+  const homes = world.list().filter((b) => b.active && BUILDING_BY_ID[b.defId].category === 'residential');
+  const capacity = homes.reduce((t, b) => t + BUILDING_BY_ID[b.defId].stats.pop, 0);
+  if (data.residents === undefined) {
+    state.growth = true;
+    state.residents = capacity;
+    state.milestones = {
+      firstHome: capacity > 0,
+      firstSales: world.list().some((b) => b.active && ['commercial', 'industrial'].includes(BUILDING_BY_ID[b.defId].category)),
+    };
+    return;
+  }
+  check(typeof data.growth === 'boolean');
+  check(Number.isSafeInteger(data.residents) && data.residents >= 0);
+  check(Number.isFinite(data.arrivalProgress) && data.arrivalProgress >= 0 && data.arrivalProgress < 1);
+  const m = data.milestones;
+  check(m && typeof m.firstHome === 'boolean' && typeof m.firstSales === 'boolean');
+  state.growth = data.growth;
+  state.residents = Math.min(data.residents, capacity);
+  state.arrivalProgress = data.arrivalProgress;
+  state.milestones = { firstHome: m.firstHome, firstSales: m.firstSales };
 }
 
 export class SaveManager {
@@ -125,7 +156,7 @@ export class SaveManager {
 
     const noTrees = params.get('notrees') === '1';
     if (!world) {
-      world = new World(createState(), bus);
+      world = new World(createState({ growth: true }), bus);
       if (!noTrees) world.trees.scatter();
     }
     const { state, plants } = world;
@@ -140,6 +171,8 @@ export class SaveManager {
       state.nextLevelXp = nextLevelXp(state.level);
       state.xp = Math.min(state.xp, state.nextLevelXp - 1);
     });
+    // growth=0 compares against the baseline that fills homes at once; growth=1 turns the trial on
+    override('growth', (n) => { state.growth = n !== 0; });
     override('unlock', (n) => {
       if (!Number.isInteger(n) || n < 1 || n > PLANT_COUNT) return;
       while (plants.unlockedCount() < n) state.plants[plants.purchasable()[0]] = true;

@@ -42,7 +42,7 @@ Build homes to attract residents, choose a power source, then open a store or fa
 
 | Session time | Try this | What to notice |
 | --- | --- | --- |
-| First 30 seconds | Place a medium house and choose coal or wind. | 15 residents arrive. Compare demand and supply. |
+| First 30 seconds | Place a medium house and choose coal or wind. | Compare power demand and supply. In the growth trial, watch the first residents move into 15 available beds. |
 | Minutes 1–2 | Open a grocery store and a factory. | Income rises and waste builds up. Power may run short. |
 | Minutes 2–5 | Choose incineration or recycling and adjust power. | Waste falls. Watch smoke, health and profit. |
 | Minutes 5–10 | Add homes, parks and public services. | See progress and keep building. |
@@ -77,11 +77,34 @@ Roads connect in four directions. Place entrances on tile edges so residents can
 
 On maps with rivers, the proposed rule requires one side of a dam to touch a river. Waive this rule on prototype maps without water and notify the team. Every building in the menu must have a valid placement somewhere on the map.
 
+## Crosswalks and traffic lights
+
+Count the connected road blocks directly north, east, south and west after a road edit succeeds. A bend has two connections and is not a junction. Each approach is one arm of the junction. A crosswalk spans both lanes from sidewalk to sidewalk, just outside the turning area.
+
+| Road layout | Default crosswalks | Traffic lights |
+| --- | --- | --- |
+| Straight road | None. The player may add a crossing. | No signal. Drivers yield to pedestrians. |
+| Three-way junction | One on each of the three approaches. | Off by default. The player can switch lights on or off. |
+| Four-way junction | One on each of the four approaches. | Always on. The player cannot disable or remove them. |
+| Bend or dead end | None. | No signal. |
+
+Choose Crosswalk in the Roads menu. Hover or tap to preview white stripes across a straight block or a specific junction approach. Click to place, or tap again to confirm on touchscreens. Select existing stripes to remove just that crossing. An empty approach can be selected again to restore it. Reject duplicates, bends, dead ends, protected entrance and exit blocks and locations without two usable sidewalks. Explain the reason in Thai. Keep the crossing visible by day and night.
+
+Select a junction to highlight its approaches and inspect its lights. Show an on/off control at a three-way junction and a locked control with an explanation at a four-way junction. Removing stripes never removes the signal or the road. For initial balancing, crossing and signal edits are free and award no XP or refund.
+
+## Road edits and saved choices
+
+- When a junction first forms, add crossings on all eligible arms. Keep any existing crossing that already serves the same location. Adjacent junctions sharing one crossing use one marking and one pedestrian queue.
+- Remember each removed crossing. Reopening the inspector, editing a nearby road or reloading the city must not recreate it. Add a default crossing only on a newly connected arm. When an arm disappears, discard its setting. Treat a rebuilt arm as new.
+- When a three-way junction gains a fourth arm, force the lights on and remember the previous three-way preference. If it returns to three arms, restore that preference, defaulting to off. Keep the crossing choices on the surviving arms.
+- Below three arms, remove junction controls and automatic stripes that no longer serve a junction. Keep a manually placed crossing only where still valid. Delete obsolete settings when the road is removed.
+- Save crossing choices and optional signal settings with the road layout. For older cities, apply the defaults once. Validate the layout before applying changes. A cancelled preview or rejected demolition leaves all controls unchanged.
+
 ## Proposed sandbox milestones
 
 | Milestone | Example condition |
 | --- | --- |
-| First home | Place a home and see population rise. |
+| First home | Place a home and welcome its first resident. |
 | Powered city | Demand is above zero and generation meets demand. |
 | Healthy community | The city has residents. Health and happiness each reach at least 80%. |
 | Sustainable city | At least 100 residents, sufficient power, health and happiness each at least 80%, and pollution at most 20%. |
@@ -96,13 +119,13 @@ Pay construction costs once. Income and waste accrue every 10 seconds. Power den
 
 ## 01   Residential
 
-| Building | Cost | People | Tax | Power | Waste |
+| Building | Cost | Capacity | Full tax | Power | Full waste |
 | --- | --- | --- | --- | --- | --- |
 | Small House | $200 | 5 | $10 | 2 | 1 |
 | Medium House | $500 | 15 | $30 | 5 | 3 |
 | Large House | $900 | 30 | $60 | 9 | 6 |
 
-Small houses are affordable. Large houses fit more residents into limited space. Population equals the combined capacity of standing homes. The table already includes $2 per resident in taxes. Count that revenue only once.
+Small houses are affordable. Large houses fit more residents into limited space. The baseline fills every active home immediately. The growth trial on page 06 counts only occupied beds. The table already includes $2 per resident in taxes. Count that revenue only once.
 
 ## 02   Commercial
 
@@ -169,6 +192,102 @@ Incinerators generate electricity. Each recycling center sells up to $50 of mate
 # The city economy
 
 Start with $5,000, zero residents, power, waste and pollution, 100 health, 80 happiness and 0 safety. Zero safety means there are no safety services yet. Run one tick every 10 seconds of game time. Pausing stops the economy and NPC routines together.
+
+## Building demand and gradual growth
+
+P1 balance proposal for playtesting. Apply occupancy, customer and worker ratios, and the XP changes together. The current baseline fills active homes immediately and awards at least 5 XP per tick or 15% of gross income, whichever is greater. Keep that baseline separate when comparing results. All numbers below are initial tuning values.
+
+### What should I build next?
+
+Show three compact bars beside the construction menu. Label them Homes, Shops and Industry. A high bar means the city could use more capacity. A low bar can mean that existing buildings still have room. Never block construction based on a bar. Show a house, storefront and factory icon with distinct colors and numeric values. On small screens, collapse them into a single demand button.
+
+Use current residents P, active housing capacity H, available beds V = H - P, total customer slots C and total factory jobs J. Count only active buildings. Clamp each score to 0 through 100 and round for display. Recalculate after a committed layout change or settlement. A preview may show the expected change without modifying the city.
+
+| Bar | Score | What a tap reveals |
+| --- | --- | --- |
+| Homes | Start at 100 when H is zero. Otherwise use 100 times (1 - V / B), where B is the larger of 5 or 20% of P rounded up. | Occupied and available beds, current arrival rate and any reason arrivals have slowed. |
+| Shops | 10 points for each resident above C. | Residents without a shopping slot and the size of the next suitable store. |
+| Industry | 10 points for each resident above J. | Unfilled job demand and available factory jobs. Flag pollution and power costs before suggesting a factory. |
+
+Below 30, show low demand. From 30 through 69, show moderate demand. At 70 or above, highlight the relevant category. For example, 15 residents in 20 beds with one grocery store and no factories give Homes 0, Shops 50 and Industry 100. A manufacturing factory supplies 10 jobs and brings Industry to 50. Both jobs and shopping use the same population pool as the economy. One worker can also be a customer.
+
+Show infrastructure needs separately in the expanded panel. Prioritize an actual power shortfall, growing waste backlog and poor health over expansion. Show missing power units, the change in backlog per tick and the current health score. Suggest a park when happiness is below 75, a hospital when health is below 70, and police or fire coverage when a populated city has no safety services. Show the unlock level for unavailable options. If power is insufficient, recommend restoring supply before adding more homes even when the housing bar is full.
+
+### Moving into a home
+
+Construction creates empty beds. At the start of each tick, before the economic snapshot, apply one arrival rate to the entire city. Fill the oldest available active home first. Stop at capacity. Never bank unused arrivals. Use the previous completed health and happiness scores and the current power forecast. Check these rules in order.
+
+| Condition | Citywide arrival rate |
+| --- | --- |
+| No available beds or no power supply | No arrivals. Show the reason and a link to the relevant building category. |
+| Partial power, health below 60 or happiness below 60 | One resident every three ticks. |
+| At least 10 residents and either shops or factory jobs cover fewer than half of residents | One resident every two ticks. |
+| At least 30 residents, full power, health and happiness at least 80 and both C and J at least P | Two residents per tick, limited by vacancies. |
+| All other cases | One resident per tick. |
+
+The normal rate is one person per tick. Accumulate fractional arrivals only while eligible. Admit whole residents and keep the fraction. Clear the fraction at full occupancy or when arrivals stop. Adding more homes never multiplies the rate. At the normal rate a small house fills in 50 seconds, a medium house in 150 seconds and a large house in 300 seconds at 1x, provided the city maintains that rate.
+
+Use the updated population for taxes, business ratios, demand and visible resident limits. Each resident pays $2 per tick starting on arrival. Scale residential waste by occupied beds divided by capacity, retaining fractions. Keep the listed residential power demand for every active home so players can plan supply. The number of characters visible on screen never changes these figures.
+
+Preserve occupants during moves and rotations. On demolition, rehouse displaced residents in available active beds immediately. Only those without a bed leave. Poor conditions slow arrivals without evicting existing residents. Save occupants and fractional progress. When upgrading a city that previously counted every active bed as occupied, keep those homes full. Never award retroactive XP.
+
+### Level pacing
+
+Target level 2 and the first waste treatment option in two to four minutes at 1x, depending on the mix of buildings. Keep the existing 100 XP first threshold, 1.35 growth factor, unlock order and level bonuses. In this trial, replace the baseline tick and construction XP awards with the following rules.
+
+- With no residents, award zero tick XP. Otherwise award 4 XP plus 1 per complete $50 of gross operating income, capped at 8 XP total per tick. Exclude grants, refunds and level bonuses.
+- Award 10 XP once for the first occupied home and 10 XP once for the first store or factory that earns sales. These two city milestones replace all placement XP in the trial. Save both flags. Rebuilding, planting trees, placing roads and moving buildings cannot repeat the awards.
+- Keep tax and cash income unchanged by the XP cap. Pause prevents arrivals and tick XP. At 2x, the same progress takes half the real time.
+
+Worked example at 1x. Start with an empty medium house, a grocery store, a manufacturing factory and enough power. Assume both revenue multipliers stay at 1 and conditions allow one arrival per tick. For ticks 1 through 10, gross income is $23 times the population. Tick XP is 4, 4, 5, 5, 6, 6, 7, 7, 8 and 8. That totals 60 XP plus 20 milestone XP. At tick 13 the city reaches 104 XP and unlocks level 2 after 130 seconds. With only a powered medium house, gross income stays below $50 and the first 10 XP milestone brings level 2 at tick 23, or 230 seconds. Compare both routes during playtests.
+
+## City clock and daily accounts
+
+Start on Day 1 at 00:00. The clock runs continuously through a repeating 24-hour day. The economy and resident routines share the same clock, including overnight. One city hour lasts 10 seconds at normal speed and matches one economy tick.
+
+| Speed | Real time per tick | Real time per day | Settlements per day |
+| --- | --- | --- | --- |
+| Paused | Frozen | Frozen | None while paused |
+| 1x | 10 seconds | 4 minutes | 24 |
+| 2x | 5 seconds | 2 minutes | 24 |
+
+Settle on the hour, starting at 01:00. The 24th settlement at midnight belongs to the day that just ended. Record its results, close the report, then advance the day number and start fresh daily totals with the previous closing cash. Closing a day never collects taxes or pays expenses again. Carry forward population, waste backlog, city conditions and trips in progress.
+
+Keep partial progress when pausing or changing speed. If several boundaries pass in one update, process each in order. Save the day, time within the current tick, completed tick count, open accounts, previous report and lifetime totals together. Resume from that point without offline earnings. For older saves without accounts, start reporting on Day 1 at 00:00 using the restored cash as the opening balance.
+
+## Day and night cycle
+
+Use the city clock to drive the sky, sunlight, shadows and street lighting. Blend lighting continuously between hourly settlements. Day 1 begins at midnight, halfway through the night. The sky stays dark across the date change and begins to brighten at 05:00.
+
+| Phase | City time | Duration at 1x | Duration at 2x | Appearance and activity |
+| --- | --- | --- | --- | --- |
+| Sunrise | 05:00 to 07:00 | 20 seconds | 10 seconds | Warm orange light spreads across rooftops. Long shadows shorten and streetlights fade as residents begin leaving home. |
+| Daytime | 07:00 to 17:00 | 100 seconds | 50 seconds | Clear daylight brings out the colors of buildings and trees. Shadows are shortest at noon. |
+| Sunset | 17:00 to 19:00 | 20 seconds | 10 seconds | The sky turns peach and pink. Shadows lengthen as streetlights, windows and vehicle lights gradually brighten. |
+| Nighttime | 19:00 to 05:00 | 100 seconds | 50 seconds | A deep blue sky and soft ambient light keep streets visible. Traffic thins as residents return home and settle in for the night. |
+
+Keep roads, building entrances, placement previews, warnings and tile boundaries readable at night. The lighting cycle is visual only. It does not alter power supply, solar output, demand, taxes or upkeep. Residents follow the schedule on page 11, even when a trip crosses a lighting transition.
+
+Pause holds the current light and shadow positions. Speed changes preserve the current city time. On load, restore the lighting for the saved time immediately.
+
+## What the report counts
+
+Use the amounts actually calculated at each settlement. Keep full precision until display. The last tick is one sample, never an estimate for the whole day.
+
+| Report line | Calculation for the selected period |
+| --- | --- |
+| Tax collected | Sum $2 per resident at each tick snapshot. Count residents even when they are indoors or travelling. |
+| Commercial, factory and recycling sales | Sum each revenue source separately after its applicable modifiers. |
+| Gross income | Tax collected plus all three sales totals. |
+| Upkeep | Sum all upkeep charged, including idle facilities. |
+| Operating profit | Gross income minus upkeep. |
+| Other cash movements | Record construction, land purchases and tree clearing as outflows. Record refunds, grants and level rewards as inflows when they occur, including while paused. |
+| Cash adjustment | Show any amount prevented from taking cash below zero. Keep it separate from revenue. |
+| Change in cash | Operating profit plus other net cash movements and the cash adjustment. Check against closing cash minus opening cash. |
+| Waste | Sum generated, recycled and burned units separately. Show opening and closing backlog once each. |
+| City conditions | Show opening and latest population, health, happiness and pollution. Never add these snapshots together. |
+
+For example, 10 residents for 12 ticks followed by 20 for 12 ticks yield $240 + $480 = $720 in daily taxes. With $90 in sales and $60 in upkeep, operating profit is $750. If the player also spends $200 on a park, cash rises by $550. A city that opened with $5,000 closes with $5,550, assuming no other transactions.
 
 ## Order of operations per tick
 
@@ -309,7 +428,7 @@ Keep the population used for simulation separate from the number of people drawn
 | --- | --- |
 | City state | Health, happiness, pollution, waste, power, safety and open buildings. |
 | Representative NPC | ID, home, location, activity, destination, route, wait timer and last speech time. |
-| Optional fields | Name, occupation, fatigue and travel mode. Defer personal wallets and migration until after the jam. |
+| Optional fields | Name, occupation, fatigue and travel mode. Defer personal wallets and individual migration decisions until after the jam. |
 
 ## Decision rules for the finite state machine
 
@@ -328,11 +447,45 @@ Select a destination, follow the road, reach the door and hide the character dur
 
 > NPC activity illustrates city conditions. A store visit adds no extra revenue, a hospital visit grants no duplicate health bonus and a failed commute never removes tax revenue.
 
+## A resident's trip
+
+In P0, give each visible resident a home and a reason to leave. Cycle through work, shopping and rest. For example, a resident leaves a small house, enters a factory, stops at a grocery store after work and returns home. If the city has no store yet, the resident can ask for one on the way home. Once the player builds a store, show the next shopping trip ending at its door.
+
+| State | What the player sees | When to move on |
+| --- | --- | --- |
+| At home | The resident is indoors. | After a staggered wait, check the activity priorities. |
+| Choosing a destination | The resident keeps their current position. | Keep a valid workplace for repeat visits. For errands, vary the choice among nearby reachable destinations. Skip the current building unless staying home to rest. |
+| Travelling | The resident leaves through the front door and follows the road to the destination entrance. | On arrival, start the activity. If access changes, follow the recovery rules on page 11. |
+| At the destination | The resident stays inside during work or shopping. In P1, keep park visitors visible on paths or benches. | When the activity ends, mark it complete for this time slot and choose again. |
+| Waiting | The resident waits at home or on a safe stretch of sidewalk. | Retry after a delay or when the road network changes. Avoid repeating a request while waiting. |
+
+Use separate timers for rest, care and speech. A resident who has just visited a hospital should have time to return to daily life even if city health is still low. Pause freezes movement and timers. At double speed, both advance twice as fast.
+
+## Reading the city through its residents
+
+Use the latest completed economy tick for reactions. A citywide score describes the whole city. Fatigue, activity and travel mode belong to the individual. Give residents different reaction times so a change in one score does not send everyone to the same door.
+
+| City condition | Visible response | What a tap explains |
+| --- | --- | --- |
+| Health below 40 and care due | In P1, seek a hospital or rest at home with a help icon. | Current city health and whether a hospital is available. |
+| Happiness below 75 | In P1, visit a park when free or walk near home. | City happiness and the option to add a park. |
+| High pollution or accumulating waste | A resident coughs or briefly covers their nose. | The main pollution source or the amount of waste left after processing. |
+| Insufficient power | A shop worker comments on the shortage. | Power demand, supply and the shortfall. |
+| Recovery | Residents smile, wave or resume outdoor activities. | The improvement since the previous tick. |
+
+For P1 animation tests, use five happiness bands. At 90 or above, add cheerful greetings. At 75 to 89, use a relaxed walk. At 50 to 74, use a neutral expression. At 25 to 49, show a slumped posture. Below 25, show visible concern. Keep required trips possible in every band.
+
+Follow the three-bubble limit on page 12. Prioritize urgent needs, suppress repeated comments and clear outdated requests when the problem is resolved. Write short player-facing lines in Thai. Tapping a resident shows their name, home, activity, destination and travel mode. Label health and happiness as city scores. If available, show occupation and personal fatigue separately. Later controls may follow the resident, highlight the route or focus on home or work.
+
+## Household variety after the jam
+
+Test a visible mix of 20% children, 65% working-age adults and 15% older residents. These proportions guide character variety only. Children can accompany a parent or play in parks. Working adults commute and may carry shopping bags home. Older residents can take shorter walks and rest on benches. Try occasional family outings, greetings between neighbors and shared walks. Keep these encounters brief so they do not block entrances.
+
 11    /    ROUTINES & MOVEMENT
 
 # Daily routines and travel
 
-In the prototype, alternate between work, shopping and home. A later version could fit one day into 120 real seconds, or 12 economy ticks. Stagger departures slightly so residents leave at different times.
+In the prototype, alternate between work, shopping and home. Use the city clock on page 06 for all routines. In P1, schedule the activities below by city time, using the same clock as the lighting cycle. Stagger departures slightly so residents leave at different times.
 
 | City time | Main activity | Visible behavior |
 | --- | --- | --- |
@@ -347,6 +500,67 @@ In the prototype, alternate between work, shopping and home. A later version cou
 ## Route selection
 
 Use four-way roads and breadth-first search (BFS) between entrances when travel begins or the map changes. Pedestrians walk along the roadside. Walk 1–3 tiles, ride a motorcycle for 4–7 tiles and drive a car for 8 or more. Fall back to walking if vehicles are unavailable.
+
+## Street movement and recovery
+
+Measure road distance along the route between the two front entrances. For the travel bands above, count one 4 by 4 road block as one tile. If both doors share a block, walk between them. Use only unlocked vehicles. Children walk with an adult or ride as passengers.
+
+Keep pedestrians on sidewalks and vehicles on the road. In P1, let vehicles slow at junctions, turn smoothly, leave a gap behind the vehicle ahead and stop briefly at the destination. Show the passenger again at the curb on arrival. Keep paths clear of buildings, trees and water. These visual cues have no effect on income or service capacity.
+
+When a road changes, check only trips that use the affected section. If a destination moves or turns, use its new front entrance. Recalculate once from the nearest valid point on the current route. If the destination is gone or unreachable, choose another eligible activity or wait. If the home is gone, assign an available home or retire the representative. Never leave a character walking through a new building.
+
+## Pedestrian crossings and signal timing
+
+Pedestrians follow the sidewalk to the nearest marked crossing on a viable route when they need to change sides. Wait at the curb, cross directly on the stripes, then continue on the opposite sidewalk. If a crossing disappears, finish any crossing already in progress before admitting vehicles. Reroute waiting pedestrians to another crossing. If none is reachable, wait and choose another activity. Residents on the same side of the street can still reach their destinations.
+
+At an unsignalized crossing, let approaching vehicles brake before the stripes and let pedestrians cross in groups. Give waiting vehicles a turn between groups. At an unsignalized three-way junction, admit conflicting vehicles in order of arrival. Break simultaneous arrivals in a consistent order. Never allow a turn through an occupied crossing.
+
+Use the following initial signal timings in seconds of game time. A signal controls the entire junction. Opposing approaches share a phase. At a three-way junction, the missing arm stays inactive.
+
+| Phase | Duration at 1x | Movement |
+| --- | --- | --- |
+| North and south | 5 seconds green, 1 second amber | East and west wait. Turning traffic yields to conflicting through traffic. |
+| Clearance | At least 1 second | All approaches show red until the junction clears. |
+| East and west | 5 seconds green, 1 second amber | North and south wait. Apply the same turning rule. |
+| Clearance | At least 1 second | All approaches show red until the junction clears. |
+| Pedestrian request | 3 seconds to start crossing, then time to finish | Keep all vehicles stopped. Skip this phase if nobody is waiting at a marked crossing. |
+
+On amber, stop before the line when possible and let committed vehicles clear. On red, hold every lane behind the crossing or stop line. When a signal is added or switched off, let current movements clear before changing priority. Pause freezes all phases, queues and crossing timers. At 2x, each phase takes half the real time.
+
+## Traffic queues and congestion
+
+Cars, motorcycles and service vehicles drive on the left, brake behind slower traffic and queue in lane order. Keep a visible gap. Enter a junction only when the intended exit has room for the entire vehicle and the path is clear. A queue can extend upstream but must leave junctions and crosswalks open. Vehicles already inside clear first.
+
+Use actual trips to create demand. Morning departures and evening returns can concentrate traffic on a shared route. Do not spawn extra vehicles to manufacture a rush hour. Keep the existing vehicle limits. Track waiting time in game seconds for each approach, including the queue extending upstream.
+
+| Traffic view | Initial threshold | Player feedback |
+| --- | --- | --- |
+| Flowing | Fewer than three queued vehicles and the lead vehicle has waited less than 15 seconds. | Green road highlight with a moving arrow. |
+| Busy | At least three queued vehicles or a lead wait of 15 seconds. | Amber highlight with a queue icon. |
+| Congested | At least three vehicles remain queued continuously for 20 seconds, or the lead vehicle waits 30 seconds. | Red highlight with a delay warning. |
+
+Show the highest applicable state. Clear a congestion warning after five continuous seconds below both congestion thresholds. Select an approach to see queue length, longest current wait and the immediate cause, such as a red light, pedestrians or a blocked exit. Suggest an alternative connection when queues persist. A normal red phase alone should not trigger a congestion warning.
+
+At a congested approach, allow a waiting driver to reconsider the route once per trip before entering the junction. Compare remaining road distance and observed delays. Take a faster legal route only if the driver can reach it without reversing or passing through the queue. Otherwise keep waiting. Road removal still triggers the separate recovery rule above. Rebuild live queues from new trips after loading. Save the player's road controls only.
+
+Congestion delays visible arrivals. It never reduces tax, sales, waste processing or service bonuses. The daily accounts continue to use the city simulation on page 06. Full transport economics and individual vehicle ownership remain outside scope.
+
+## Service and delivery vehicles after the jam
+
+Give each vehicle a base, a task and a return route. Dispatch only from an active building with a reachable stop. Use a separate display limit for service vehicles and reuse them at the end of a trip. With zero population, keep the streets empty.
+
+| Vehicle | Trip | Visible action |
+| --- | --- | --- |
+| Police car | Police station to residential and shopping streets and back | Patrol a short loop, varying the route between trips. |
+| Ambulance | Hospital to a home and back | Pause for pickup. Use this trip in place of the patient's independent hospital trip. |
+| Fire engine | Fire station to a neighborhood and back | Make an occasional inspection round. No fire event is required. |
+| Green recycling truck | Recycling center to selected collection stops and back | Stop at the curb to collect material assigned to recycling. |
+| Red incinerator truck | Waste incinerator to selected collection stops and back | Collect material assigned to burning on a separate round. |
+| Delivery truck | Factory to a grocery store or mall and back | Pause at the storefront to unload. |
+
+Use the actual recycled and burned amounts from page 07 to schedule the two truck types. If a facility type processed nothing, start no new round for it. Choose representative stops because waste is pooled citywide. A stop never subtracts waste, produces power or pays revenue. A delayed or cancelled trip cannot undo processing. Apply the same principle to health, safety and deliveries.
+
+For later visitor trips, use the protected entrance and exit road blocks. A visitor may enter, stop at a shop or park and leave through the exit. A delivery truck may leave after unloading. Keep visitors separate from residents, housing occupancy and tax income. Individual migration decisions, supply chains and disasters remain outside the jam.
 
 ## Proposed rendering limits for performance tests
 
@@ -364,7 +578,7 @@ Use these figures as test points. Interpolate between population levels and adju
 
 ## Additional jobs after the jam
 
-Proposed jobs per building. Grocery store 2, mall 8, hospital 5, police 3, fire 3, coal 5, oil 5, wind 1, solar 2 and hydro 5. If migration is tested, track housing capacity separately from actual occupancy and tax only current residents.
+Proposed jobs per building. Grocery store 2, mall 8, hospital 5, police 3, fire 3, coal 5, oil 5, wind 1, solar 2 and hydro 5. Keep these future jobs separate from factory demand in the page 06 trial.
 
 12    /    INTERFACE & ACCESSIBILITY
 
@@ -376,10 +590,11 @@ Aim for a first-time player to place a home within 30 seconds. Use large control
 
 | Area | Information and interaction |
 | --- | --- |
-| Top bar | Cash, profit per tick, population, power used / generated, health, happiness, pollution and waste. On narrow screens, group city indicators under one button with alerts. |
+| Top bar | Day number, 24-hour clock, cash, profit per tick, population, power used / generated, health, happiness, pollution and waste. On narrow screens, group city indicators under one button with alerts. |
 | City view | 3D city, placement preview and resident speech bubbles. Tap buildings or NPCs for details. |
-| Bottom bar | Choose a category, browse items and prices, or select demolition. Keep Cancel visible during placement. |
+| Bottom bar | Show Homes, Shops and Industry demand beside the tools. Choose a category, browse items and prices, or select demolition. Keep Cancel visible during placement. |
 | Details panel | Show one panel at a time. Explain effects and invalid placements. Restore the previous camera view on close. |
+| Roads | Place or remove crosswalks, inspect junction lights and toggle the traffic view. Show queue length and waiting time on the selected approach. |
 | Controls | Pause or resume, zoom, toggle sound, reduce motion and view objectives. |
 
 ## Example feedback
@@ -394,6 +609,12 @@ In city B on page 09, tapping cash shows $401 income, $33 upkeep and +$368 profi
 | Recovery | “We can go for walks again!” | Show the change in health since the last tick. |
 
 Show at most three speech bubbles at once and delay repeated lines. Tapping a resident reveals their name, home, activity, health and happiness. Label citywide scores clearly.
+
+## Daily report
+
+Tap the clock or open the cash breakdown to view Today, Yesterday or All time. Show the number of completed ticks out of 24 for Today. Keep Yesterday unavailable until the first day closes. Update All time as each transaction occurs, including the current day. Never add the daily report to it again at midnight.
+
+Lead with tax collected, gross income, upkeep, operating profit and change in cash. Expand each line for details. Keep the last tick clearly separate from period totals. At midnight, show a brief, non-blocking summary of the day just completed with a button to open its report. Use Thai labels in the game.
 
 ## Mouse, touch and accessibility
 
@@ -472,9 +693,9 @@ This one-day plan assumes some models are ready. Test the full journey from buil
 
 P0   A playable city with menus and data for all 20 types, conventional and clean energy, both industrial approaches, both waste treatments, money and city indicators. Show simple trips between homes, shops and workplaces, NPC comments, mouse controls and touch support.
 
-P1   Remaining unique models, customer and worker ratios, building toggles, emergency aid, stricter road checks, local service coverage, daily routines, vehicles, park and hospital visits, sound and milestone celebrations.
+P1   Remaining unique models, building demand bars, a gradual occupancy and XP balance trial, customer and worker ratios, building toggles, emergency aid, stricter road checks, local service coverage, daily routines, vehicles, editable crosswalks, junction signals, traffic queues, park and hospital visits, sound and milestone celebrations.
 
-P2   Local saves, music, decorations, personal wallets, migration and jobs in stores and services. Agree on scope again before implementation.
+P2   Local saves, music, decorations, personal wallets, individual migration decisions and jobs in stores and services. Agree on scope again before implementation.
 
 ## Instructions for AI development agents
 
@@ -482,7 +703,7 @@ Read this GDD before starting. Follow the owner’s latest approved decisions. C
 
 > If time runs short, protect homes, stores, factories, coal, clean power and both waste options. Simplify art first, list unfinished work and obtain approval before changing deliverables.
 
-Outside jam scope: multiplayer, combat, disasters, traffic simulation, full individual life simulation, water and education networks, supply chains, complex taxation, loans, research, rankings, gambling and real-money transactions.
+Outside jam scope: multiplayer, combat, disasters, transport economics, full individual life simulation, water and education networks, supply chains, complex taxation, loans, research, rankings, gambling and real-money transactions.
 
 16    /    QA & HANDOFF
 
@@ -501,6 +722,16 @@ Run these checks after implementing the prototype. The results below are expecta
 | 07   NPCs | Halving visible residents preserves revenue. Remove a road mid-trip. Residents must reroute or wait. |
 | 08   Accessibility | Test mouse and touch on narrow and wide screens. With sound off and reduced motion, indicators remain visible and selection, placement and demolition work. |
 | 09   Continue | Pause freezes cash and waste. Resume normally. Enabled milestones celebrate once without blocking construction. |
+| 10   Daily totals | Reproduce the $720 tax example. Check $750 profit and $5,550 closing cash. At midnight, Today starts at zero and Yesterday and All time each show $720 in tax. |
+| 11   Clock continuity | Pause halfway through tick 24, save and reload. Resume at 2x. After 2.5 seconds exactly one day closes. Verify that cash and waste carry forward without a duplicate settlement. |
+| 12   Day and night | From midnight at 1x, check sunrise at 50 seconds, daylight at 70, sunset at 170 and night at 190. Day 2 starts at 240 seconds without a flash or a second payout. Repeat at 2x in half the time. Check placement visibility at night and reload during sunset. |
+| 13   Crosswalks | Place and remove a crossing on a straight road. Form a T-junction, remove one of its three crossings and reload. Two remain. Add the fourth arm and verify that only the new arm gains stripes. |
+| 14   Signals | Toggle the lights at a T-junction, then leave them off. Add a fourth arm and verify that lights are locked on even after all stripes are removed. Remove the fourth arm and verify that the previous off setting returns. |
+| 15   Pedestrians | Request a crossing during green. Check that pedestrians wait for clearance and that vehicles wait for the last pedestrian. Remove the crossing and check that waiting residents reroute or wait safely. |
+| 16   Congestion | Block an exit with three vehicles queued for 20 game seconds. Check the warning, clear junction and visible gaps. Reopen the exit and verify recovery. Compare identical city snapshots with and without the queue to confirm equal tax and service output. |
+| 17   Housing | In the growth trial, place five medium houses while paused. Expect 75 beds and zero residents. With full power, the first tick admits one person and collects $2 total. Save and reload between arrivals. |
+| 18   Demand | At 15 residents, 20 beds, 10 shopping slots and no jobs, verify 0, 50 and 100. Add 10 factory jobs. Only Industry falls to 50. |
+| 19   Progression | Check the two level 2 examples on page 06. Leave an empty city running for 24 ticks and confirm zero XP. Rebuild a store and verify no repeated milestone. |
 
 ## Document status and decisions
 

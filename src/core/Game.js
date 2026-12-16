@@ -1,18 +1,21 @@
 import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { createState, resetState } from './GameState.js';
+import { NpcSystem } from './NpcSystem.js';
 import { Simulation } from './Simulation.js';
 import { World } from './World.js';
 
 // Orchestrates state + world + simulation. Handles UI commands arriving over the bus.
 export class Game {
-  constructor(bus, { noTrees = false, world } = {}) {
+  constructor(bus, { noTrees = false, world, growth } = {}) {
     this.bus = bus;
     this.state = world?.state ?? createState();
+    if (growth !== undefined) this.state.growth = growth;
     this.world = world ?? new World(this.state, bus);
     if (!world && !noTrees) this.world.trees.scatter();
     this.noTrees = noTrees;
     this.sim = new Simulation(this.state, this.world, bus);
+    this.npcs = new NpcSystem(this.state, this.world, bus);
     this.acc = 0;
 
     bus.on('world:changed', () => {
@@ -22,6 +25,17 @@ export class Game {
 
     bus.on('state:changed', () => {
       if (this.world.buildings.get(this.state.selected?.id)?.wild) this.refreshSelection();
+    });
+    bus.on('npc:changed', ({ id }) => {
+      if (this.state.selected?.kind === 'npc' && this.state.selected.id === id) this.refreshSelection();
+    });
+    // occupancy changes at settlement, so refresh an open building card
+    bus.on('economy:tick', () => {
+      if (this.state.selected?.kind === 'building') this.refreshSelection();
+    });
+    bus.on('growth:milestone', ({ key, xp }) => {
+      const text = { firstHome: 'ผู้อยู่อาศัยคนแรกย้ายเข้าบ้านแล้ว!', firstSales: 'ร้านหรือโรงงานแห่งแรกเริ่มขายได้แล้ว!' }[key];
+      this.toast(`🎉 ${text} +${xp} XP`, 'ok');
     });
     bus.on('cmd:selectTool', (t) => this.setTool(t.type, t.buildingId ?? null));
     bus.on('cmd:move', () => this.moveSelected());
@@ -46,6 +60,7 @@ export class Game {
     const sp = this.state.speed;
     if (sp <= 0) return;
     this.acc += dtMs * sp;
+    this.npcs.update(dtMs * sp);
     while (this.acc >= TICK_MS) {
       this.acc -= TICK_MS;
       this.sim.tick();
@@ -110,8 +125,10 @@ export class Game {
 
   refreshSelection() {
     const sel = this.state.selected;
-    if (sel && !this.world.entityExists(sel)) this.state.selected = null;
-    const info = this.state.selected ? this.world.describe(this.state.selected) : null;
+    const npc = sel?.kind === 'npc';
+    if (sel && !(npc ? this.npcs.has(sel.id) : this.world.entityExists(sel))) this.state.selected = null;
+    const cur = this.state.selected;
+    const info = !cur ? null : npc ? this.npcs.describe(cur.id) : this.world.describe(cur);
     this.bus.emit('selection:changed', { info, entity: this.state.selected });
   }
 
@@ -158,7 +175,8 @@ export class Game {
   }
 
   demolishSelected() {
-    if (this.state.selected) this.demolishEntity(this.state.selected);
+    const sel = this.state.selected;
+    if (sel && sel.kind !== 'npc') this.demolishEntity(sel);
   }
 
   unlockPlant(idx) {
