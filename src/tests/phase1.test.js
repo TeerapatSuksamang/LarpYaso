@@ -131,7 +131,7 @@ test('tick timing, immediate population, tax without power, independent demand r
   place(world, 'house_small', 80, 100);
   place(world, 'grocery', 84, 100);
   place(world, 'factory_mfg', 90, 100);
-  assert.deepEqual(state.metrics.breakdown, { tax: 10, commerce: 0, industry: 0 });
+  assert.deepEqual(state.metrics.breakdown, { tax: 10, commerce: 0, industry: 0, recycling: 0 });
   game.update(9999);
   assert.equal(state.tick, 0);
   game.update(1);
@@ -143,13 +143,15 @@ test('tick timing, immediate population, tax without power, independent demand r
   game.setSpeed(2);
   game.update(5000);
   assert.equal(state.tick, 2);
-  assert.deepEqual(state.metrics.breakdown, { tax: 10, commerce: 30, industry: 82.5 });
+  assert.deepEqual(state.metrics.breakdown, { tax: 10, commerce: 30, industry: 82.5, recycling: 0 });
   assert.equal(state.money, 3227.5);
   place(world, 'mall', 104, 100);
   const { powerRatio, workerRatio, customerRatio, breakdown } = state.metrics;
   assert.deepEqual([powerRatio, workerRatio, customerRatio], [30 / 33, 0.5, 0.1]);
   assert.equal(breakdown.tax, 10);
-  assert.equal(breakdown.commerce, 260 * 0.1 * 1.1 * powerRatio);
+  // Health is 90 after two ticks. Happiness 80 + 0.4×(90−100) − 20×(1 − 30/33) rounds to 74, so stores earn ×0.85.
+  assert.equal(state.metrics.happiness, 74);
+  assert.equal(breakdown.commerce, 260 * 0.1 * 0.85 * powerRatio);
   assert.equal(breakdown.industry, 150 * 0.5 * 1.1 * powerRatio);
 });
 
@@ -157,28 +159,32 @@ test('pollution, health steps, services, upkeep, and non-negative money', () => 
   const { world, state, sim } = city();
   place(world, 'coal', 80, 100);
   place(world, 'factory_chem', 87, 100);
-  place(world, 'factory_recycle', 94, 100);
   place(world, 'park', 101, 100);
-  place(world, 'school', 106, 100);
   place(world, 'police', 111, 100);
   place(world, 'fire', 116, 100);
   const m = state.metrics;
-  assert.deepEqual([m.pollution, m.environment, m.targetHealth, m.health], [57, 43, 55, 100]);
-  assert.deepEqual([m.education, m.safety, m.happiness, m.upkeep], [15, 30, 93, 90]);
+  assert.deepEqual([m.pollution, m.environment, m.targetHealth, m.health], [62, 38, 55, 100]);
+  // 80 + 5 per park + 0.1 × safety 30, full power.
+  assert.deepEqual([m.safety, m.happiness, m.upkeep], [30, 88, 75]);
+  state.money = 100;
   sim.tick();
-  assert.equal(state.money, 10);
-  assert.equal(state.metrics.health, 90);
+  assert.equal(state.money, 25);
+  assert.equal(state.metrics.health, 95);
   sim.tick();
   assert.equal(state.money, 0);
-  assert.equal(state.metrics.health, 80);
+  assert.equal(state.metrics.health, 90);
+  assert.equal(state.wasteBacklog, 30);
   state.money = 1000;
   place(world, 'hospital', 121, 100);
   assert.equal(state.metrics.targetHealth, 70);
-  assert.equal(state.metrics.health, 80);
+  assert.equal(state.metrics.health, 90);
   sim.tick();
-  assert.equal(state.metrics.healthMult, 0.85);
+  assert.equal(state.metrics.health, 85);
+  assert.equal(state.metrics.healthMult, 1);
+  // Backlog 68 of 100 reaches the 51–75% band: target health −5 and happiness −5.
   sim.tick();
-  assert.equal(state.metrics.health, 70);
+  assert.equal(state.wasteBacklog, 68);
+  assert.deepEqual([state.metrics.waste.level, state.metrics.targetHealth, state.metrics.health], [2, 65, 80]);
 });
 
 test('grant checks threshold, net profit and cooldown in the command handler', () => {

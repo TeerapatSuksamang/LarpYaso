@@ -1,24 +1,16 @@
-import { BASE_HAPPINESS, TAX_PER_CITIZEN, nextLevelXp, SMALL_ITEM_XP_CAP } from '../config/constants.js';
+import {
+  BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
+  HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, SMALL_ITEM_XP_CAP, TAX_PER_CITIZEN,
+  WASTE_BANDS, WASTE_METER_UNITS, nextLevelXp,
+} from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { processWaste } from './WasteSystem.js';
 
 const clamp = (v, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 const ratio = (available, needed) => needed === 0 ? 1 : clamp(available / needed, 0, 1);
-
-function baseHealth(pollution) {
-  if (pollution <= 10) return 100;
-  if (pollution <= 25) return 90;
-  if (pollution <= 50) return 75;
-  if (pollution <= 75) return 55;
-  return 35;
-}
-
-function multiplier(score) {
-  if (score >= 90) return 1.10;
-  if (score >= 75) return 1;
-  if (score >= 50) return 0.85;
-  if (score >= 25) return 0.65;
-  return 0.50;
-}
+const baseHealth = (pollution) => HEALTH_BANDS.find((b) => Math.round(pollution) <= b.max).health;
+const multiplier = (score) => SCORE_MULTIPLIERS.find((b) => Math.round(score) >= b.min).mult;
+const WASTE_KEYS = ['waste', 'burnCap', 'burnPower', 'burnPollution', 'recycleCap', 'recycleSales', 'recyclePollution'];
 
 export class Simulation {
   constructor(state, world, bus) {
@@ -48,7 +40,8 @@ export class Simulation {
     }
   }
 
-  // Layout changes update the forecast immediately. Only a tick advances health and pays out.
+  // GDD p.06 tick order: snapshot → waste → quality of life → accounts → display.
+  // Layout changes update the forecast immediately. Only a tick moves health, the backlog and cash.
   recalc(advance = false) {
     const s = this.state;
     const all = this.world.list();
@@ -58,44 +51,67 @@ export class Simulation {
       return total + (def.stats[key] ?? 0);
     }, 0);
 
+    // 1 Snapshot
     const population = sum('pop');
-    const supply = sum('supply') + s.bonusPowerSupply;
     const demand = sum('demand');
-    const powerRatio = ratio(supply, demand);
-    const customerRatio = ratio(population, sum('customers'));
-    const workerRatio = ratio(population, sum('workers'));
+    const plantSupply = sum('supply') + s.bonusPowerSupply;
 
-    const pollution = clamp(sum('pollution') + s.deforestationPollution);
-    const targetHealth = clamp(baseHealth(pollution) + sum('health'));
+    // 2 Waste and power
+    const totals = Object.fromEntries(WASTE_KEYS.map((k) => [k, sum(k)]));
+    const w = processWaste(s.wasteBacklog, totals, plantSupply, demand);
+    const { supply, powerRatio } = w;
+    const meter = Math.min(100, Math.round((w.left / WASTE_METER_UNITS) * 100));
+    const band = WASTE_BANDS.find((b) => meter <= b.max);
+
+    // 3 Quality of life. Chopped trees add lasting deforestation pollution on top of the GDD sources.
+    const pollution = clamp(sum('pollution') + s.deforestationPollution + w.pollution + band.pollution);
+    const targetHealth = clamp(baseHealth(pollution) + sum('health') - band.health);
+
     const current = s.metrics.health;
-    const health = advance ? current + clamp(targetHealth - current, -10, 10) : current;
-    const happiness = clamp(BASE_HAPPINESS + sum('happiness'));
+    const health = advance ? current + clamp(targetHealth - current, -HEALTH_STEP, HEALTH_STEP) : current;
+    const safety = clamp(sum('safety'));
+    const happiness = clamp(Math.round(BASE_HAPPINESS
+      + HAPPINESS_HEALTH_WEIGHT * (health - 100)
+      + sum('happiness')
+      + HAPPINESS_SAFETY_WEIGHT * safety
+      - HAPPINESS_BLACKOUT_PENALTY * (1 - powerRatio)
+      - band.happiness));
     const healthMult = multiplier(health);
     const happinessMult = multiplier(happiness);
 
+    // 4 Accounts
+    const customerRatio = ratio(population, sum('customers'));
+    const workerRatio = ratio(population, sum('workers'));
     const tax = population * TAX_PER_CITIZEN;
     const commerce = sum('income', 'commercial') * customerRatio * happinessMult * powerRatio;
     const industry = sum('income', 'industrial') * workerRatio * healthMult * powerRatio;
-    const income = tax + commerce + industry;
+    const recycling = w.sales;
+    const income = tax + commerce + industry + recycling;
     const upkeep = sum('upkeep');
     const net = income - upkeep;
 
     s.metrics = {
       population, happiness, pollution, environment: 100 - pollution,
-      health, targetHealth, education: clamp(sum('education')), safety: clamp(sum('safety')),
-      supply, demand, powerRatio, customerRatio, workerRatio, happinessMult, healthMult,
-      income, upkeep, net, breakdown: { tax, commerce, industry },
+      health, targetHealth, safety,
+      supply, plantSupply, burnPower: w.burnPower, demand, powerRatio,
+      customerRatio, workerRatio, happinessMult, healthMult,
+      waste: {
+        incoming: w.incoming, backlog: s.wasteBacklog, recycled: w.recycled, burned: w.burned,
+        left: w.left, meter, level: band.level, recycleCap: totals.recycleCap, burnCap: totals.burnCap,
+      },
+      income, upkeep, net, breakdown: { tax, commerce, industry, recycling },
       buildings: all.length, inactive: all.length - active.length,
     };
     if (advance) {
+      s.wasteBacklog = w.left;
       s.money = Math.max(0, s.money + net);
       s.tick++;
       s.smallItemXp = 0;
-      const schools = active.filter((def) => def.id === 'school').length;
-      const xp = Math.max(5, Math.floor(income * 0.15 * (1 + 0.15 * schools)));
+      const xp = Math.max(5, Math.floor(income * 0.15));
       this.gainXp(xp);
       this.bus.emit('economy:tick', { income, net, xp });
     }
+    // 5 Display
     this.bus.emit('metrics:changed', s.metrics);
     this.bus.emit('state:changed');
   }
