@@ -48,6 +48,9 @@ The design source is `Little_Big_Earth_GDD_EN.md`. Decisions and gaps are in `GD
 - `npm run build` passes.
 - Browser `?cmd=clear&level=6&notrees=1`: city A gives +$298.50, health 55, happiness 62, pollution 67%. Level-up popup works.
 
+## Coordination (Managers chat)
+- `BACKLOG.md` holds the prioritized P0/P1/P2 backlog, owners, branches and the proposed merge order. A Tester chat reports passes in the shared notes folder.
+
 ## Next
 - Buildings must face the road: restrict rotation so the front (+Z) touches the road (requested by the owner).
 - Smog and waste piles from `metrics.pollution` and `metrics.waste.meter`. Audio after a player gesture.
