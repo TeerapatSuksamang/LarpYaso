@@ -60,3 +60,24 @@ test('two ids sharing one file fetch it once', async () => {
   await Promise.all([am.ensureByPath('cars/x.glb'), am.ensure({ id: 'npc:x', modelPath: 'cars/x.glb' })]);
   assert.equal(n, 1);
 });
+
+test('spinRotor pivots named blades about their centre and animates; static models are left alone', async () => {
+  const { spinRotor } = await import('../render/AssetManager.js');
+  const root = new THREE.Group();
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 1), new THREE.MeshBasicMaterial());
+  tower.name = 'Tower';
+  const blades = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 0.2), new THREE.MeshBasicMaterial());
+  blades.name = 'Rotor_Blades';
+  blades.position.set(2, 8, 1);
+  root.add(tower, blades);
+  assert.equal(spinRotor(root), true);
+  const pivot = root.getObjectByName('rotor_pivot');
+  assert.ok(pivot && pivot.userData.update && pivot.children.includes(blades));
+  const before = new THREE.Box3().setFromObject(blades).getCenter(new THREE.Vector3());
+  pivot.userData.update(1);
+  assert.equal(pivot.rotation.z, 1.4); // thinnest axis is z
+  root.updateMatrixWorld(true);
+  const after = new THREE.Box3().setFromObject(blades).getCenter(new THREE.Vector3());
+  assert.ok(before.distanceTo(after) < 1e-3); // hub stays put
+  assert.equal(spinRotor(new THREE.Group()), false);
+});

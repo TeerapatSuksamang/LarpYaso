@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import './gameMenu.css';
 import { h, fmtMoney } from './dom.js';
 
@@ -26,7 +27,7 @@ export function mountGameMenu({ bus, state, root, fresh, settings }) {
   const summary = h('p');
   const play = h('button', { class: 'menu-play', onClick: resume });
   const reset = h('button', { class: 'menu-reset', onClick: () => {
-    if (!window.confirm('เริ่มเมืองใหม่และลบเมืองที่บันทึกไว้หรือไม่?')) return;
+    if (!window.confirm(tr('เริ่มเมืองใหม่และลบเมืองที่บันทึกไว้หรือไม่?'))) return;
     bus.emit('cmd:reset');
     resume();
   } }, 'เริ่มเมืองใหม่');

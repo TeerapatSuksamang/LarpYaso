@@ -21,6 +21,7 @@ import { SceneManager } from './render/SceneManager.js';
 import { TerrainRenderer } from './render/TerrainRenderer.js';
 import { TrafficLights } from './render/TrafficLights.js';
 import { UIManager } from './ui/UIManager.js';
+import { installI18n, setLang } from './ui/i18n.js';
 import { WastePiles } from './render/WastePiles.js';
 
 // ---- core (no rendering, no DOM) ----
@@ -72,6 +73,11 @@ bus.on('reset', () => atmosphere.snap());
 
 // ---- input + UI ----
 const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root'), settings: settings.values, fresh: options.fresh });
+
+// Thai/English switch: Thai text is rewritten on screen, so the whole UI follows the setting.
+installI18n();
+setLang(settings.get('lang'));
+bus.on('settings:changed', (v) => setLang(v.lang));
 
 // ---- wire core events to the 3D layer ----
 bus.on('metrics:changed', () => bus.emit('breakdown:changed', computeBreakdown(game.state, game.world.list())));

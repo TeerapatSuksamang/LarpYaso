@@ -12,6 +12,35 @@ const builtModels = typeof __BUILT_MODELS__ !== 'undefined' && __BUILT_MODELS__
 //   Missing file  ->  silently falls back to the procedural model.
 // Every loaded model is auto-normalised (see fitToLot) and its materials softened so it blends
 // with the cozy toy-town lighting.
+const ROTOR_NAME = /blade|rotor|propeller|propellor|fan|vane|turbine_head|พัด/i;
+
+// Wind turbine .glb: spin the rotor. Nodes named like blade/rotor/propeller are grouped under one pivot
+// placed at their bounding-box centre, and the pivot turns about the thinnest box axis (the disc normal).
+// Returns false (model stays static) when no node matches, so any wind.glb still loads.
+export function spinRotor(root, speed = 1.4) {
+  root.updateMatrixWorld(true);
+  const parts = [];
+  root.traverse((o) => {
+    if (o === root || !ROTOR_NAME.test(o.name ?? '')) return;
+    for (let p = o.parent; p && p !== root; p = p.parent) if (parts.includes(p)) return;
+    parts.push(o);
+  });
+  if (!parts.length) return false;
+  const box = new THREE.Box3();
+  for (const p of parts) box.expandByObject(p);
+  if (box.isEmpty()) return false;
+  const size = box.getSize(new THREE.Vector3());
+  const axis = size.x <= size.y && size.x <= size.z ? 'x' : size.y <= size.z ? 'y' : 'z';
+  const pivot = new THREE.Group();
+  pivot.name = 'rotor_pivot';
+  pivot.position.copy(box.getCenter(new THREE.Vector3()));
+  root.add(pivot);
+  pivot.updateMatrixWorld(true);
+  for (const p of parts) pivot.attach(p);
+  pivot.userData.update = (t) => { pivot.rotation[axis] = t * speed; };
+  return true;
+}
+
 export class AssetManager {
   constructor() {
     this.loader = new GLTFLoader();
@@ -100,7 +129,10 @@ export class AssetManager {
   // Synchronous: cached .glb clone if available, otherwise the procedural model.
   createModel(def) {
     const proto = this.protos.get(def.id);
-    return proto ? this.fitToLot(proto.clone(true), def) : createProcedural(def);
+    if (!proto) return createProcedural(def);
+    const clone = proto.clone(true);
+    if (def.id === 'wind') spinRotor(clone);
+    return this.fitToLot(clone, def);
   }
 
   // Centre X/Z, put the bottom exactly at grass level, and scale uniformly so the model

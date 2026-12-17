@@ -1,0 +1,5 @@
+Session: claude-kit-mix-1217-04 (branch claude/lang-switch, created from master)
+Task: Thai/English language switch next to the sound button.
+Changes: src/ui/i18n.js (new), Settings.js lang, settings.js button, gameMenu.js, main.js, i18n.test.js, 5 energy glb moved factories/ -> energy/, PROGRESS.md.
+Tests: 166 pass, 1 fail (energy/Oil Power Plant.glb is a misnamed drop-in). Build ok.
+Not done: browser check, canvas label translation.
