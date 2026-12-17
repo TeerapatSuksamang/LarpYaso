@@ -1,6 +1,6 @@
 import {
   MAIN_ROAD_BX_START, MAIN_ROAD_BX_END, MAIN_ROAD_BZ, PLANT_COUNT,
-  ROAD_SIZE, SMALL_ITEM_XP_CAP, TICK_MS, XP_SCALE, nextLevelXp,
+  ROAD_SIZE, SANDBOX_MONEY, SANDBOX_POWER, SMALL_ITEM_XP_CAP, TICK_MS, XP_SCALE, nextLevelXp,
 } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { addCash, createAccounts, loadAccounts, saveAccounts } from './Accounts.js';
@@ -10,6 +10,14 @@ import { isMilestoneId } from './MilestoneSystem.js';
 import { World } from './World.js';
 
 export const SAVE_KEY = 'little_big_earth_save_v2';
+
+export function parseGrant(raw) {
+  const value = raw?.trim();
+  if (value === 'sandbox') return { money: SANDBOX_MONEY, power: SANDBOX_POWER };
+  if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
+  const money = Number(value);
+  return money > 0 && Number.isFinite(money) ? { money, power: 0 } : null;
+}
 
 function check(condition) {
   if (!condition) throw new Error('Invalid city snapshot');
@@ -217,7 +225,7 @@ export class SaveManager {
       if (value && Number.isFinite(Number(value))) apply(Number(value));
     };
     // URL overrides apply once, then leave the URL like cmd=clear, so a reload never re-applies them (T2-5).
-    const OVERRIDES = ['money', 'energy', 'level', 'growth', 'unlock'];
+    const OVERRIDES = ['money', 'energy', 'level', 'growth', 'unlock', 'get'];
     const used = OVERRIDES.filter((key) => params.has(key));
     // A fresh city opens its accounts with the overridden cash; a saved one records the change.
     override('money', (n) => {
@@ -237,6 +245,12 @@ export class SaveManager {
       while (plants.unlockedCount() < n) state.plants[plants.purchasable()[0]] = true;
     });
     if (fresh) state.accounts = createAccounts(state.money, state.wasteBacklog);
+    const grant = parseGrant(params.get('get'));
+    this.granted = grant && Number.isFinite(state.money + grant.money);
+    if (this.granted) {
+      addCash(state, 'sandbox', grant.money);
+      state.bonusPowerSupply += grant.power;
+    }
     if (used.length) {
       for (const key of used) params.delete(key);
       replaceUrl?.(url.href);
@@ -246,6 +260,7 @@ export class SaveManager {
 
   watch(game) {
     this.game = game;
+    if (this.granted) this.flush(true);
     game.bus.on('state:changed', () => {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.flush(), 300);

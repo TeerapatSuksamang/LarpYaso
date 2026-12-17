@@ -1,6 +1,6 @@
 import { Y, overlayMaterial } from './Surfaces.js';
 import * as THREE from 'three';
-import { PLANT_COUNT, PLANT_UNLOCK_COST, ROAD_SIZE, plantLabel } from '../config/constants.js';
+import { PLANT_COUNT, ROAD_SIZE, plantLabel } from '../config/constants.js';
 
 const OK = 0x4fc07a;
 const BAD = 0xe5645a;
@@ -52,21 +52,27 @@ function disposeFrame(frame) {
 }
 
 function unlockTexture(label, cost) {
-  const c = new OffscreenCanvas(384, 112);
+  const c = new OffscreenCanvas(560, 112);
   const x = c.getContext('2d');
-  const r = 36;
-  x.fillStyle = 'rgba(255,248,230,0.97)';
-  x.strokeStyle = '#e7a93a';
-  x.lineWidth = 8;
+  const fill = x.createLinearGradient(0, 6, 0, 98);
+  fill.addColorStop(0, '#fffef1');
+  fill.addColorStop(1, cost ? '#ffdd8b' : '#a4ef89');
+  x.fillStyle = fill;
+  x.strokeStyle = '#975637';
+  x.lineWidth = 7;
+  x.shadowColor = '#56392380';
+  x.shadowOffsetY = 7;
   x.beginPath();
-  x.roundRect(8, 8, 368, 96, r);
+  x.roundRect(6, 5, 548, 94, 47);
   x.fill();
+  x.shadowOffsetY = 0;
   x.stroke();
-  x.fillStyle = '#5a4630';
-  x.font = '600 38px "Fredoka", "IBM Plex Sans Thai", sans-serif';
+  x.fillStyle = '#533324';
+  x.font = '600 35px "Kanit", Tahoma, sans-serif';
   x.textAlign = 'center';
   x.textBaseline = 'middle';
-  x.fillText(`🔓 ปลดล็อก ${label}  $${cost}`, 192, 60);
+  const text = cost ? `🔒 ปลดล็อกโซน ${label} · $${cost.toLocaleString('en-US')}` : `✨ เปิดโซน ${label} แล้ว!`;
+  x.fillText(text, 280, 54, 510);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -134,9 +140,8 @@ export class OverlayRenderer {
     // unlock buttons (sprites, one per plant)
     this.buttons = [];
     this.hoverButton = -1;
-    this.buttonTex = new Map();
     for (let i = 0; i < PLANT_COUNT; i++) {
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textureFor(i), depthTest: false, ...overlayMaterial, toneMapped: false, fog: false }));
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, ...overlayMaterial, toneMapped: false, fog: false }));
       spr.renderOrder = 999;
       spr.visible = false;
       const c = world.plants.centerCell(i);
@@ -148,9 +153,13 @@ export class OverlayRenderer {
     this.refreshMouths();
   }
 
-  textureFor(i) {
-    if (!this.buttonTex.has(i)) this.buttonTex.set(i, unlockTexture(plantLabel(i), PLANT_UNLOCK_COST));
-    return this.buttonTex.get(i);
+  setSign(i, cost) {
+    const b = this.buttons[i];
+    if (b.userData.cost === cost) return;
+    b.material.map?.dispose();
+    b.material.map = unlockTexture(plantLabel(i), cost);
+    b.material.needsUpdate = true;
+    b.userData.cost = cost;
   }
 
   // ---- ghost ----
@@ -171,7 +180,7 @@ export class OverlayRenderer {
           if (o.isMesh) for (const mat of [o.material].flat()) mat.dispose();
         });
       }
-      this.ghostModel = def.isRoad ? this.roadGhost() : this.assets.createModel(def);
+      this.ghostModel = this.assets.createModel(def);
       this.ghostModel.traverse((o) => {
         if (o.isMesh) {
           const clone = (mat) => Object.assign(mat.clone(), overlayMaterial, { opacity: 0.72 });
@@ -201,14 +210,6 @@ export class OverlayRenderer {
     this.ghost.rotation.y = (rot * Math.PI) / 2;
     this.ghostArrow.position.set(0, Y.arrow, def.d / 2 + 1.0);
     this.ghost.visible = true;
-  }
-
-  roadGhost() {
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.2, 3.0), new THREE.MeshStandardMaterial({ color: 0x9ca1b5 }));
-    m.position.y = 0.1;
-    g.add(m);
-    return g;
   }
 
   // ---- hover (bulldoze) ----
@@ -299,27 +300,54 @@ export class OverlayRenderer {
   // ---- unlock buttons ----
   refreshPlants() {
     const plants = this.world.plants;
-    for (let i = 0; i < PLANT_COUNT; i++) this.buttons[i].visible = plants.isPurchasable(i);
+    const cost = plants.unlockCost();
+    this.buttons.forEach((b, i) => {
+      const available = plants.isPurchasable(i);
+      if (available) {
+        if (b.userData.pop) b.userData.pop = false;
+        this.setSign(i, cost);
+      }
+      b.visible = available || !!b.userData.pop;
+    });
   }
 
-  // Constant on-screen size (px) regardless of zoom; gentle bob. Hit-test in screen space.
+  plantFeedback(idx, ok) {
+    const b = this.buttons[idx];
+    if (!b?.visible || b.userData.pop) return;
+    if (ok) this.setSign(idx, 0);
+    b.userData.pop = ok;
+    b.userData.start = performance.now() / 1000;
+  }
+
   updateButtons(t, cameraCtl) {
     const upp = cameraCtl.viewHeight / cameraCtl.viewport.h;
-    for (let i = 0; i < PLANT_COUNT; i++) {
-      const b = this.buttons[i];
-      if (!b.visible) continue;
-      const k = i === this.hoverButton ? 1.1 : 1;
-      b.scale.set(192 * upp * k, 56 * upp * k, 1);
-      b.position.y = 7 + Math.sin(t * 2.2 + i) * 0.35;
-    }
+    this.buttons.forEach((b, i) => {
+      if (!b.visible) return;
+      const data = b.userData;
+      const age = Math.max(0, t - (data.start ?? -10));
+      if (data.pop && age > 0.75) {
+        data.pop = b.visible = false;
+        return;
+      }
+      const pop = data.pop ? Math.sin(Math.min(1, age / 0.32) * Math.PI) : 0;
+      const shake = !data.pop && age < 0.4 ? Math.sin(age * 63) * (1 - age / 0.4) : 0;
+      const k = 1 + pop * 0.2 + (i === this.hoverButton ? 0.06 : 0);
+      data.width = Math.min(240, cameraCtl.viewport.w * 0.77, Math.max(156, 104 / upp)) * k;
+      data.height = data.width / 5;
+      b.scale.set(data.width * upp, data.height * upp, 1);
+      b.material.rotation = shake * 0.08;
+      b.center.x = 0.5 + shake * 0.05;
+      b.material.opacity = data.pop ? Math.min(1, (0.75 - age) * 4) : 1;
+      b.position.y = 7 + Math.sin(t * 2.2 + i) * 0.35 + (data.pop ? age * upp * 36 : 0);
+    });
   }
 
   hitButton(clientX, clientY, sceneMgr) {
-    for (let i = 0; i < PLANT_COUNT; i++) {
-      const b = this.buttons[i];
-      if (!b.visible) continue;
+    for (const [i, b] of this.buttons.entries()) {
+      if (!b.visible || b.userData.pop) continue;
       const p = sceneMgr.toScreen(b.position.x, b.position.y, b.position.z);
-      if (Math.abs(clientX - p.x) <= 96 && Math.abs(clientY - p.y) <= 28) return i;
+      if (p.visible && Math.abs(clientX - p.x) <= b.userData.width / 2
+        && Math.abs(clientY - p.y) <= Math.max(22, b.userData.height / 2)) return i;
     }
     return -1;
   }

@@ -38,6 +38,12 @@ export class AssetManager {
     return p;
   }
 
+  // Optional drop-in art outside the building catalogue (cars/, humans/). Resolves with the prototype
+  // or null when the file is absent. Same missing-file rules as buildings, so no console 404 spam.
+  ensureByPath(modelPath) {
+    return this.ensure({ id: `extra:${modelPath}`, modelPath });
+  }
+
   async tryLoad(def) {
     if (!def.modelPath) return null;
     const url = MODEL_URL(def.modelPath);

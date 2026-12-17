@@ -1,0 +1,48 @@
+Session log: claude-kit-mix-1217-02
+Date: 2026-12-17
+Model: Claude Sonnet 5.5
+Branch: mix-update (master and Gus-Update untouched)
+
+PROMPT SUMMARY
+Phase 3 on top of Phase 2B: cozy citizens, two-lane U-turn traffic, object pooling and mobile touch polish.
+No Start Menu and no win condition. No change to economy formulas or VEHICLES tiers. Keep the 45 existing tests passing.
+Never read or edit existing ai-logs files, never run destructive git commands.
+
+STEPS
+1. Verified branch mix-update. Inspected World/RoadNetwork/RoadRenderer geometry, AssetManager, InputController, VEHICLES.
+   No earlier car loop existed in World.js, so there was nothing to replace. AssetLoader.js does not exist; AssetManager is the loader.
+2. Wrote pure helpers first (laneMath, crowdMath, touchGesture), then TrafficSystem, CitizenSystem and CrowdModels.
+3. Wired main.js (traffic, citizens, pixel ratio cap) and touch handling in InputController.
+4. Browser checks with a temporary dev server on port 5180: traffic and citizens appear, cars on lanes, GLBs load, console clean.
+   Found and fixed: a junction gridlock (mutual blocking). Added id tie-break and a gridlock breaker. Re-ran: no jams over 60 s.
+   Verified a dead-end U-turn arc, scale-out of a car when the road under it is demolished, turn-back when the next block is demolished,
+   and synthetic touch input (drag pans without placing, pinch zooms, a still tap places exactly one building).
+5. Wrote phase3 tests, ran everything, built.
+
+FILES CREATED
+- src/render/laneMath.js         lanes, bezier turns, U-turn, spacing (pure)
+- src/render/crowdMath.js        targets, ObjectPool, BFS route (pure)
+- src/render/CrowdModels.js      shared geometry, shadow discs, procedural chibis and toy cars, GLB fitting
+- src/render/TrafficSystem.js    pooled two-lane traffic
+- src/render/CitizenSystem.js    pooled sidewalk citizens with waddle
+- src/input/touchGesture.js      pure touch gesture recogniser
+- src/tests/phase3.test.js       16 tests
+
+FILES MODIFIED
+- src/main.js                    wires systems, caps pixel ratio at 2
+- src/render/AssetManager.js     ensureByPath for optional extra GLBs
+- src/input/InputController.js   touch pan, pinch and tap
+- AGENTS.md                      one rule for pooled actors and touch
+- PROGRESS.md                    Phase 3 handoff (47 lines)
+Not modified: Simulation.js, buildings.js, constants.js (VEHICLES), GameState.js, World.js, existing ai-logs files.
+
+RESULTS
+- node --test src/tests/*.test.js : 61 tests, 61 pass, 0 fail
+- npx vite build : success
+- Conflict marker grep over src and docs : none
+
+NOTES
+- Car front/back direction for the GLBs assumes the glTF +Z convention; the long axis was seen to line up with the road.
+  A per-model yaw table (GLB_YAW in TrafficSystem.js) is ready if any model faces backwards.
+- Not tested on a real phone. Touch was checked with synthetic pointer events.
+- A temporary launch.json entry was used for the preview and restored afterwards.

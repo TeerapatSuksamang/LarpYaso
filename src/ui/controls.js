@@ -29,7 +29,7 @@ export function mountControls({ bus, state, root, stack }) {
     const t = state.tool;
     const def = t.type === 'build' || t.type === 'move' ? BUILDING_BY_ID[t.buildingId] : null;
     const p = input.pending;
-    const active = ['build', 'move', 'bulldoze', 'crosswalk', 'pan'].includes(t.type) || !!p;
+    const active = ['build', 'move', 'movePick', 'bulldoze', 'crosswalk', 'pan'].includes(t.type) || !!p;
     bar.hidden = !active;
     paintBtn.hidden = !(t.type === 'build' && def?.isRoad);
     paintBtn.classList.toggle('on', input.roadPaint);

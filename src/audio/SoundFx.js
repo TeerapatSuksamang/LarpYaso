@@ -13,6 +13,7 @@ export class SoundFx {
       if (when(e)) this.play(name);
     });
     on('world:placed', 'place');
+    on('plant:feedback', 'place', (e) => e.ok);
     on('world:demolished', 'demolish');
     on('toast', 'error', (e) => e?.kind === 'err');
     on('toast', 'warn', (e) => e?.kind === 'warn');

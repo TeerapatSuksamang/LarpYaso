@@ -9,7 +9,8 @@ export function mountLevels({ bus, state, root }) {
   const pill = h('div', { class: 'pill level-pill' }, title, h('div', {}, amount, progress));
   function update() {
     title.textContent = `Lv.${state.level}`;
-    amount.textContent = `${fmt(state.xp)} / ${fmt(state.nextLevelXp)} XP`;
+    pill.title = `${fmt(state.xp)} / ${fmt(state.nextLevelXp)} XP`;
+    amount.textContent = pill.title.length > 13 ? `${Math.floor(100 * state.xp / state.nextLevelXp)}% XP` : pill.title;
     progress.max = state.nextLevelXp;
     progress.value = state.xp;
   }

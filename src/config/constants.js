@@ -9,7 +9,8 @@ export const WORLD_CELLS_X = PLANT_SIZE * PLANTS_X; // 240
 export const WORLD_CELLS_Z = PLANT_SIZE * PLANTS_Z; // 240
 export const START_PLANT = { px: 1, pz: 1 }; // P5 (center)
 
-export const PLANT_UNLOCK_COST = 1; // $1 for testing
+// P5 is free. Price depends on expansion order, never on the direction chosen.
+export const PLANT_UNLOCK_STEP = 2500;
 
 export const ROAD_SIZE = 4; // roads are 4x4 and snap to a 4-cell lattice
 export const ROAD_BLOCKS_X = WORLD_CELLS_X / ROAD_SIZE; // 60

@@ -85,7 +85,7 @@ test('five medium houses start empty and admit one person per tick (check 17)', 
   const before = state.money;
   game.sim.tick();
   assert.equal(state.residents, 1);
-  assert.equal(state.money - before, 2); // tax for one resident, no upkeep yet
+  assert.equal(state.money - before, 1); // tax for one resident, no upkeep yet
   saves.flush();
   const again = city({ storage });
   assert.equal(again.state.residents, 1);
@@ -137,8 +137,8 @@ test('residential waste follows occupied beds; power demand does not', () => {
   assert.ok(Math.abs(state.metrics.waste.incoming - 1) < 1e-9); // 3 × 5/15 of new waste per tick
 });
 
-test('trial XP: 4 + $50 steps, capped at 8, and two one-time milestones', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((p) => growthTickXp(p, 23 * p)), [4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8]);
+test('trial XP: 4 + $17 steps, capped at 8, and two one-time milestones', () => {
+  assert.deepEqual([0, 16, 17, 33, 34, 50, 51, 67, 68, 500].map((income) => growthTickXp(1, income)), [4, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
   assert.equal(growthTickXp(0, 500), 0);
   const { game, world, state, bus } = city();
   const seen = [];
@@ -158,20 +158,20 @@ test('trial XP: 4 + $50 steps, capped at 8, and two one-time milestones', () => 
   assert.deepEqual(seen, ['firstHome', 'firstSales']);
 });
 
-test('worked example: a powered medium house alone reaches level 2 at tick 23', () => {
+test('worked example: a powered medium house alone reaches level 2 at tick 48', () => {
   const { game, world, state } = city({ level: 2, power: 5 });
   place(world, 'house_medium', 84, 100);
   state.level = 1;
   state.xp = 0;
   let tick = 0;
-  while (state.level < 2 && tick < 40) {
+  while (state.level < 2 && tick < 60) {
     game.sim.tick();
     tick++;
   }
-  assert.equal(tick, 23);
+  assert.equal(tick, 48);
 });
 
-test('worked example: house, grocery and factory reach level 2 at tick 13', () => {
+test('worked example: house, grocery and factory reach level 2 at tick 26', () => {
   const { game, world, state } = city({ level: 2, power: 24 });
   place(world, 'house_medium', 84, 100);
   place(world, 'grocery', 92, 100);
@@ -179,11 +179,11 @@ test('worked example: house, grocery and factory reach level 2 at tick 13', () =
   state.level = 1;
   state.xp = 0;
   let tick = 0;
-  while (state.level < 2 && tick < 40) {
+  while (state.level < 2 && tick < 60) {
     game.sim.tick();
     tick++;
   }
-  assert.equal(tick, 13);
+  assert.equal(tick, 26);
 });
 
 test('old saves keep their homes full and never pay retroactive milestones', () => {

@@ -1,4 +1,4 @@
-import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, SANDBOX_MONEY, SANDBOX_POWER, TICK_MS, plantLabel } from '../config/constants.js';
+import { GRANT_AMOUNT, GRANT_COOLDOWN_TICKS, needsGrant, TICK_MS, plantLabel } from '../config/constants.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { addCash } from './Accounts.js';
 import { advanceClock, cityHours } from './CityClock.js';
@@ -53,7 +53,6 @@ export class Game {
     bus.on('cmd:demolishSelected', () => this.demolishSelected());
     bus.on('cmd:unlockPlant', ({ idx }) => this.unlockPlant(idx));
     bus.on('cmd:speed', ({ speed }) => this.setSpeed(speed));
-    bus.on('cmd:sandbox', () => this.sandbox());
     bus.on('cmd:reset', () => this.reset());
     bus.on('cmd:clearSelection', () => this.select(null));
     // Milestones read the completed tick's metrics (GDD p.06 step 5). Loading never ticks, so never celebrates.
@@ -104,6 +103,7 @@ export class Game {
 
   toast(text, kind = 'info') {
     this.bus.emit('toast', { text, kind });
+    if (kind === 'err') this.bus.emit('sfx', { name: 'error' });
   }
 
   // ---------- tools ----------
@@ -153,8 +153,7 @@ export class Game {
   }
 
   // ---------- actions ----------
-  moveSelected() {
-    const sel = this.state.selected;
+  moveSelected(sel = this.state.selected) {
     if (sel?.kind !== 'building') return;
     const r = this.world.beginMove(sel.id);
     if (!r.ok) return this.toast(r.reason, 'err');
@@ -202,11 +201,13 @@ export class Game {
 
   unlockPlant(idx) {
     const r = this.world.plants.unlock(idx);
+    this.bus.emit('plant:feedback', { idx, ok: r.ok });
+    if (r.ok) this.bus.emit('sfx', { name: 'place' });
     if (!r.ok) {
       this.toast(r.reason, 'err');
       return r;
     }
-    // Test-price land expansion has no XP reward.
+    this.sim.gainXp(50);
     this.toast(`ปลดล็อก Plant ${plantLabel(idx)} แล้ว!`, 'ok');
     this.bus.emit('plants:changed');
     this.world.afterChange();
@@ -241,13 +242,6 @@ export class Game {
     s.grantReadyTick = s.tick + GRANT_COOLDOWN_TICKS;
     this.bus.emit('state:changed');
     this.toast(`ได้รับเงินช่วยเหลือฉุกเฉิน +$${GRANT_AMOUNT}`, 'ok');
-  }
-
-  sandbox() {
-    addCash(this.state, 'sandbox', SANDBOX_MONEY);
-    this.state.bonusPowerSupply += SANDBOX_POWER;
-    this.sim.recalc();
-    this.toast(`Sandbox: +$${SANDBOX_MONEY.toLocaleString()} และ +${SANDBOX_POWER.toLocaleString()} ไฟฟ้า`, 'ok');
   }
 
   reset() {

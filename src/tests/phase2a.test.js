@@ -123,9 +123,9 @@ test('catalogue gates, cumulative rewards, placement cap and Plant XP', () => {
   game.unlockPlant(1);
   assert.equal(state.xp, 66);
   const before = state.money;
-  game.sim.gainXp(180);
-  assert.deepEqual(levels, [{ level: 2, bonus: 500 }, { level: 3, bonus: 750 }]);
-  assert.deepEqual([state.money, state.level, state.xp, state.nextLevelXp], [before + 1250, 3, 11, nextLevelXp(3)]);
+  game.sim.gainXp(415);
+  assert.deepEqual(levels, [{ level: 2, bonus: 200 }, { level: 3, bonus: 300 }]);
+  assert.deepEqual([state.money, state.level, state.xp, state.nextLevelXp], [before + 500, 3, 11, nextLevelXp(3)]);
   place(world, 'hospital', 110, 100);
   assert.equal(world.validate(defs.oil, 120, 100, 0).ok, false);
 });
@@ -141,8 +141,8 @@ test('economy event uses gross revenue, with minimum tick XP', () => {
   place(world, 'house_large', 105, 100);
   const xp = state.xp;
   game.update(10000);
-  assert.equal(state.xp - xp, 9);
-  assert.deepEqual(ticks.at(-1), { income: 60, net: 45, xp: 9 });
+  assert.equal(state.xp - xp, 5);
+  assert.deepEqual(ticks.at(-1), { income: 30, net: 15, xp: 5 });
 });
 
 test('save preserves committed nudge, trees, roads, grants and health without replaying rewards', () => {

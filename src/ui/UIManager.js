@@ -8,7 +8,6 @@ import { mountDock } from './dock.js';
 import { mountHud } from './hud.js';
 import { mountInspector } from './inspector.js';
 import { mountMilestones } from './milestones.js';
-import { mountPlantMap } from './plantMap.js';
 import { mountReport } from './report.js';
 import { mountSettings } from './settings.js';
 import { mountToast } from './toast.js';
@@ -19,18 +18,17 @@ import { mountToast } from './toast.js';
 //   core -> UI : 'state:changed', 'metrics:changed', 'plants:changed', 'selection:changed', 'toast', 'hint', ...
 export class UIManager {
   constructor({ bus, state, root, settings = {} }) {
-    const plantMap = mountPlantMap({ bus, state, root });
     const analytics = mountAnalytics({ bus, state, root });
     const objectives = mountMilestones({ bus, state, root });
     // Analytics and objectives share the right-hand drawer slot, so opening one closes the other.
     const hud = mountHud({
-      bus, state, root, openPlantMap: plantMap.open,
+      bus, state, root,
       toggleAnalytics: () => { objectives.toggle(false); analytics.toggle(); },
       toggleObjectives: () => { analytics.toggle(false); objectives.toggle(); },
     });
 
     // Sound / reduced motion. One hook: the group sits at the end of the right HUD.
-    root.querySelector('.hud-right')?.append(mountSettings({ bus, settings: { ...settings } }));
+    hud.slots.settings.append(mountSettings({ bus, settings: { ...settings } }));
 
     const stack = h('div', { class: 'bottom-stack' });
     root.append(stack);

@@ -112,7 +112,7 @@ test('real city: construction, refunds and land are recorded while paused and th
   game.setSpeed(1);
   game.update(3 * TICK_MS);
   assert.equal(t.ticks, 3);
-  assert.equal(t.tax, 3 * state.metrics.population * 2);
+  assert.equal(t.tax, 3 * state.metrics.population);
   assert.ok(t.tax > 0);
   assert.equal(t.waste.closingBacklog, state.wasteBacklog);
   assert.equal(t.closingCash, state.money);

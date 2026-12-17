@@ -1,3 +1,5 @@
+import { ThumbnailBakery } from './render/ThumbnailBakery.js';
+import { computeBreakdown } from './core/ScoreBreakdown.js';
 import { BUILDINGS } from './data/buildings.js';
 import { EventBus } from './core/EventBus.js';
 import { SaveManager } from './core/SaveManager.js';
@@ -52,6 +54,7 @@ const overlay = new OverlayRenderer(sceneMgr.scene, game.world, assets);
 const people = new NpcRenderer(sceneMgr.scene, game.npcs, assets);
 const trafficLights = new TrafficLights(sceneMgr.scene, game.world);
 buildings.preload(BUILDINGS); // optional .glb drop-ins
+const bakery = new ThumbnailBakery(sceneMgr.renderer, assets, bus, BUILDINGS);
 const dayNight = new DayNightRenderer(sceneMgr, game.world, assets);
 const atmosphere = new Atmosphere(game.state, new WastePiles(sceneMgr.scene, game.world));
 dayNight.update(cityTime(game.state).hourOfDay, atmosphere.update(0, 0)); // a loaded save shows its light at once
@@ -67,6 +70,8 @@ bus.on('reset', () => atmosphere.snap());
 const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root'), settings: settings.values });
 
 // ---- wire core events to the 3D layer ----
+bus.on('metrics:changed', () => bus.emit('breakdown:changed', computeBreakdown(game.state, game.world.list())));
+bus.on('plant:feedback', ({ idx, ok }) => overlay.plantFeedback(idx, ok));
 let anchor = null;
 let anchorNpc = null;
 bus.on('world:changed', () => {
@@ -129,6 +134,7 @@ function frame(now) {
   }
 
   sceneMgr.render();
+  bakery.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

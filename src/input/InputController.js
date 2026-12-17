@@ -214,7 +214,7 @@ export class InputController {
 
   updateCursor() {
     const t = this.state.tool.type;
-    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : t === 'move' ? 'move' : t === 'build' || t === 'crosswalk' ? 'crosshair' : 'default';
+    this.canvas.style.cursor = t === 'pan' ? 'grab' : t === 'bulldoze' ? 'not-allowed' : ['move', 'movePick'].includes(t) ? 'move' : t === 'build' || t === 'crosswalk' ? 'crosshair' : 'default';
   }
 
   // ---------- pending previews ----------
@@ -282,6 +282,10 @@ export class InputController {
       const ray = this.people && this.sceneMgr.pointerRay(this.pointer.x, this.pointer.y);
       const ent = (ray && this.people.pick(ray)) || this.pointedEntity();
       this.game.select(ent);
+    } else if (tool.type === 'movePick') {
+      const ent = this.pointedEntity();
+      if (ent?.kind === 'building') this.game.moveSelected(ent);
+      else this.game.toast('เลือกอาคารที่ต้องการย้าย', 'err');
     } else if (tool.type === 'build' || tool.type === 'move') {
       const def = this.currentDef();
       if (!touch) {
