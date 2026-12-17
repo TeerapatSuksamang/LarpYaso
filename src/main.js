@@ -101,6 +101,7 @@ bus.on('selection:changed', ({ entity, info }) => {
 new InputController({ canvas, sceneMgr, game, overlay, buildings, people, trafficLights });
 game.start();
 saves.watch(game);
+bus.on('cmd:saveCity', () => saves.flush(true));
 
 // ---- main loop ----
 // Simulation runs on a fixed-step accumulator fed by real time (GDD p.14), so the clock, economy,

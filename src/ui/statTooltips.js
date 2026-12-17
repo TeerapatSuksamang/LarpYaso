@@ -41,9 +41,9 @@ export function mountStatTooltips({ bus, root, state }) {
     if (!openEl) return;
     const r = openEl.getBoundingClientRect();
     const w = pop.offsetWidth || 280;
-    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right + 8));
     pop.style.left = `${left}px`;
-    pop.style.top = `${r.bottom + 8}px`;
+    pop.style.top = `${Math.max(8, Math.min(r.top, window.innerHeight - pop.offsetHeight - 8))}px`;
     pop.style.maxHeight = `${window.innerHeight - r.bottom - 16}px`;
   };
   const show = (el, kind) => {

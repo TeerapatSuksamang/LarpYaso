@@ -1,4 +1,4 @@
-// GDD v4.0 economy checks: page 16 acceptance tests 01–06 and 09, page 09 worked examples, page 07 waste cases.
+// GDD v4.1 economy checks: page 16 acceptance tests 01–06 and 09, page 09 worked examples, page 07 waste cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventBus } from '../core/EventBus.js';
@@ -107,14 +107,14 @@ test('05 recovery: switching A to B moves health from 55 to 75 in four ticks', (
   assert.deepEqual(seen, [60, 65, 70, 75]);
 });
 
-test('06 accounts: cities A, B and C use Update-2 rates at steady state', () => {
+test('06 accounts: cities A, B and C use population economy rates at steady state', () => {
   const expected = {
-    A: { ids: CITY_A, cost: 4100, power: [44, 100], waste: 24, pollution: 67, health: 55, happiness: 62,
-      store: 17, factory: 63.75, recycling: 24, upkeep: 65, net: 69.75 },
-    B: { ids: CITY_B, cost: 4600, power: [44, 60], waste: 24, pollution: 32, health: 75, happiness: 70,
-      store: 17, factory: 75, recycling: 24, upkeep: 33, net: 113 },
-    C: { ids: CITY_C, cost: 4800, power: [34, 60], waste: 11, pollution: 4, health: 100, happiness: 80,
-      store: 20, factory: 44, recycling: 11, upkeep: 33, net: 72 },
+    A: { ids: CITY_A, cost: 5650, power: [44, 100], waste: 24, pollution: 67, health: 55, happiness: 62,
+      store: 11.9, factory: 40.8, recycling: 24, upkeep: 65, net: 26.7 },
+    B: { ids: CITY_B, cost: 6150, power: [44, 60], waste: 24, pollution: 32, health: 75, happiness: 70,
+      store: 11.9, factory: 48, recycling: 24, upkeep: 33, net: 65.9 },
+    C: { ids: CITY_C, cost: 6750, power: [34, 60], waste: 11, pollution: 4, health: 100, happiness: 80,
+      store: 14, factory: 28.6, recycling: 11, upkeep: 33, net: 35.6 },
   };
   for (const [name, e] of Object.entries(expected)) {
     const city = cityOf(e.ids);
@@ -126,7 +126,7 @@ test('06 accounts: cities A, B and C use Update-2 rates at steady state', () => 
     assert.deepEqual([m.waste.incoming, cents(m.waste.left)], [e.waste, 0], name);
     assert.deepEqual([Math.round(m.pollution), m.health, m.happiness], [e.pollution, e.health, e.happiness], name);
     assert.deepEqual([b.tax, cents(b.commerce), cents(b.industry), cents(b.recycling), m.upkeep],
-      [30, e.store, e.factory, e.recycling, e.upkeep], name);
+      [15, e.store, e.factory, e.recycling, e.upkeep], name);
     assert.equal(cents(m.net), e.net, name);
   }
 });

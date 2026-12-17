@@ -1,0 +1,37 @@
+2026-12-17T09:46:32.5362190+07:00  GPT-6 Codex  codex/game-polish
+Request: update GDD and game economy, population unlocks, 1,000-person ending and HUD layout.
+Decisions: halve per-person tax, lower business income, cap level awards and use permanent peak population. Finish saves and returns to menu. Continue keeps the cap.
+Verification: 154 tests passed, Vite production build passed. Browser HUD checked at 1280x720. Simulated growth on existing frontage and tested 1,020 real beds including save migration.
+Files:
+AGENTS.md
+GDD_ALIGNMENT.md
+Little_Big_Earth_GDD_EN.md
+PROGRESS.md
+src/config/constants.js
+src/core/Game.js
+src/core/GameState.js
+src/core/Growth.js
+src/core/SaveManager.js
+src/core/ScoreBreakdown.js
+src/core/Simulation.js
+src/core/World.js
+src/data/buildings.js
+src/main.js
+src/tests/accounts.test.js
+src/tests/economy.test.js
+src/tests/growth.test.js
+src/tests/npc.test.js
+src/tests/phase1.test.js
+src/tests/phase2a.test.js
+src/tests/serviceFleet.test.js
+src/ui/demand.js
+src/ui/dock.js
+src/ui/gameMenu.js
+src/ui/hud.js
+src/ui/levels.js
+src/ui/milestones.js
+src/ui/report.js
+src/ui/statTooltips.js
+src/ui/styles.css
+src/tests/population.test.js
+ai-logs/codex-personal-1217-05.txt

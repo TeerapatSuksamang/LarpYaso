@@ -12,7 +12,7 @@ function city(types) {
   const game = new Game(new EventBus(), { noTrees: true });
   game.start();
   const { world, state, npcs } = game;
-  Object.assign(state, { level: 6, money: 50000, bonusPowerSupply: 1000 });
+  Object.assign(state, { level: 6, peakPopulation: 500, money: 50000, bonusPowerSupply: 1000 });
   const buildings = types.map((id, i) => {
     const result = world.place(BUILDING_BY_ID[id], 84 + i * 8 + (i >= 4 ? 8 : 0), 100, 2);
     assert.ok(result.ok, id + ': ' + result.reason);

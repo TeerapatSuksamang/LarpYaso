@@ -1,5 +1,4 @@
 import './report.css';
-import { TAX_PER_CITIZEN } from '../config/constants.js';
 import { CASH_KINDS, cashChange, otherNet } from '../core/Accounts.js';
 import { fmt, fmtMoney, h, signedMoney } from './dom.js';
 

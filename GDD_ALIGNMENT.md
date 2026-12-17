@@ -1,4 +1,9 @@
-# GDD v4.0 Alignment Plan
+# GDD v4.1 Alignment Plan
+
+## Current design · 17 December 2026
+
+Owner direction for GDD 4.1 supersedes earlier economy and level examples below. Use population for building unlocks and a 1,000-person ending with continue or save and return to menu. The implementation uses permanent peak thresholds, $0.50 tax and a $300 level reward ceiling. Pages 04–05 list all costs. Page 09 gives the steady results. The clock sits beside population and the five indicators stack at left.
+
 
 Source: `Little_Big_Earth_GDD_EN.md` (v4.0). Status: **Phase 2A done (2026-12-17)**. The owner asked for the GDD economy, which approves D5 and D7.
 The GDD says to follow the owner's latest approved decisions. Rules already in AGENTS.md stay until the owner approves a change below.
@@ -59,7 +64,7 @@ Run this before the existing Phase 2 items (trees, smog, level, SFX, save), beca
    - Add GDD page-16 checks 03–06: power ratio 0.5, the three waste cases with conservation, recovery 55→75 in four ticks, and cities A/B/C at $298.50 / $368.00 / $248.33.
    - Keep `phase1.test.js` green and update it when D-decisions change rules.
 
-- D8 is implemented. Both GDD worked examples reproduce: level 2 at tick 13 (medium house, grocery, factory) and tick 23 (powered medium house alone). GDD checks 17 and 18 are in `growth.test.js`. The Plant purchase still gives 50 XP, because the GDD only replaces placement XP.
+- D8 is implemented. Both GDD worked examples reproduce: level 2 at tick 32 (medium house, grocery, factory) and tick 48 (powered medium house alone). GDD checks 17 and 18 are in `growth.test.js`. The Plant purchase still gives 50 XP, because the GDD only replaces placement XP.
 
 ## C. Later GDD items (map onto existing phases)
 - **Phase 2:** ~~milestones (First home, Powered, Healthy, Sustainable)~~ done: `state.milestones`, separate from levels and with no rewards. Reduced-motion and sound toggles. Waste piles in render.

@@ -37,6 +37,7 @@ export function mountMilestones({ bus, state, root }) {
   });
 
   const list = h('ol', { class: 'objective-list' });
+  const goal = h('strong');
   const count = h('span', { class: 'objective-count' });
   const drawer = h(
     'aside',
@@ -44,12 +45,14 @@ export function mountMilestones({ bus, state, root }) {
     h('div', { class: 'card-head' },
       h('h2', { id: 'objectives-heading' }, '🎯 เป้าหมายเมือง'),
       h('button', { class: 'x', 'aria-label': 'ปิด', onClick: () => toggle(false) }, '✕')),
+    goal,
     h('p', { class: 'muted' }, 'เล่นได้อิสระ ไม่มีเวลาจำกัด ', count),
     list,
   );
   root.append(drawer);
 
   function render() {
+    goal.textContent = state.completed ? '🏆 เมืองครบ 1,000 คนแล้ว' : '🏆 เป้าหมายหลัก ' + state.metrics.population + ' / 1,000 คน';
     const done = MILESTONES.filter((m) => state.milestones[m.id] !== undefined).length;
     count.textContent = `สำเร็จ ${done}/${MILESTONES.length}`;
     if (drawer.hidden) return;

@@ -1,4 +1,4 @@
-GAME DESIGN DOCUMENT     /     VERSION 4.0
+GAME DESIGN DOCUMENT     /     VERSION 4.1
 
 # Little Big Earth
 
@@ -8,7 +8,7 @@ Your City. Your Choices. Our World.
 
 Start with $5,000 and build a small city where people want to live. Coal power lets factories open quickly, but as smoke settles over the city, workers start feeling unwell. Should the next profits fund another factory, a cleaner power source or a neighborhood park?
 
-> 3D browser city builder  •  Single player  •  All ages  •  8 categories  •  20 building types
+> 3D browser city builder  •  Single player  •  All ages  •  8 categories  •  20 building types plus two decorative trees
 
 ## Development guide
 
@@ -31,7 +31,7 @@ Players decide where to place homes, stores, factories and public services. The 
 
 | Principle | Player experience |
 | --- | --- |
-| Freedom to build | Start with coal, wind or a mix. Change direction as funds grow. |
+| Freedom to build | Begin with wind. Coal opens at 20 residents. Change direction as funds grow. |
 | Clear consequences | Preview income, power, waste and pollution before placing a factory. Watch the city respond afterward. |
 | Room to recover | Demolition returns money. City conditions and health recover gradually when pollution falls. |
 | All ages | Learn by tapping and observing. Pause whenever needed. No pressure to act quickly. |
@@ -42,9 +42,9 @@ Build homes to attract residents, choose a power source, then open a store or fa
 
 | Session time | Try this | What to notice |
 | --- | --- | --- |
-| First 30 seconds | Place a medium house and choose coal or wind. | Compare power demand and supply. In the growth trial, watch the first residents move into 15 available beds. |
+| First 30 seconds | Place three small houses and one wind turbine. | Compare power demand and supply. In the growth trial, watch the first residents move into 15 available beds. |
 | Minutes 1–2 | Open a grocery store and a factory. | Income rises and waste builds up. Power may run short. |
-| Minutes 2–5 | Choose incineration or recycling and adjust power. | Waste falls. Watch smoke, health and profit. |
+| Minutes 2–5 | Add an incinerator after five residents. | Waste falls. Watch smoke, health and profit. |
 | Minutes 5–10 | Add homes, parks and public services. | See progress and keep building. |
 
 These times guide the design of short sessions. Players can take longer without losing points.
@@ -100,7 +100,18 @@ Select a junction to highlight its approaches and inspect its lights. Show an on
 - Below three arms, remove junction controls and automatic stripes that no longer serve a junction. Keep a manually placed crossing only where still valid. Delete obsolete settings when the road is removed.
 - Save crossing choices and optional signal settings with the road layout. For older cities, apply the defaults once. Validate the layout before applying changes. A cancelled preview or rejected demolition leaves all controls unchanged.
 
-## Proposed sandbox milestones
+## Population goal and permanent unlocks
+
+Reach **1,000 residents** to finish the city. This counts people living in active homes. Beds, visitors, rendered characters and XP do not count toward the goal. The first time the city reaches 1,000, finish settlement and pause for a choice.
+
+- **เล่นต่อ** saves and resumes the same city. The 1,000-person limit stays in effect.
+- **พอแค่นี้** saves and returns to the main menu with time stopped. The player can resume later or confirm a new city.
+
+Limit effective housing to min(1,000, active beds) before arrivals, immediate occupancy and save restoration. At 999, a two-person arrival fills just one place. Extra homes still use power. Only occupied beds generate taxes and household waste. Save the peak population and completion flag. Dropping below 1,000 and returning or loading a completed city never repeats the ending. A new city resets both.
+
+The Unlock column on pages 04–05 gives the highest resident count the city must have reached. Zero means available immediately. Show the required number on locked cards. Unlocks are permanent within a city. Existing buildings in older saves stay in place. Start tracking peak from restored residents when the previous peak is unavailable.
+
+## Optional city milestones
 
 | Milestone | Example condition |
 | --- | --- |
@@ -119,30 +130,30 @@ Pay construction costs once. Income and waste accrue every 10 seconds. Power den
 
 ## 01   Residential
 
-| Building | Cost | Capacity | Full tax | Power | Full waste |
-| --- | --- | --- | --- | --- | --- |
-| Small House | $200 | 5 | $10 | 2 | 1 |
-| Medium House | $500 | 15 | $30 | 5 | 3 |
-| Large House | $900 | 30 | $60 | 9 | 6 |
+| Building | Cost | Unlock (people) | Capacity | Full tax | Power | Full waste |
+| --- | --- | --- | --- | --- | --- | --- |
+| Small House | $200 | 0 | 5 | $2.50 | 2 | 1 |
+| Medium House | $650 | 15 | 15 | $7.50 | 5 | 3 |
+| Large House | $1,500 | 100 | 30 | $15 | 9 | 6 |
 
-Small houses are affordable. Large houses fit more residents into limited space. The baseline fills every active home immediately. The growth trial on page 06 counts only occupied beds. The table already includes $2 per resident in taxes. Count that revenue only once.
+Small houses are affordable. Large houses fit more residents into limited space. Immediate occupancy fills active homes up to 1,000 people. The growth trial on page 06 counts only occupied beds. The table already includes $0.50 per resident in taxes. Count that revenue only once.
 
 ## 02   Commercial
 
-| Building | Cost | Base sales | Customers | Power | Waste |
-| --- | --- | --- | --- | --- | --- |
-| Grocery Store | $400 | $60 | 10 | 4 | 3 |
-| Shopping Mall | $1,200 | $200 | 40 | 12 | 10 |
+| Building | Cost | Unlock (people) | Base sales | Customers | Power | Waste |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grocery Store | $450 | 0 | $14 | 10 | 4 | 3 |
+| Shopping Mall | $1,800 | 150 | $60 | 40 | 12 | 10 |
 
-Stores share the city’s purchasing power. With customer allocation enabled, a single mall in a city of 20 residents earns $100 before happiness and power adjustments because it needs 40 customers.
+Stores share the city’s purchasing power. With customer allocation enabled, a single mall in a city of 20 residents earns $30 before happiness and power adjustments because it needs 40 customers.
 
 ## 03   Industrial
 
-| Building | Cost | Base sales | Workers | Power | Waste | Pollution |
-| --- | --- | --- | --- | --- | --- | --- |
-| Manufacturing Factory | $700 | $150 | 10 | 15 | 8 | +15 |
-| Chemical Factory | $1,000 | $250 | 15 | 20 | 15 | +30 |
-| Green Factory | $1,200 | $130 | 10 | 10 | 2 | +3 |
+| Building | Cost | Unlock (people) | Base sales | Workers | Power | Waste | Pollution |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Manufacturing Factory | $850 | 0 | $28 | 10 | 15 | 8 | +15 |
+| Chemical Factory | $1,400 | 75 | $48 | 15 | 20 | 15 | +30 |
+| Green Factory | $2,000 | 300 | $26 | 10 | 10 | 2 | +3 |
 
 Manufacturing and chemical factories prioritize revenue. The green factory costs more up front but consumes less power and produces less waste and pollution. Actual earnings depend on health, staffing and power.
 
@@ -154,36 +165,38 @@ Manufacturing and chemical factories prioritize revenue. The green factory costs
 
 ## 04   Energy
 
-| Power source | Cost | Output | Upkeep | Pollution |
-| --- | --- | --- | --- | --- |
-| Coal Power Plant | $500 | 100 | $40 | +35 |
-| Oil Power Plant | $800 | 120 | $50 | +25 |
-| Wind Turbine | $600 | 30 | $5 | 0 |
-| Solar Farm | $1,000 | 60 | $8 | 0 |
-| Hydropower Dam | $2,000 | 150 | $15 | 0 |
+| Power source | Cost | Unlock (people) | Output | Upkeep | Pollution |
+| --- | --- | --- | --- | --- | --- |
+| Coal Power Plant | $700 | 20 | 100 | $40 | +35 |
+| Oil Power Plant | $1,100 | 125 | 120 | $50 | +25 |
+| Wind Turbine | $550 | 0 | 30 | $3 | 0 |
+| Solar Farm | $1,200 | 50 | 60 | $8 | 0 |
+| Hydropower Dam | $3,500 | 500 | 150 | $15 | 0 |
 
 Active plants run at full capacity in the prototype. For demand of 60 units or less, solar costs $500 more than coal but saves $32 per tick in upkeep. Upkeep savings alone recover the difference on tick 16.
 
 ## 05–07   Nature, public services and infrastructure
 
-| Building | Cost | Upkeep | Power | City effect |
-| --- | --- | --- | --- | --- |
-| 05   Park | $200 | $5 | 0 | Happiness +5, pollution −3 |
-| 06   Hospital | $1,000 | $30 | 10 | Health +15, waste +4 |
-| 06   Police Station | $600 | $15 | 5 | Safety +15 |
-| 06   Fire Station | $600 | $15 | 5 | Safety +15 |
-| 07   Road | $10 | $0 | 0 | Connects paths per tile |
+| Building | Cost | Unlock (people) | Upkeep | Power | City effect |
+| --- | --- | --- | --- | --- | --- |
+| 05   Single Tree | $50 | 0 | $0 | 0 | Happiness +1, pollution −1 |
+| 05   Tree Grove | $120 | 0 | $0 | 0 | Happiness +2, pollution −2.5 |
+| 05   Park | $250 | 0 | $5 | 0 | Happiness +5, pollution −3 |
+| 06   Hospital | $1,350 | 60 | $30 | 10 | Health +15, waste +4 |
+| 06   Police Station | $750 | 30 | $15 | 5 | Safety +15 |
+| 06   Fire Station | $750 | 40 | $15 | 5 | Safety +15 |
+| 07   Road | $10 | 0 | $0 | 0 | Connects paths per 4×4 block |
 
 Services apply citywide. Crime and fires are not simulated. Park bonuses last only while the park exists.
 
 ## 08   Waste management
 
-| Building | Cost | Upkeep | Capacity | Net power | Pollution |
-| --- | --- | --- | --- | --- | --- |
-| Waste Incinerator | $600 | $15 | 50 | Up to +20 | Up to +25 |
-| Recycling Center | $1,200 | $25 | 30 | −10 | Up to +2 |
+| Building | Cost | Unlock (people) | Upkeep | Capacity | Net power | Pollution |
+| --- | --- | --- | --- | --- | --- | --- |
+| Waste Incinerator | $650 | 5 | $15 | 50 | Up to +20 | Up to +25 |
+| Recycling Center | $1,800 | 200 | $25 | 30 | −10 | Up to +2 |
 
-Incinerators generate electricity. Each recycling center sells up to $50 of materials per tick. Both pay full upkeep while active. Output and pollution scale with actual waste processed.
+Incinerators generate electricity. Each recycling center sells up to $30 of materials per tick. Both pay full upkeep while active. Output and pollution scale with actual waste processed.
 
 > 20 types = 3 homes + 2 stores + 3 factories + 5 power sources + 1 park + 3 services + 1 road + 2 waste facilities. Unspecified values default to zero.
 
@@ -201,17 +214,17 @@ P1 balance proposal for playtesting. Apply occupancy, customer and worker ratios
 
 Show three compact bars beside the construction menu. Label them Homes, Shops and Industry. A high bar means the city could use more capacity. A low bar can mean that existing buildings still have room. Never block construction based on a bar. Show a house, storefront and factory icon with distinct colors and numeric values. On small screens, collapse them into a single demand button.
 
-Use current residents P, active housing capacity H, available beds V = H - P, total customer slots C and total factory jobs J. Count only active buildings. Clamp each score to 0 through 100 and round for display. Recalculate after a committed layout change or settlement. A preview may show the expected change without modifying the city.
+Use current residents P, active housing capacity H capped at 1,000, available beds V = H - P, total customer slots C and total factory jobs J. Count only active buildings. Clamp each score to 0 through 100 and round for display. Recalculate after a committed layout change or settlement. A preview may show the expected change without modifying the city.
 
 | Bar | Score | What a tap reveals |
 | --- | --- | --- |
-| Homes | Start at 100 when H is zero. Otherwise use 100 times (1 - V / B), where B is the larger of 5 or 20% of P rounded up. | Occupied and available beds, current arrival rate and any reason arrivals have slowed. |
+| Homes | At 1,000 residents show zero housing demand and explain the cap. Otherwise start at 100 when H is zero. Otherwise use 100 times (1 - V / B), where B is the larger of 5 or 20% of P rounded up. | Occupied and available beds, current arrival rate and any reason arrivals have slowed. |
 | Shops | 10 points for each resident above C. | Residents without a shopping slot and the size of the next suitable store. |
 | Industry | 10 points for each resident above J. | Unfilled job demand and available factory jobs. Flag pollution and power costs before suggesting a factory. |
 
 Below 30, show low demand. From 30 through 69, show moderate demand. At 70 or above, highlight the relevant category. For example, 15 residents in 20 beds with one grocery store and no factories give Homes 0, Shops 50 and Industry 100. A manufacturing factory supplies 10 jobs and brings Industry to 50. Both jobs and shopping use the same population pool as the economy. One worker can also be a customer.
 
-Show infrastructure needs separately in the expanded panel. Prioritize an actual power shortfall, growing waste backlog and poor health over expansion. Show missing power units, the change in backlog per tick and the current health score. Suggest a park when happiness is below 75, a hospital when health is below 70, and police or fire coverage when a populated city has no safety services. Show the unlock level for unavailable options. If power is insufficient, recommend restoring supply before adding more homes even when the housing bar is full.
+Show infrastructure needs separately in the expanded panel. Prioritize an actual power shortfall, growing waste backlog and poor health over expansion. Show missing power units, the change in backlog per tick and the current health score. Suggest a park when happiness is below 75, a hospital when health is below 70, and police or fire coverage when a populated city has no safety services. Show the required peak population for unavailable options. If power is insufficient, recommend restoring supply before adding more homes even when the housing bar is full.
 
 ### Moving into a home
 
@@ -227,19 +240,21 @@ Construction creates empty beds. At the start of each tick, before the economic 
 
 The normal rate is one person per tick. Accumulate fractional arrivals only while eligible. Admit whole residents and keep the fraction. Clear the fraction at full occupancy or when arrivals stop. Adding more homes never multiplies the rate. At the normal rate a small house fills in 50 seconds, a medium house in 150 seconds and a large house in 300 seconds at 1x, provided the city maintains that rate.
 
-Use the updated population for taxes, business ratios, demand and visible resident limits. Each resident pays $2 per tick starting on arrival. Scale residential waste by occupied beds divided by capacity, retaining fractions. Keep the listed residential power demand for every active home so players can plan supply. The number of characters visible on screen never changes these figures.
+Use the updated population for taxes, business ratios, demand and visible resident limits. Each resident pays $0.50 per tick starting on arrival. Scale residential waste by occupied beds divided by capacity, retaining fractions. Keep the listed residential power demand for every active home so players can plan supply. The number of characters visible on screen never changes these figures.
 
-Preserve occupants during moves and rotations. On demolition, rehouse displaced residents in available active beds immediately. Only those without a bed leave. Poor conditions slow arrivals without evicting existing residents. Save occupants and fractional progress. When upgrading a city that previously counted every active bed as occupied, keep those homes full. Never award retroactive XP.
+Preserve occupants during moves and rotations. On demolition, rehouse displaced residents in available active beds immediately. Only those without a bed leave. Poor conditions slow arrivals without evicting existing residents. Save occupants and fractional progress. When upgrading a city that previously counted every active bed as occupied, keep those homes full up to 1,000 residents. Never award retroactive XP.
 
 ### Level pacing
 
-Target level 2 and the first waste treatment option in two to four minutes at 1x, depending on the mix of buildings. Keep the existing 100 XP first threshold, 1.35 growth factor, unlock order and level bonuses. In this trial, replace the baseline tick and construction XP awards with the following rules.
+Building availability follows peak population. Levels unlock vehicles and pay min($300, $100 × new level). The first level requires 200 XP. Subsequent thresholds grow by a factor of 1.35.
 
-- With no residents, award zero tick XP. Otherwise award 4 XP plus 1 per complete $50 of gross operating income, capped at 8 XP total per tick. Exclude grants, refunds and level bonuses.
+- With no residents, award zero tick XP. Otherwise award 4 XP plus 1 per complete $17 of gross operating income, capped at 8 XP total per tick. Exclude grants, refunds and level bonuses.
 - Award 10 XP once for the first occupied home and 10 XP once for the first store or factory that earns sales. These two city milestones replace all placement XP in the trial. Save both flags. Rebuilding, planting trees, placing roads and moving buildings cannot repeat the awards.
 - Keep tax and cash income unchanged by the XP cap. Pause prevents arrivals and tick XP. At 2x, the same progress takes half the real time.
 
-Worked example at 1x. Start with an empty medium house, a grocery store, a manufacturing factory and enough power. Assume both revenue multipliers stay at 1 and conditions allow one arrival per tick. For ticks 1 through 10, gross income is $23 times the population. Tick XP is 4, 4, 5, 5, 6, 6, 7, 7, 8 and 8. That totals 60 XP plus 20 milestone XP. At tick 13 the city reaches 104 XP and unlocks level 2 after 130 seconds. With only a powered medium house, gross income stays below $50 and the first 10 XP milestone brings level 2 at tick 23, or 230 seconds. Compare both routes during playtests.
+Opening budget at 1×. Three small homes, wind, a grocery, manufacturing and an incinerator cost $3,100 on existing frontage, leaving $1,900 before settlements and road additions. At 15 people, taxes are $7.50, base sales total $42 and upkeep is $18. With adequate power and both multipliers at 1, net income is $31.50 per tick. A $650 medium home takes 21 such ticks to fund from zero.
+
+For a controlled XP check, start with medium housing already unlocked, no occupants, zero XP and sufficient power. A medium house alone reaches level 2 on tick 48. Add a grocery and manufacturing factory at the outset and the same level takes 32 ticks under the growth rules.
 
 ## City clock and daily accounts
 
@@ -276,7 +291,7 @@ Use the amounts actually calculated at each settlement. Keep full precision unti
 
 | Report line | Calculation for the selected period |
 | --- | --- |
-| Tax collected | Sum $2 per resident at each tick snapshot. Count residents even when they are indoors or travelling. |
+| Tax collected | Sum $0.50 per resident at each tick snapshot. Count residents even when they are indoors or travelling. |
 | Commercial, factory and recycling sales | Sum each revenue source separately after its applicable modifiers. |
 | Gross income | Tax collected plus all three sales totals. |
 | Upkeep | Sum all upkeep charged, including idle facilities. |
@@ -287,7 +302,7 @@ Use the amounts actually calculated at each settlement. Keep full precision unti
 | Waste | Sum generated, recycled and burned units separately. Show opening and closing backlog once each. |
 | City conditions | Show opening and latest population, health, happiness and pollution. Never add these snapshots together. |
 
-For example, 10 residents for 12 ticks followed by 20 for 12 ticks yield $240 + $480 = $720 in daily taxes. With $90 in sales and $60 in upkeep, operating profit is $750. If the player also spends $200 on a park, cash rises by $550. A city that opened with $5,000 closes with $5,550, assuming no other transactions.
+For example, 10 residents for 12 ticks followed by 20 for 12 ticks yield $60 + $120 = $180 in daily taxes. With $90 in sales and $60 in upkeep, operating profit is $210. A $250 park reduces cash by $40 overall. An opening balance of $5,000 closes at $4,960.
 
 ## Order of operations per tick
 
@@ -303,7 +318,7 @@ For example, 10 residents for 12 ticks followed by 20 for 12 ticks yield $240 + 
 
 | Item | Formula per tick |
 | --- | --- |
-| Tax | Population × $2 |
+| Tax | Population × $0.50 |
 | Store revenue | Total store base sales × customer ratio × happiness multiplier × power ratio |
 | Factory revenue | Total factory base sales × worker ratio × health multiplier × power ratio |
 | Net profit | Tax + stores + factories + recycling sales − total upkeep |
@@ -313,7 +328,7 @@ Customer ratio = population ÷ total customer demand. Worker ratio = population 
 
 P0 temporarily sets both ratios to 1, following the original economy design. P1 enables the formulas to prevent businesses earning money without residents. Construction charges and demolition refunds must never be posted again at settlement.
 
-> Proposed safety net. When cash and gross income are both zero, award $500 once per city and suggest building homes or removing a building. Cash cannot fall below zero. There is no forced game over.
+> Emergency grant. Offer $500 when cash falls below $200 and net profit is zero or negative. Apply a three-tick cooldown. Cash cannot fall below zero.
 
 07    /    WASTE & ENERGY
 
@@ -329,7 +344,7 @@ Homes, stores, factories and hospitals generate waste every 10 seconds at the li
 | 2   Reserve recycling | Reserve the lesser of available waste and 30 × active recycling centers. |
 | 3   Burn remainder | Burn up to 50 × active incinerators, limited to unreserved waste. Power generated = units burned × 20 ÷ 50. |
 | 4   Power ratio | Divide plant and incinerator output by total demand, including 10 per active recycling center. Clamp to 0–1. Use 1 for zero demand. |
-| 5   Recycle | Actual volume = reserved amount × power ratio. Sales = actual volume × $50 ÷ 30. Carry untreated waste forward. |
+| 5   Recycle | Actual volume = reserved amount × power ratio. Sales = actual volume × $30 ÷ 30. Carry untreated waste forward. |
 | 6   Close tick | New backlog = available waste − burned − recycled. Processing pollution = burned × 25 ÷ 50 + recycled × 2 ÷ 30. |
 
 This order breaks the circular dependency between power and waste. Never burn reserved waste in the same tick. If the incinerator alone powers recycling, warn players that scarce waste may cause a power shortage.
@@ -338,8 +353,8 @@ This order breaks the circular dependency between power and waste. Never burn re
 
 | Scenario | Recycled | Burned | Left | Power | Sales |
 | --- | --- | --- | --- | --- | --- |
-| One of each, full power | 30 | 40 | 0 | 16 | $50 |
-| One of each, 50% power | 15 | 40 | 15 | 16 | $25 |
+| One of each, full power | 30 | 40 | 0 | 16 | $30 |
+| One of each, 50% power | 15 | 40 | 15 | 16 | $15 |
 | One incinerator only | 0 | 50 | 20 | 20 | $0 |
 
 With no waste, incinerators generate zero power, recycling sales are $0 and neither facility produces processing pollution. Active facilities still incur upkeep and recycling centers still demand power. Players can switch off idle facilities.
@@ -387,32 +402,32 @@ Apply health to factories and happiness to stores independently. The happiness f
 
 # Change one decision at a time
 
-Each city has two medium houses, a grocery store, a factory, a power source and a recycling center. All have 30 residents, no roads or other services and no previous waste backlog. Compare results after health stabilizes.
+These isolated benchmarks assume a previous peak of 300. Each city has two medium houses, a grocery store, a factory, a power source and a recycling center. All have 30 residents, no roads or other services and no previous waste backlog. Compare results after health stabilizes.
 
 | Metric | A   Start with coal | B   Switch power | C   Switch factory too |
 | --- | --- | --- | --- |
 | Factory | Chemical | Chemical | Green |
 | Power source | Coal | Solar | Solar |
-| Cost to build from scratch | $4,100 | $4,600 | $4,800 |
+| Cost to build from scratch | $5,650 | $6,150 | $6,750 |
 | Power used / generated | 44 / 100 | 44 / 60 | 34 / 60 |
 | Waste in / remaining | 24 / 0 | 24 / 0 | 11 / 0 |
 | Rounded pollution | 67% | 32% | 4% |
 | Stable health | 55% | 75% | 100% |
 | Happiness | 62% | 70% | 80% |
-| Tax | $60.00 | $60.00 | $60.00 |
-| Store revenue | $51.00 | $51.00 | $60.00 |
-| Factory revenue | $212.50 | $250.00 | $143.00 |
-| Recycling sales | $40.00 | $40.00 | $18.33 |
+| Tax | $15.00 | $15.00 | $15.00 |
+| Store revenue | $11.90 | $11.90 | $14.00 |
+| Factory revenue | $40.80 | $48.00 | $28.60 |
+| Recycling sales | $24.00 | $24.00 | $11.00 |
 | Upkeep | $65.00 | $33.00 | $33.00 |
-| Net profit per tick | $298.50 | $368.00 | $248.33 |
+| Net profit per tick | $26.70 | $65.90 | $35.60 |
 
 ## What changes for the player?
 
-A to B   Demolishing the coal plant returns $375. Solar costs $1,000, so the switch costs $625 net. Once health reaches its new target, lower upkeep and better factory productivity raise profit by $69.50 per tick.
+A to B   Coal refunds $525. Solar costs $1,200, so the net cost is $675. Steady profit increases by $39.20 per tick.
 
-B to C   Demolishing the chemical factory returns $750. The green factory costs $1,200, a net investment of $450. Waste falls by 13 units per tick and health rises 25 points, but profit drops $119.67 per tick.
+B to C   Chemical refunds $1,050. Green costs $2,000, so the net cost is $950. Waste falls by 13 units and health rises by 25 points. Profit falls by $30.30 per tick.
 
-> Check city B. Taxes $60 + store $51 + factory $250 + recycling $40 − upkeep $33 = $368 per tick.
+> Check city B. Taxes $15 + store $11.90 + factory $48 + recycling $24 − upkeep $33 = $65.90 per tick.
 
 This example uses the new waste and happiness rules. Earlier examples assumed fixed happiness values. Keep calculation precision, round scores before applying thresholds and display money to two decimal places.
 
@@ -610,7 +625,8 @@ Aim for a first-time player to place a home within 30 seconds. Use large control
 
 | Area | Information and interaction |
 | --- | --- |
-| Top bar | Day number, 24-hour clock, cash, profit per tick, population, power used / generated, health, happiness, pollution and waste. On narrow screens, group city indicators under one button with alerts. |
+| Top bar | Level, cash with net profit, population, then day and 24-hour clock beside population. Controls stay on the right. |
+| Left column | Stack health, happiness, power used / generated, environment and waste vertically below the top row. Keep breakdowns accessible by hover or tap. |
 | City view | 3D city, placement preview and resident speech bubbles. Tap buildings or NPCs for details. |
 | Bottom bar | Show Homes, Shops and Industry demand beside the tools. Choose a category, browse items and prices, or select demolition. Keep Cancel visible during placement. |
 | Details panel | Show one panel at a time. Explain effects and invalid placements. Restore the previous camera view on close. |
@@ -619,7 +635,7 @@ Aim for a first-time player to place a home within 30 seconds. Use large control
 
 ## Example feedback
 
-In city B on page 09, tapping cash shows $401 income, $33 upkeep and +$368 profit every 10 seconds. Tapping power shows “Using 44 of 60 units. 16 available.” Explain the situation and the next action.
+In city B on page 09, tapping cash shows $98.90 income, $33 upkeep and +$65.90 profit every 10 seconds. Tapping power shows “Using 44 of 60 units. 16 available.” Explain the situation and the next action.
 
 | Event | NPC comment | Details on tap |
 | --- | --- | --- |
@@ -740,26 +756,28 @@ Run these checks after implementing the prototype. The results below are expecta
 | 03   Power shortage | Set demand to 40 and output to 20. Expect a 0.5 power ratio and half business revenue before other modifiers. Tax stays unchanged. |
 | 04   Waste | Run all three page 07 cases. Incoming waste + previous backlog = burned + recycled + remaining. Zero waste yields no power or sales from waste. |
 | 05   Recovery | Switch from A to B on page 09. Health rises from 55 to 75 in four ticks at the proposed 5 points per tick. |
-| 06   Accounts | At steady state, verify net profit of $298.50, $368.00 and $248.33 per tick for A, B and C respectively. |
+| 06   Accounts | At steady state, verify net profit of $26.70, $65.90 and $35.60 per tick for A, B and C respectively. |
 | 07   NPCs | Halving visible residents preserves revenue. Remove a road mid-trip. Residents must reroute or wait. |
 | 08   Accessibility | Test mouse and touch on narrow and wide screens. With sound off and reduced motion, indicators remain visible and selection, placement and demolition work. |
 | 09   Continue | Pause freezes cash and waste. Resume normally. Enabled milestones celebrate once without blocking construction. |
-| 10   Daily totals | Reproduce the $720 tax example. Check $750 profit and $5,550 closing cash. At midnight, Today starts at zero and Yesterday and All time each show $720 in tax. |
+| 10   Daily totals | Reproduce the $180 tax example. Check $210 profit and $4,960 closing cash. At midnight, Today starts at zero and Yesterday and All time each show $180 in tax. |
 | 11   Clock continuity | Pause halfway through tick 24, save and reload. Resume at 2x. After 2.5 seconds exactly one day closes. Verify that cash and waste carry forward without a duplicate settlement. |
 | 12   Day and night | From midnight at 1x, check sunrise at 50 seconds, daylight at 70, sunset at 170 and night at 190. Day 2 starts at 240 seconds without a flash or a second payout. Repeat at 2x in half the time. Check placement visibility at night and reload during sunset. |
 | 13   Crosswalks | Place and remove a crossing on a straight road. Form a T-junction, remove one of its three crossings and reload. Two remain. Add the fourth arm and verify that only the new arm gains stripes. |
 | 14   Signals | Toggle the lights at a T-junction, then leave them off. Add a fourth arm and verify that lights are locked on even after all stripes are removed. Remove the fourth arm and verify that the previous off setting returns. |
 | 15   Pedestrians | Request a crossing during a vehicle green phase. Check that pedestrians wait for clearance and that vehicles wait for the last pedestrian. Remove the crossing and check that waiting residents reroute or wait safely. |
 | 16   Congestion | Block an exit with three vehicles queued for 20 game seconds. Check the warning, clear junction and visible gaps. Reopen the exit and verify recovery. Compare identical city snapshots with and without the queue to confirm equal tax and service output. |
-| 17   Housing | In the growth trial, place five medium houses while paused. Expect 75 beds and zero residents. With full power, the first tick admits one person and collects $2 total. Save and reload between arrivals. |
+| 17   Housing | In the growth trial, with a peak of 15, place five medium houses while paused. Expect 75 beds and zero residents. With full power, the first tick admits one person and collects $0.50 total. Save and reload between arrivals. |
 | 18   Demand | At 15 residents, 20 beds, 10 shopping slots and no jobs, verify 0, 50 and 100. Add 10 factory jobs. Only Industry falls to 50. |
 | 19   Progression | Check the two level 2 examples on page 06. Leave an empty city running for 24 ticks and confirm zero XP. Rebuild a store and verify no repeated milestone. |
 | 20   Pedestrian signals | Test a straight crossing, a three-way junction with lights off and on, and a four-way junction. Check both curb signals, a late arrival during clearance and a slow walker. Verify that conflicting traffic waits, the queue shows its cause and vehicles resume after clearance. Remove and restore the stripes without changing vehicle lights. |
+| 21   Population | At peak 14, block medium housing even at high level. Unlock at 15. Keep it after departures and reload. |
+| 22   Ending | At 999 admit at most one. Verify both choices, save and reload, no second ending, and $500 maximum tax per tick. |
 
 ## Document status and decisions
 
-Keep the friendly, all-ages 3D city builder, Save the World theme and one-day limit. This edition combines Guidebook 3.0, Economy 1.0 and the latest NPC and waste ideas. The waste category replaces the former recycling factory entry.
+Keep the friendly, all-ages 3D city builder, Save the World theme and a 1,000-resident goal. This edition combines Guidebook 3.0, Economy 1.0 and the latest NPC and waste ideas. The waste category replaces the former recycling factory entry.
 
-Before release, confirm the game title, map and tile dimensions, dam rules, City Hall’s role, milestones, waste and happiness formulas, balance values, target devices and priorities if time runs short.
+Before release, confirm the game title, map and tile dimensions, dam rules, City Hall’s role, waste and happiness formulas, target devices and priorities if time runs short.
 
 > Ready to ship when the full loop works in a browser, players can understand and reverse urban decline, no blocking bugs remain and the team has documented known limitations.

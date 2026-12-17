@@ -1,6 +1,6 @@
 // Building demand and gradual growth (GDD p.06, P1 trial). Pure functions: no state, no events.
 import {
-  GROWTH_FAST_MIN_POP, GROWTH_FAST_SCORE, GROWTH_LOW_SCORE, GROWTH_SLOW_COVERAGE_POP,
+  POPULATION_CAP, GROWTH_FAST_MIN_POP, GROWTH_FAST_SCORE, GROWTH_LOW_SCORE, GROWTH_SLOW_COVERAGE_POP,
   GROWTH_TICK_XP_BASE, GROWTH_TICK_XP_CAP, GROWTH_TICK_XP_STEP,
 } from '../config/constants.js';
 
@@ -21,6 +21,7 @@ export function occupancy(homes, residents) {
 // Citywide arrival rate per tick. Rules are checked in GDD order; the first match wins.
 // Scores are the previous completed health and happiness; power is the current forecast.
 export function arrivalRate({ population: P, capacity: H, supply, powerRatio, health, happiness, customers: C, jobs: J }) {
+  if (P >= POPULATION_CAP) return { rate: 0, reason: 'cap' };
   if (H - P <= 0) return { rate: 0, reason: 'beds' };
   if (supply <= 0) return { rate: 0, reason: 'power' };
   const hp = Math.round(health);
@@ -51,7 +52,7 @@ export function demandScores({ population: P, capacity: H, customers: C, jobs: J
   const V = H - P;
   const B = Math.max(5, Math.ceil(0.2 * P));
   return {
-    homes: H === 0 ? 100 : clamp100(100 * (1 - V / B)),
+    homes: P >= POPULATION_CAP ? 0 : H === 0 ? 100 : clamp100(100 * (1 - V / B)),
     shops: clamp100(10 * (P - C)),
     industry: clamp100(10 * (P - J)),
   };

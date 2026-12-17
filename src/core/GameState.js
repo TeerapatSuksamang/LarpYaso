@@ -51,6 +51,8 @@ export function createState({ growth = false } = {}) {
     deforestationPollution: 0,
     bonusPowerSupply: 0,
     growth, // GDD p.06 gradual growth trial; false keeps the baseline (homes fill at once)
+    peakPopulation: 0,
+    completed: false,
     residents: 0, // trial population, saved
     arrivalProgress: 0, // fractional arrivals carried while eligible
     xpMilestones: { firstHome: false, firstSales: false }, // growth-trial one-time XP flags

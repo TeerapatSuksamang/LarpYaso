@@ -109,7 +109,7 @@ export class Game {
   // ---------- tools ----------
   setTool(type, buildingId = null) {
     const st = this.state;
-    if (type === 'build' && st.level < BUILDING_BY_ID[buildingId]?.unlockLevel) return;
+    if (type === 'build' && st.peakPopulation < BUILDING_BY_ID[buildingId]?.unlockPopulation) return;
     if (type !== 'move') this.world.cancelMove();
     st.tool = { type, buildingId };
     if (type === 'build') st.rotation = 0;

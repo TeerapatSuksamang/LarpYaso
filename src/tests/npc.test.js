@@ -12,6 +12,7 @@ function city({ level = 6 } = {}) {
   const bus = new EventBus();
   const game = new Game(bus, { noTrees: true });
   game.start();
+  game.state.peakPopulation = 500; // unlocked catalogue fixture
   game.state.level = level;
   return { bus, game, world: game.world, state: game.state, npcs: game.npcs };
 }

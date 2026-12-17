@@ -17,6 +17,8 @@ export function mountGameMenu({ bus, state, root, fresh, settings }) {
 
   let started = false;
   const resume = () => {
+    if (victory) bus.emit('cmd:saveCity');
+    clearVictory();
     started = true;
     dialog.close();
     bus.emit('menu:changed', { open: false });
@@ -57,9 +59,36 @@ export function mountGameMenu({ bus, state, root, fresh, settings }) {
   }
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
-    if (started) resume();
+    if (started && !victory) resume();
   });
   bus.on('ui:menu', show);
+  let victory = false;
+  const heading = dialog.querySelector('h1');
+  const finish = h('button', { class: 'menu-reset', hidden: true, onClick: () => {
+    bus.emit('cmd:saveCity');
+    clearVictory();
+    dialog.close();
+    show();
+  } }, 'พอแค่นี้ · กลับเมนู');
+  reset.before(finish);
+  function clearVictory() {
+    victory = false;
+    heading.textContent = 'Little Big Earth';
+    toggles.hidden = false;
+    finish.hidden = true;
+  }
+  bus.on('city:won', ({ population }) => {
+    victory = true;
+    started = true;
+    bus.emit('menu:changed', { open: true });
+    heading.textContent = '🏆 เมืองครบ ' + population.toLocaleString('en-US') + ' คนแล้ว!';
+    summary.textContent = 'คุณสร้างเมืองสำเร็จแล้ว เล่นต่อได้โดยประชากรจะไม่เกิน 1,000 คน';
+    play.textContent = 'เล่นต่อ';
+    finish.hidden = false;
+    reset.hidden = toggles.hidden = true;
+    if (!dialog.open) dialog.showModal();
+    play.focus();
+  });
   // Initial world sync supplies the population of a restored city.
   const off = bus.on('metrics:changed', () => {
     off();

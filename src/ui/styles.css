@@ -1105,22 +1105,47 @@ button:enabled:active {
 .tab.demand.alert .demand-compact .alert-dot { display: block; }
 
 .pill.balance, .demand-panel, .report-panel, .day-summary, .milestone-banner { pointer-events:auto; }
-.pill.clock { position:absolute; top:calc(100% + 10px); left:0; height:33px; font-size:13px; --tone:#ffcd65; }
-.grant { top:calc(100% + 52px); }
+.pill.clock { height:33px; font-size:13px; --tone:#ffcd65; }
+
 .settings-group .seg { background:transparent; font-size:18px; }
 .tile-ico { font-size:38px; }
 .tab.demand { order: 1; }
 @media (min-width: 1211px) { .dock .tab.cat { width: 72px; } }
-@media(max-width:1320px) {
-  .hud-bar { grid-template-columns:1fr auto; gap:10px; }
-  .hud-center { grid-area:2 / 1 / 3 / 3; }
-  .pill.clock { top:calc(100% + 65px); }
-  .grant { top:calc(100% + 104px); }
-}
 @media(max-width:680px) {
   .hud-right { display:grid; grid-template-columns:repeat(4,auto); gap:7px 4px; }
   .hud-slot { grid-column:span 2; grid-row:2; }
   .hud-right .settings-group { height:32px; padding:0 4px; }
-  .pill.clock { font-size:11px; height:27px; top:calc(100% + 60px); }
+  .pill.clock { font-size:11px; height:27px; }
   .act { min-height:32px; padding:0 8px; font-size:12px; }
+}
+
+/* Keep the clock in the economy row and anchor conditions below its left edge. */
+.hud-bar { grid-template-columns: 1fr auto; }
+.hud-bar .hud-center {
+  position: absolute; grid-area: auto; left: 0; top: calc(100% + 12px);
+  flex-direction: column; align-items: stretch; gap: 10px;
+}
+.hud-center .pill.stat { flex: none; justify-content: flex-start; }
+.hud-left .grant { left: 0; top: calc(100% + 12px); }
+.hud-bar:has(.grant:not([hidden])) .hud-center { margin-top: 46px; }
+.game-menu [hidden] { display: none; }
+@media (max-width: 900px) {
+  .hud-left { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 4px; justify-items: start; }
+  .hud-left .level-pill { grid-row: span 2; }
+  .hud-left .balance { grid-column: span 2; }
+  .hud-left .pill.clock, .hud-left .pill.population { height: 28px; }
+}
+@media (max-width: 520px) {
+  .hud-left .level-pill { grid-row: auto; width: 45px; height: 40px; }
+  .hud-left .population { grid-column: span 2; }
+  .hud-left .clock .ico { display: none; }
+  .hud-left .pill.clock { font-size: 10px; padding: 2px 5px; }
+  .hud-left .pill.population .ico { width: 18px; height: 18px; font-size: 14px; }
+}
+@media (max-height: 640px), (max-width: 520px) {
+  .hud-bar .hud-center { gap: 7px; }
+  .hud-center .pill.stat { height: clamp(24px, 6vh, 34px); padding: 2px 6px; }
+  .hud-center .stat .ico { height: 19px; width: 19px; font-size: 14px; }
+  .hud-center .stat strong { font-size: 11px; }
+  .hud-center .stat .bar { height: 4px; }
 }

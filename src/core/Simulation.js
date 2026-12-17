@@ -1,9 +1,9 @@
 import {
-  LEVEL_BONUS, BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
+  LEVEL_BONUS, MAX_LEVEL_BONUS, POPULATION_CAP, BASE_HAPPINESS, HAPPINESS_BLACKOUT_PENALTY, HAPPINESS_HEALTH_WEIGHT, HAPPINESS_SAFETY_WEIGHT,
   HEALTH_BANDS, HEALTH_STEP, SCORE_MULTIPLIERS, SMALL_ITEM_XP_CAP, TAX_PER_CITIZEN,
   WASTE_BANDS, WASTE_METER_UNITS, GROWTH_MILESTONE_XP, nextLevelXp,
 } from '../config/constants.js';
-import { BUILDING_BY_ID } from '../data/buildings.js';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js';
 import { addCash, closeDayIfDone, noteConditions, recordTick } from './Accounts.js';
 import { admit, arrivalRate, demandScores, growthTickXp, occupancy } from './Growth.js';
 import { processWaste } from './WasteSystem.js';
@@ -37,7 +37,7 @@ export class Simulation {
       s.xp -= s.nextLevelXp;
       s.level++;
       s.nextLevelXp = nextLevelXp(s.level);
-      const bonus = s.level * LEVEL_BONUS;
+      const bonus = Math.min(MAX_LEVEL_BONUS, s.level * LEVEL_BONUS);
       addCash(s, 'levels', bonus);
       this.bus.emit('level:up', { level: s.level, bonus });
     }
@@ -59,7 +59,7 @@ export class Simulation {
     const homes = activeRecords
       .filter((b) => BUILDING_BY_ID[b.defId].category === 'residential')
       .map((b) => ({ id: b.id, capacity: BUILDING_BY_ID[b.defId].stats.pop, waste: BUILDING_BY_ID[b.defId].stats.waste ?? 0 }));
-    const capacity = homes.reduce((t, h) => t + h.capacity, 0);
+    const capacity = Math.min(POPULATION_CAP, homes.reduce((t, h) => t + h.capacity, 0));
     const customers = sum('customers');
     const jobs = sum('workers');
     const prev = s.metrics;
@@ -168,6 +168,18 @@ export class Simulation {
       const report = closeDayIfDone(s);
       if (report) this.bus.emit('day:closed', { report });
     } else noteConditions(s);
+    const previousPeak = s.peakPopulation;
+    s.peakPopulation = Math.max(previousPeak, population);
+    if (population > previousPeak) {
+      const newItems = BUILDINGS.filter(b => b.unlockPopulation > previousPeak && b.unlockPopulation <= population);
+      if (newItems.length) this.bus.emit('toast', {
+        text: 'ปลดล็อก ' + newItems.map(b => b.th).join(' · '), kind: 'ok',
+      });
+    }
+    if (!s.completed && population === POPULATION_CAP) {
+      s.completed = true;
+      this.bus.emit('city:won', { population });
+    }
     // 5 Display
     this.bus.emit('metrics:changed', s.metrics);
     this.bus.emit('state:changed');

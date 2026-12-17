@@ -93,7 +93,7 @@ export function mountDock({ bus, state, el, demand }) {
     const t = h('button', {
       class: 'tile', 'data-id': def.id,
       onClick: () => {
-        if (state.level < def.unlockLevel) return;
+        if (state.peakPopulation < def.unlockPopulation) return;
         const active = state.tool.type === 'build' && state.tool.buildingId === def.id;
         bus.emit('cmd:selectTool', active ? { type: 'select' } : { type: 'build', buildingId: def.id });
       },
@@ -103,7 +103,7 @@ export function mountDock({ bus, state, el, demand }) {
       onBlur: hideTip,
     },
     h('span', { class: 'badge' }, `${def.w}×${def.d}`),
-    h('span', { class: 'lock' }, `🔒 Lv.${def.unlockLevel}`),
+    h('span', { class: 'lock' }, `🔒 ${def.unlockPopulation} คน`),
     model(def),
     h('span', { class: 'tile-name' }, def.th),
     h('span', { class: 'tile-price' }, '$' + fmt(def.cost)));
@@ -143,7 +143,7 @@ export function mountDock({ bus, state, el, demand }) {
       }
       const def = BUILDING_BY_ID[b.dataset.id];
       b.setAttribute('aria-pressed', String(t.type === 'build' && t.buildingId === def.id));
-      b.disabled = state.level < def.unlockLevel;
+      b.disabled = state.peakPopulation < def.unlockPopulation;
       b.querySelector('.lock').hidden = !b.disabled;
       b.classList.toggle('poor', state.money < def.cost);
     }

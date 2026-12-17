@@ -33,7 +33,7 @@ function boot(query = '?notrees=1', storage = memory()) {
 // One settlement the way Simulation does it: cash moves (never below zero), then the books.
 function settle(state, { population, sales = 0, upkeep = 0 }) {
   state.metrics.population = population;
-  const tax = population * 2;
+  const tax = population * 0.5;
   const unclamped = state.money + tax + sales - upkeep;
   state.money = Math.max(0, unclamped);
   state.tick++;
@@ -46,39 +46,39 @@ function settle(state, { population, sales = 0, upkeep = 0 }) {
 
 const periodOk = (p) => assert.ok(Math.abs(cashChange(p) - (p.closingCash - p.openingCash)) < 1e-9);
 
-test('test 10: the $720 tax example, $750 profit and $5,550 closing cash; midnight starts a fresh Today', () => {
+test('test 10: the $180 tax example, $210 profit and $4,960 closing cash; midnight starts a fresh Today', () => {
   const state = createState();
   const acc = () => state.accounts;
   assert.equal(acc().today.openingCash, 5000);
   noteConditions(state); // the first recalc fills the opening snapshot
   let report = null;
   for (let i = 0; i < DAY_HOURS; i++) {
-    if (i === 6) addCash(state, 'construction', -200); // a park, recorded when it happens
+    if (i === 6) addCash(state, 'construction', -250); // a park, recorded when it happens
     report = settle(state, { population: i < 12 ? 10 : 20, sales: 90 / 24, upkeep: 60 / 24 });
     if (i < DAY_HOURS - 1) assert.equal(report, null);
   }
   assert.ok(report, 'the 24th settlement closes the day');
   assert.equal(report.day, 1);
   assert.equal(report.ticks, 24);
-  assert.equal(report.tax, 720);
-  assert.equal(report.gross, 810);
+  assert.equal(report.tax, 180);
+  assert.equal(report.gross, 270);
   assert.equal(report.upkeep, 60);
-  assert.equal(report.operating, 750);
-  assert.equal(report.other.construction, -200);
-  assert.equal(cashChange(report), 550);
-  assert.equal(report.closingCash, 5550);
+  assert.equal(report.operating, 210);
+  assert.equal(report.other.construction, -250);
+  assert.equal(cashChange(report), -40);
+  assert.equal(report.closingCash, 4960);
   periodOk(report);
 
   const { today, yesterday, lifetime } = acc();
   assert.equal(yesterday, report);
-  assert.deepEqual([today.day, today.ticks, today.tax, today.gross, today.openingCash], [2, 0, 0, 0, 5550]);
-  assert.equal(yesterday.tax, 720);
-  assert.equal(lifetime.tax, 720); // All time was updated per tick and never re-added at midnight
-  assert.equal(lifetime.closingCash, 5550);
+  assert.deepEqual([today.day, today.ticks, today.tax, today.gross, today.openingCash], [2, 0, 0, 0, 4960]);
+  assert.equal(yesterday.tax, 180);
+  assert.equal(lifetime.tax, 180); // All time was updated per tick and never re-added at midnight
+  assert.equal(lifetime.closingCash, 4960);
   assert.deepEqual(today.conditions.opening, yesterday.conditions.latest);
   assert.equal(yesterday.conditions.opening.population, 0);
   assert.equal(yesterday.conditions.latest.population, 20); // snapshots, never summed
-  assert.equal(acc().lastTick.tax, 40); // the last tick stays a single sample
+  assert.equal(acc().lastTick.tax, 10); // the last tick stays a single sample
   assert.equal(acc().lastTick.hour, 0);
 });
 
@@ -112,7 +112,7 @@ test('real city: construction, refunds and land are recorded while paused and th
   game.setSpeed(1);
   game.update(3 * TICK_MS);
   assert.equal(t.ticks, 3);
-  assert.equal(t.tax, 3 * state.metrics.population);
+  assert.equal(t.tax, 3 * 0.5 * state.metrics.population);
   assert.ok(t.tax > 0);
   assert.equal(t.waste.closingBacklog, state.wasteBacklog);
   assert.equal(t.closingCash, state.money);

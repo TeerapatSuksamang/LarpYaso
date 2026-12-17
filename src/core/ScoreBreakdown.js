@@ -79,7 +79,7 @@ export function computeBreakdown(state, buildings) {
   // ---- tips (Thai, one line each) ----
   const polluted = Math.round(m.pollution) >= 26;
   const tips = {
-    eco: band.level >= 2 ? 'ขยะล้น! สร้างเตาเผาขยะ (Lv.2) หรือศูนย์รีไซเคิล (Lv.6)'
+    eco: band.level >= 2 ? 'ขยะล้น! สร้างเตาเผาขยะ (5 คน) หรือศูนย์รีไซเคิล (200 คน)'
       : polluted && absorb.length === 0 ? 'ปลูกต้นไม้หรือสร้างสวนสาธารณะเพื่อดูดซับมลพิษ'
         : polluted ? 'ปลูกต้นไม้เพิ่ม หรือย้ายโรงงานและโรงไฟฟ้าถ่านหินออก'
           : 'อากาศดีมาก รักษาไว้ด้วยการปลูกต้นไม้คู่กับโรงงาน',

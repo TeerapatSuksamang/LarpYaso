@@ -8,6 +8,7 @@ import { AssetManager } from '../render/AssetManager.js';
 
 function city() {
   const game = new Game(new EventBus(), { noTrees: true });
+  game.state.peakPopulation = 500; // unlocked catalogue fixture
   game.state.level = 6;
   game.state.nextLevelXp = nextLevelXp(game.state.level);
   game.start();
@@ -144,11 +145,11 @@ test('tick timing, immediate population, tax without power, independent demand r
   place(world, 'house_small', 80, 100);
   place(world, 'grocery', 84, 100);
   place(world, 'factory_mfg', 90, 100);
-  assert.deepEqual(state.metrics.breakdown, { tax: 5, commerce: 0, industry: 0, recycling: 0 });
+  assert.deepEqual(state.metrics.breakdown, { tax: 2.5, commerce: 0, industry: 0, recycling: 0 });
   game.update(9999);
   assert.equal(state.tick, 0);
   game.update(1);
-  assert.equal(state.money, 3705);
+  assert.equal(state.money, 3502.5);
   place(world, 'wind', 96, 100);
   game.setSpeed(0);
   game.update(10000);
@@ -156,16 +157,16 @@ test('tick timing, immediate population, tax without power, independent demand r
   game.setSpeed(2);
   game.update(5000);
   assert.equal(state.tick, 2);
-  assert.deepEqual(state.metrics.breakdown, { tax: 5, commerce: 10, industry: 45 * 0.5 * 1.1, recycling: 0 });
-  assert.equal(state.money, 3141.75);
+  assert.deepEqual(state.metrics.breakdown, { tax: 2.5, commerce: 7, industry: 28 * 0.5 * 1.1, recycling: 0 });
+  assert.equal(state.money, 2974.4);
   place(world, 'mall', 104, 100);
   const { powerRatio, workerRatio, customerRatio, breakdown } = state.metrics;
   assert.deepEqual([powerRatio, workerRatio, customerRatio], [30 / 33, 0.5, 0.1]);
-  assert.equal(breakdown.tax, 5);
+  assert.equal(breakdown.tax, 2.5);
   // Health is 90 after two ticks. Happiness 80 + 0.4×(90−100) − 20×(1 − 30/33) rounds to 74, so stores earn ×0.85.
   assert.equal(state.metrics.happiness, 74);
-  assert.equal(breakdown.commerce, 100 * 0.1 * 0.85 * powerRatio);
-  assert.equal(breakdown.industry, 45 * 0.5 * 1.1 * powerRatio);
+  assert.equal(breakdown.commerce, 74 * 0.1 * 0.85 * powerRatio);
+  assert.equal(breakdown.industry, 28 * 0.5 * 1.1 * powerRatio);
 });
 
 test('pollution, health steps, services, upkeep, and non-negative money', () => {
@@ -187,7 +188,7 @@ test('pollution, health steps, services, upkeep, and non-negative money', () => 
   assert.equal(state.money, 0);
   assert.equal(state.metrics.health, 90);
   assert.equal(state.wasteBacklog, 30);
-  state.money = 1000;
+  state.money = 1350;
   place(world, 'hospital', 121, 100);
   assert.equal(state.metrics.targetHealth, 70);
   assert.equal(state.metrics.health, 90);

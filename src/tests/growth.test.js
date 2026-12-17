@@ -22,6 +22,7 @@ function city({ level = 6, power = 200, storage, query = '?notrees=1' } = {}) {
   const game = new Game(bus, saves.boot(bus, new URL(`https://example.org/${query}`)));
   game.start();
   saves.watch(game);
+  game.state.peakPopulation = 500; // unlocked catalogue fixture
   game.state.level = level;
   game.state.bonusPowerSupply = power;
   game.sim.recalc();
@@ -85,7 +86,7 @@ test('five medium houses start empty and admit one person per tick (check 17)', 
   const before = state.money;
   game.sim.tick();
   assert.equal(state.residents, 1);
-  assert.equal(state.money - before, 1); // tax for one resident, no upkeep yet
+  assert.equal(state.money - before, 0.5); // tax for one resident, no upkeep yet
   saves.flush();
   const again = city({ storage });
   assert.equal(again.state.residents, 1);
@@ -171,7 +172,7 @@ test('worked example: a powered medium house alone reaches level 2 at tick 48', 
   assert.equal(tick, 48);
 });
 
-test('worked example: house, grocery and factory reach level 2 at tick 26', () => {
+test('worked example: house, grocery and factory reach level 2 at tick 32', () => {
   const { game, world, state } = city({ level: 2, power: 24 });
   place(world, 'house_medium', 84, 100);
   place(world, 'grocery', 92, 100);
@@ -183,7 +184,7 @@ test('worked example: house, grocery and factory reach level 2 at tick 26', () =
     game.sim.tick();
     tick++;
   }
-  assert.equal(tick, 26);
+  assert.equal(tick, 32);
 });
 
 test('old saves keep their homes full and never pay retroactive milestones', () => {

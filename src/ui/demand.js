@@ -12,6 +12,7 @@ const BARS = [
 ];
 
 const REASONS = {
+  cap: ['ประชากรเต็ม 1,000 คนแล้ว', 'nature'],
   beds: ['ไม่มีเตียงว่าง — สร้างบ้านเพิ่มเพื่อรับคนใหม่', 'residential'],
   power: ['ยังไม่มีไฟฟ้า — ไม่มีใครย้ายเข้า', 'energy'],
   partialPower: ['ไฟไม่พอ — ย้ายเข้าช้าลง', 'energy'],
@@ -61,7 +62,7 @@ export function mountDemand({ bus, state }) {
   // Name the cheapest unlocked option or the level that unlocks it.
   const suggest = (id) => {
     const def = BUILDING_BY_ID[id];
-    return state.level >= def.unlockLevel ? `${def.icon} ${def.th} ($${fmt(def.cost)})` : `${def.icon} ${def.th} 🔒 Lv.${def.unlockLevel}`;
+    return state.peakPopulation >= def.unlockPopulation ? `${def.icon} ${def.th} ($${fmt(def.cost)})` : `${def.icon} ${def.th} 🔒 ${def.unlockPopulation} คน`;
   };
 
   function needs() {
@@ -95,7 +96,7 @@ export function mountDemand({ bus, state }) {
     const [why, cat] = REASONS[g.reason] ?? REASONS.normal;
     const shopGap = Math.max(0, P - g.customers);
     const jobGap = Math.max(0, P - g.jobs);
-    const store = shopGap > 10 && state.level >= BUILDING_BY_ID.mall.unlockLevel ? 'mall' : 'grocery';
+    const store = shopGap > 10 && state.peakPopulation >= BUILDING_BY_ID.mall.unlockPopulation ? 'mall' : 'grocery';
     const fac = BUILDING_BY_ID.factory_mfg;
     const coverageCat = g.reason === 'coverage' ? (g.customers < P / 2 ? 'commercial' : 'industrial') : cat;
     const row = (bar, ...kids) => h('div', { class: `drow ${bar.key} ${band(Math.round(g[bar.key]))}` },
@@ -107,7 +108,7 @@ export function mountDemand({ bus, state }) {
         h('div', {}, `มีคนอยู่ ${fmt(P)} · เตียงว่าง ${fmt(g.vacancies)} จาก ${fmt(g.capacity)}`),
         h('div', {}, `อัตราย้ายเข้า: ${rateText(g.rate)}`),
         h('div', { class: 'why' }, why),
-        link(coverageCat, 'เปิดหมวดที่เกี่ยวข้อง')),
+        g.reason === 'cap' ? null : link(coverageCat, 'เปิดหมวดที่เกี่ยวข้อง')),
       row(BARS[1],
         h('div', {}, `คนที่ยังไม่มีที่ซื้อของ ${fmt(shopGap)} · ช่องลูกค้า ${fmt(g.customers)}`),
         h('div', {}, `ร้านถัดไป: ${suggest(store)} รับลูกค้า ${BUILDING_BY_ID[store].stats.customers} คน`),

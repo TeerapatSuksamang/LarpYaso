@@ -41,6 +41,7 @@ function place(world, type, x, z, rot = 2) {
 
 test('nudge is minimal, respects a planted tree, and returns to the original anchor', () => {
   const { world, state } = boot('?level=2&notrees=1');
+  state.peakPopulation = 100;
   // Road corner: the front may face the starter road (north, rot 2) or a road column (west, rot 3).
   for (const bz of [25, 26]) assert.ok(world.placeRoad(26, bz).ok);
   const b = place(world, 'house_medium', 108, 100);
@@ -99,17 +100,17 @@ test('wild clearing checks funds and ownership, charges once, planted trees heal
   assert.equal(world.finishMove(111, 111, 0).ok, false);
   assert.ok(world.finishMove(120, 115, 0).ok);
   assert.equal(game.demolishEntity(world.entityAt(grove.x0, grove.z0)).chopCost, 60);
-  assert.deepEqual([state.money, state.deforestationPollution, state.metrics.pollution], [375, 2, 1]);
+  assert.deepEqual([state.money, state.deforestationPollution, state.metrics.pollution], [365, 2, 1]);
   place(world, 'tree_grove', 110, 110);
   assert.deepEqual([state.metrics.pollution, state.metrics.happiness], [0, 83]);
-  assert.equal(world.demolish(world.entityAt(120, 115)).refund, 30);
+  assert.equal(world.demolish(world.entityAt(120, 115)).refund, 37.5);
   assert.equal(state.deforestationPollution, 2);
 });
 
 test('catalogue gates, cumulative rewards, placement cap and Plant XP', () => {
   const { game, world, state, levels } = boot();
   assert.equal(BUILDINGS.length, 22);
-  assert.deepEqual([1,2,3,4,5,6].map((n) => BUILDINGS.filter((d) => d.unlockLevel === n).length), [9,3,3,3,2,2]);
+  assert.equal(BUILDINGS.filter(d => d.unlockPopulation === 0).length, 8);
   assert.deepEqual(VEHICLES.map((v) => v.unlockLevel), [1,1,2,3,4,5,6,6]);
   assert.equal(world.place(defs.house_medium, 110, 100, 0).ok, false);
   assert.equal(state.xp, 0);
@@ -126,6 +127,7 @@ test('catalogue gates, cumulative rewards, placement cap and Plant XP', () => {
   game.sim.gainXp(415);
   assert.deepEqual(levels, [{ level: 2, bonus: 200 }, { level: 3, bonus: 300 }]);
   assert.deepEqual([state.money, state.level, state.xp, state.nextLevelXp], [before + 500, 3, 11, nextLevelXp(3)]);
+  state.peakPopulation = 60;
   place(world, 'hospital', 110, 100);
   assert.equal(world.validate(defs.oil, 120, 100, 0).ok, false);
 });
@@ -133,6 +135,7 @@ test('catalogue gates, cumulative rewards, placement cap and Plant XP', () => {
 // School was removed with GDD decision D5, so tick XP is 15% of gross income with no multiplier.
 test('economy event uses gross revenue, with minimum tick XP', () => {
   const { game, state, world } = boot('?notrees=1&level=4');
+  state.peakPopulation = 100;
   const ticks = [];
   game.bus.on('economy:tick', (e) => ticks.push(e));
   game.update(10000);
@@ -142,11 +145,12 @@ test('economy event uses gross revenue, with minimum tick XP', () => {
   const xp = state.xp;
   game.update(10000);
   assert.equal(state.xp - xp, 5);
-  assert.deepEqual(ticks.at(-1), { income: 30, net: 15, xp: 5 });
+  assert.deepEqual(ticks.at(-1), { income: 15, net: 0, xp: 5 });
 });
 
 test('save preserves committed nudge, trees, roads, grants and health without replaying rewards', () => {
   const { game, state, world, saves, storage } = boot('?notrees=1&level=3&energy=7');
+  state.peakPopulation = 100;
   assert.ok(world.placeRoad(26, 25).ok);
   const b = place(world, 'house_medium', 108, 100);
   assert.ok(world.rotate(b.id).ok); // west-facing, nudged
@@ -176,6 +180,7 @@ test('save preserves committed nudge, trees, roads, grants and health without re
   assert.deepEqual(overridden.levels, []);
   assert.ok(overridden.world.buildings.has(b.id));
   const fresh = boot('?cmd=clear&notrees=1&level=2&money=700#map', storage);
+  state.peakPopulation = 100;
   assert.equal(storage[SAVE_KEY], undefined);
   // T2-5: numeric overrides apply once and leave the URL with cmd=clear
   assert.equal(fresh.replaced, 'https://example.org/LarpYaso/?notrees=1#map');

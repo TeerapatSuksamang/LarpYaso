@@ -175,7 +175,7 @@ export class World {
   // options.anyFacing: accept any road-side contact (only for loading saves made before the facing rule).
   validate(def, x0, z0, rot = 0, ignoreId = 0, options = {}) {
     const g = this.grid;
-    if (!ignoreId && this.state.level < def.unlockLevel) return fail(`ปลดล็อกที่ Lv.${def.unlockLevel}`);
+    if (!ignoreId && this.state.peakPopulation < def.unlockPopulation) return fail(`ปลดล็อกที่ ${def.unlockPopulation} คน`);
     const { fw, fd } = this.footprint(def, rot);
     if (this.movingId != null && ignoreId !== this.movingId) return fail('กรุณาย้ายอาคารให้เสร็จก่อน');
     if (!Number.isInteger(rot) || rot < 0 || rot > 3) return fail('มุมหมุนไม่ถูกต้อง');

@@ -1,3 +1,4 @@
+import { POPULATION_CAP } from '../config/constants.js';
 import {
   MAIN_ROAD_BX_START, MAIN_ROAD_BX_END, MAIN_ROAD_BZ, PLANT_COUNT,
   ROAD_SIZE, SANDBOX_MONEY, SANDBOX_POWER, SMALL_ITEM_XP_CAP, TICK_MS, XP_SCALE, nextLevelXp,
@@ -40,6 +41,7 @@ function snapshot({ state: s, world }) {
     tick: s.tick, grantReadyTick: s.grantReadyTick, smallItemXp: s.smallItemXp,
     health: s.metrics.health, happiness: s.metrics.happiness,
     deforestationPollution: s.deforestationPollution, bonusPowerSupply: s.bonusPowerSupply, wasteBacklog: s.wasteBacklog,
+    peakPopulation: s.peakPopulation, completed: s.completed,
     growth: s.growth, residents: s.residents, arrivalProgress: s.arrivalProgress, xpMilestones: { ...s.xpMilestones },
     // City clock: completed ticks (above), time inside the current tick and the Day 1 origin.
     clock: { day: cityTime(s).day, tickMs: s.tickMs, originTick: s.clockOriginTick },
@@ -156,6 +158,10 @@ function restore(data, bus) {
   // Crossing and signal choices are additive: older saves get the defaults once at start.
   if (data.roadControls !== undefined) world.roadControls.load(data.roadControls);
   restoreGrowth(data, world);
+  const peak = data.peakPopulation ?? 0;
+  check(Number.isSafeInteger(peak) && peak >= 0);
+  state.peakPopulation = Math.max(state.residents, Math.min(peak, POPULATION_CAP));
+  state.completed = data.completed === true && state.peakPopulation === POPULATION_CAP;
   return world;
 }
 
@@ -165,7 +171,7 @@ function restoreGrowth(data, world) {
   const { state } = world;
   world.refreshStatus();
   const homes = world.list().filter((b) => b.active && BUILDING_BY_ID[b.defId].category === 'residential');
-  const capacity = homes.reduce((t, b) => t + BUILDING_BY_ID[b.defId].stats.pop, 0);
+  const capacity = Math.min(POPULATION_CAP, homes.reduce((t, b) => t + BUILDING_BY_ID[b.defId].stats.pop, 0));
   if (data.residents === undefined) {
     state.growth = true;
     state.residents = capacity;

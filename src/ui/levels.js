@@ -1,5 +1,4 @@
 import { VEHICLES } from '../config/constants.js';
-import { BUILDINGS } from '../data/buildings.js';
 import { fmt, h } from './dom.js';
 
 export function mountLevels({ bus, state, root }) {
@@ -23,7 +22,6 @@ export function mountLevels({ bus, state, root }) {
   function showNext() {
     if (dialog.open || !queue.length) return;
     const { level, bonus } = queue.shift();
-    const buildings = BUILDINGS.filter((b) => b.unlockLevel === level);
     const vehicles = VEHICLES.filter((v) => v.unlockLevel === level);
     const section = (label, names) => names.length ? h('section', {},
       h('h3', {}, label),
@@ -33,7 +31,6 @@ export function mountLevels({ bus, state, root }) {
       h('div', { class: 'level-star' }, '🌟'),
       h('h2', { id: 'level-heading' }, `เมืองเติบโตถึง Lv.${level} แล้ว!`),
       h('strong', { class: 'level-bonus' }, `รับเงินรางวัล +$${fmt(bonus)}`),
-      section('ปลดล็อกสิ่งปลูกสร้าง', buildings.map((b) => b.icon + ' ' + b.th)),
       section('ปลดล็อกยานพาหนะ', vehicles.map((v) => v.name)),
       h('button', { class: 'btn-s primary wide', onClick: () => dialog.close() }, 'สร้างเมืองต่อ'),
     ].filter(Boolean));

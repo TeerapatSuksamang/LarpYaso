@@ -22,7 +22,7 @@ export function mountHud({ bus, state, root, toggleObjectives, toggleAnalytics }
   const pop = h('strong');
   const balance = h('div', { class: 'pill balance', title: 'เงินและรายได้สุทธิต่อรอบ' },
     h('span', { class: 'ico' }, '💰'), h('div', {}, money, net));
-  const population = h('div', { class: 'pill population', title: 'ประชากร' },
+  const population = h('div', { class: 'pill population', title: 'เป้าหมายเมือง 1,000 คน' },
     h('span', { class: 'ico' }, '👥'), pop);
   const grant = h('button', {
     class: 'grant', hidden: true, onClick: () => bus.emit('cmd:grant'),

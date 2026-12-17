@@ -1,20 +1,11 @@
-# Little Big Earth — start menu and music on codex/game-polish
+# Little Big Earth · GDD 4.1 · 17 December 2026
+Branch `codex/game-polish`
 
-- UIManager mounts gameMenu.js and gameMenu.css. SaveManager distinguishes a restored city from a fresh one.
-- The HUD menu opens the pause screen. Continue restores the previous speed. New city requires confirmation.
-- src/audio/Music.js schedules an original eight-bar loop on SoundFx. Settings persists the music toggle separately.
-- Browser verified fresh start, in-game menu, saved city and persisted music preference. Run node --test and npm run build.
-- Competition win condition awaits owner choice. Physical speakers and phone testing remain pending.
-
-## Previous integration
-
-- Parents are master 2268493 and mix-update 0cc2a61. Owner requested completion of the pending merge.
-- Keep Update-2 rates, growth, XP scaling, city clock, road-facing placement, accounts, milestones and service vehicles.
-- src/main.js runs NpcSystem with NpcRenderer, DayNight with Atmosphere, SoundFx and master gestures. Parallel Mix implementations stay dormant.
-- The Mix HUD keeps the city clock, account report, objectives, settings, demand, crosswalks and touch confirmation.
-- ThumbnailBakery shares the main WebGL renderer. ScoreBreakdown feeds the Thai popovers.
-- PlantManager charges $2,500 through $20,000 via land accounts. Map signs grant 50 XP on purchase.
-- SaveManager consumes get with startup overrides and books grants in sandbox accounts. No XP from URL overrides.
-- Removed a duplicated trailing fragment from src/ui/report.js. Updated stale test expectations for Update-2.
-- Verify with node --test and npm run build. Browser checks covered night lighting, account report, sandbox credit, road thumbnail and crossing tool.
-- Physical phone and audio playback checks still pending. No publication requested.
+- Little_Big_Earth_GDD_EN.md pages 03–06, 09, 12 and 16 cover population, pricing, worked examples, HUD and checks.
+- src/data/buildings.js lists costs and minimum peak population. Game and World enforce gates, dock and demand show them.
+- src/config/constants.js sets tax at $0.50 per occupied bed and caps level rewards at $300. Vehicles still use level.
+- Growth and Simulation cap residents at 1,000. GameState and SaveManager persist peak and completion with schema 2.
+- At 1,000, city:won opens gameMenu. Continue saves and resumes. Finish saves and returns to the paused menu.
+- UI keeps time beside population and the five condition pills on the left. Objectives show progress toward 1,000.
+- Run node --test src/tests/*.test.js and npm run build. population.test.js checks the GDD catalogue, unlocks, growth, legacy saves and 1,020 beds.
+- Browser check at 1280×720 confirmed the clock, vertical pills and locked cards. Full-session balance and mobile device testing remain playtest items.
