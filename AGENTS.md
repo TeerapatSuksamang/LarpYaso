@@ -70,6 +70,7 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 - VehicleRoute plans resident and service trips by approach direction. Keep consecutive legs joined at the same curb. Traverse lane merges and turns at game speed. An opposite curb is a separate destination even within one road block.
 
 - Visible residents are representatives. They never add revenue, health, safety or tax, and a failed trip never removes income. They are not saved.
+- Draw unlocked VEHICLES without replacement in separate cycles for resident cars, resident motorcycles and visitor cars. Keep the model on same-mode reroutes and through visitor stops. Dedicated service vehicles retain their own bodies.
 - Draw limits come from `NPC_LIMITS` by population, interpolated, and never exceed the population. Zero population means empty streets.
 - NpcSystem time comes from the city clock (game seconds); Game advances it with `dtMs × speed`, so pause freezes everyone and 2× doubles movement and timers. Use the seeded RNG so tests stay deterministic.
 - Trips run door to door. `World.doorOf` gives the middle front cell on a road. `RoadNetwork.path` is a BFS over road blocks. Walk up to 3 blocks, motorcycle 4–7, car 8+, only with unlocked VEHICLES (`kind: car|moto`) and within the vehicle limit, otherwise walk. Children always walk. Pedestrians use the sidewalk (1.6 off centre) and vehicles drive on the left (0.6 off centre).

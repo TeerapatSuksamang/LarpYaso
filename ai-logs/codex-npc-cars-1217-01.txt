@@ -1,0 +1,6 @@
+Codex NPC cars - 17 December 2026
+Branch codex/npc-car-models
+Request: use the complete cars asset collection for random NPC vehicles.
+Result: seeded draws without replacement by unlocked type, visitor car models, stable same-mode reroutes and fallback while loading. Dedicated service bodies preserved.
+Verification: all eight models rendered in a temporary browser preview. All 171 tests and the production build passed in the shared workspace. The workspace included existing unrelated language and energy changes, excluded from this commit.
+Ready for Managers and Tester review. No merge or push.

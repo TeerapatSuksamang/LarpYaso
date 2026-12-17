@@ -71,6 +71,7 @@ export class NpcSystem {
     this.world = world;
     this.bus = bus;
     this.rand = mulberry32(seed);
+    this.vehicleDraws = new Map();
     this.agents = [];
     this.fleet = new ServiceFleet(this);
     this.traffic = new StreetTraffic(world, () => this.fleet.active.length
@@ -86,6 +87,7 @@ export class NpcSystem {
     bus.on('economy:tick', () => { this.onTick(); this.fleet.dispatch(); });
     bus.on('reset', () => {
       this.fleet.reset();
+      this.vehicleDraws.clear();
       this.agents = [];
       this.bubbles = [];
       this.lineAt = {};
@@ -378,23 +380,42 @@ export class NpcSystem {
   }
 
   // ---------- routes ----------
+  // Draw without replacement. Visitors have their own cycle so even a city with
+  // no long resident trips sees every unlocked car at the entrance.
+  pickVehicle(kind, pool = kind) {
+    const models = VEHICLES.filter(v => v.kind === kind && v.unlockLevel <= this.state.level);
+    if (!models.length) return null;
+    let draw = this.vehicleDraws.get(pool);
+    if (!draw?.remaining.length || draw.count !== models.length) {
+      draw = { remaining: models, count: models.length, last: draw?.last };
+      this.vehicleDraws.set(pool, draw);
+    }
+    const options = draw.remaining.length > 1
+      ? draw.remaining.filter(v => v !== draw.last) : draw.remaining;
+    draw.last = options[Math.floor(this.rand() * options.length)];
+    draw.remaining.splice(draw.remaining.indexOf(draw.last), 1);
+    return draw.last.modelPath;
+  }
+
   // Door to door along the road graph. Points carry ride=true where a vehicle is drawn.
-  route(a, from, to) {
+  route(a, from, to, previous = null) {
     const blocks = this.world.roads.path(from, to);
     if (!blocks) return null;
-    let mode = a.child ? 'walk' : travelMode(blocks.length - 1);
-    let vehicle = null;
+    const mode = a.child ? 'walk' : travelMode(blocks.length - 1);
     if (mode !== 'walk') {
       const lim = this.limits ?? npcLimits(this.state.metrics.population);
       const busy = this.agents.filter((x) => x !== a && x.state === 'travel' && x.mode === mode).length;
-      const models = VEHICLES.filter((v) => v.kind === mode && v.unlockLevel <= this.state.level);
-      if (busy >= (mode === 'car' ? lim.cars : lim.motos) || !models.length) mode = 'walk';
-      else vehicle = models[Math.floor(this.rand() * models.length)].modelPath;
+      if (busy < (mode === 'car' ? lim.cars : lim.motos)) {
+        const ride = this.rideRoute(from, to);
+        if (!ride) return null;
+        const vehicle = previous?.mode === mode ? previous.vehicle : this.pickVehicle(mode);
+        if (vehicle) return Object.assign(ride, { mode, vehicle });
+      }
     }
-    const r = mode === 'walk' ? this.walkRoute(blocks, from, to) : this.rideRoute(from, to);
+    const r = this.walkRoute(blocks, from, to);
     if (!r) return null;
-    r.mode = mode;
-    r.vehicle = vehicle;
+    r.mode = 'walk';
+    r.vehicle = null;
     return r;
   }
 
@@ -561,7 +582,7 @@ export class NpcSystem {
       return this.changed(a);
     }
     if (!r.rerouted && door && (dest.active || dest.id === a.homeId)) {
-      const next = this.route(a, { ...here, x: a.pos.x, z: a.pos.z }, door);
+      const next = this.route(a, { ...here, x: a.pos.x, z: a.pos.z }, door, r);
       if (next) {
         next.rerouted = true;
         a.route = next;

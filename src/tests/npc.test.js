@@ -4,7 +4,8 @@ import { EventBus } from '../core/EventBus.js';
 import { Game } from '../core/Game.js';
 import { npcLimits, travelMode } from '../core/NpcSystem.js';
 import { BUILDING_BY_ID as defs } from '../data/buildings.js';
-import { ROAD_SIZE } from '../config/constants.js';
+import { ROAD_SIZE, VEHICLES } from '../config/constants.js';
+import { readdirSync } from 'node:fs';
 
 // Residents (GDD p.10–11): representatives only, routed door to door over the road graph.
 
@@ -42,6 +43,29 @@ test('draw limits follow the GDD table and never exceed the population', () => {
   assert.equal(npcLimits(30).walkers, 7);
   assert.equal(npcLimits(1).walkers, 1);
   assert.deepEqual([1, 3, 4, 7, 8, 20].map(travelMode), ['walk', 'walk', 'moto', 'moto', 'car', 'car']);
+});
+
+test('resident trips draw all unlocked car and motorcycle files once per cycle', () => {
+  const { npcs, state } = city();
+  npcs.limits = npcLimits(100);
+  const from = { bx: 21, bz: 24, x: 86, z: 100 };
+  const trip = bx => npcs.route({ child: false }, from, { bx, bz: 24, x: bx * 4 + 2, z: 100 });
+  const seen = new Set();
+  for (let level = 1; level <= 6; level++) {
+    state.level = level;
+    for (const [kind, bx] of [['car', 30], ['moto', 26]]) {
+      const paths = VEHICLES.filter(v => v.kind === kind && v.unlockLevel <= level).map(v => v.modelPath);
+      const first = paths.map(() => trip(bx).vehicle);
+      const second = paths.map(() => trip(bx).vehicle);
+      if (paths.length > 1) assert.notEqual(first.at(-1), second[0]);
+      assert.deepEqual(first.sort(), paths.sort());
+      assert.deepEqual(second.sort(), paths);
+      first.forEach(path => seen.add(path));
+    }
+  }
+  for (const file of readdirSync('public/assets/models/cars').filter(f => f.endsWith('.glb'))) {
+    assert.ok(seen.has('cars/' + file), file);
+  }
 });
 
 test('no residents appear while the population is zero', () => {
@@ -83,7 +107,7 @@ test('a resident leaves home, works, shops and returns home, hidden indoors', ()
   assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < seen.lastIndexOf(`home:${home.id}`), seen.join(' → '));
 });
 
-test('removing a road mid-trip reroutes once around the gap', () => {
+for (const mode of ['walk', 'car']) test('removing a road reroutes once by ' + mode, () => {
   const { game, world, npcs } = city();
   for (const bz of [25, 26, 27]) {
     assert.ok(world.placeRoad(36, bz).ok);
@@ -94,15 +118,21 @@ test('removing a road mid-trip reroutes once around the gap', () => {
   game.update(100);
   const a = npcs.agents[0];
   a.child = false;
+  npcs.limits.cars = mode === 'car' ? 1 : 0;
+  a.timer = 0;
   assert.ok(runUntil(game, () => a.state === 'travel' && a.destId === factory.id));
-  const gap = (p) => Math.floor(p.x / ROAD_SIZE) === 36 && Math.floor(p.z / ROAD_SIZE) === 25;
-  assert.ok(a.route.points.some(gap), 'the shortest route uses block 36,25');
-  const r = world.demolish({ kind: 'road', bx: 36, bz: 25 });
+  const bx = mode === 'car' ? 37 : 36; // Cars approach the factory on the opposite curb.
+  const gap = (p) => Math.floor(p.x / ROAD_SIZE) === bx && Math.floor(p.z / ROAD_SIZE) === 25;
+  assert.ok(a.route.points.some(gap));
+  const vehicle = a.vehicle;
+  assert.equal(a.mode, mode);
+  const r = world.demolish({ kind: 'road', bx, bz: 25 });
   assert.ok(r.ok, r.reason);
   game.update(100);
   assert.equal(a.state, 'travel');
   assert.equal(a.destId, factory.id);
   assert.ok(a.route.rerouted);
+  assert.equal(a.vehicle, vehicle);
   assert.ok(!a.route.points.some(gap));
   assert.ok(runUntil(game, () => a.state === 'inside' && a.at === factory.id));
 });

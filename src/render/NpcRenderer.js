@@ -90,7 +90,10 @@ export class NpcRenderer {
     this.assets = assets;
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.fleet = new FleetRenderer(this.group);
+    this.fleet = new FleetRenderer(this.group, path => {
+      const proto = this.protos.get(path);
+      return proto ? fit(proto, LENGTH.car, true) : null;
+    });
     this.items = new Map(); // agent id -> {person, vehicle, vehicleKey}
     this.protos = new Map(); // look or modelPath -> Object3D
     for (const look of LOOKS) this.load(look, `humans/${look}.glb`);

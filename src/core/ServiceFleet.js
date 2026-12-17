@@ -124,6 +124,7 @@ export class ServiceFleet {
     }
     const a = this.pool.pop() ?? {};
     Object.assign(a, { id: -1 - Object.keys(FLEET).indexOf(kind), kind, service: true,
+      vehicle: kind === 'visitor' ? this.npcs.pickVehicle('car', 'visitor') : null,
       mode: 'car', itinerary, doors, legs, patient, index: 0, dwell: 0, waitingAt: null,
       riding: false, heading: 0, route: null, pos: legs[0].points[0], roadVersion: this.world.roads.version });
     this.active.push(a);

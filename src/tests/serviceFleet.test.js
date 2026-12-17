@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { Game } from '../core/Game.js';
 import { EventBus } from '../core/EventBus.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
-import { FLEET, FLEET_LIMIT } from '../config/constants.js';
+import { FLEET, FLEET_LIMIT, VEHICLES } from '../config/constants.js';
 import { FleetRenderer } from '../render/FleetRenderer.js';
+import { NpcRenderer } from '../render/NpcRenderer.js';
 import { vehicleRoute } from '../core/VehicleRoute.js';
 
 function city(types) {
@@ -177,6 +178,50 @@ test('empty streets without residents, pause freezes a dispatched vehicle and re
   assert.ok(Math.abs(Math.hypot(a.pos.x - pos.x, a.pos.z - pos.z) - FLEET.police.speed * .2) < 1e-6);
   game.reset();
   assert.equal(fleet.active.length, 0);
+});
+
+test('visitors use unlocked car assets, including late loads and reused fleet slots', async () => {
+  const { npcs, fleet, buildings, state } = city(['house_small', 'grocery']);
+  const loads = new Map();
+  const renderer = new NpcRenderer(new THREE.Group(), npcs, {
+    ensure: ({ modelPath }) => new Promise(resolve => loads.set(modelPath, resolve)),
+  });
+  const cars = VEHICLES.filter(v => v.kind === 'car').map(v => v.modelPath);
+  const start = () => {
+    assert.ok(fleet.start('visitor', 'entrance', [buildings[1].id]));
+    const a = fleet.active[0];
+    a.riding = true;
+    renderer.update();
+    return a;
+  };
+  state.level = 1;
+  const first = start();
+  assert.equal(first.vehicle, cars[0]);
+  const fallback = renderer.fleet.items.get(first.id);
+  assert.ok(fallback.isMesh);
+  for (const path of cars) {
+    const proto = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2));
+    proto.name = path;
+    loads.get(path)(proto);
+  }
+  await Promise.resolve();
+  first.riding = false;
+  first.index = 1;
+  renderer.update();
+  assert.equal(fallback.parent, null);
+  assert.ok(renderer.fleet.items.get(first.id).getObjectByName(first.vehicle));
+  fleet.finish(first, true);
+  state.level = 6;
+  const seen = new Set();
+  for (const _ of cars) {
+    const a = start();
+    assert.ok(renderer.fleet.items.get(a.id).getObjectByName(a.vehicle));
+    seen.add(a.vehicle);
+    fleet.finish(a, true);
+  }
+  assert.deepEqual(seen, new Set(cars));
+  assert.ok(fleet.start('police', buildings[0].id, [buildings[1].id]));
+  assert.equal(fleet.active[0].vehicle, null);
 });
 
 test('all seven vehicle bodies are bounded, reusable and pickable', () => {

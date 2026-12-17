@@ -74,20 +74,40 @@ export function makeFleetBody(kind) {
 }
 
 export class FleetRenderer {
-  constructor(group) {
+  constructor(group, makeVisitor = () => null) {
     this.group = group;
+    this.makeVisitor = makeVisitor;
+    this.bodies = new Map(); // One reusable body per service kind or visitor model.
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 });
     this.items = new Map();
+  }
+
+  body(a) {
+    if (a.kind === 'visitor' && a.vehicle) {
+      if (this.bodies.has(a.vehicle)) return this.bodies.get(a.vehicle);
+      const car = this.makeVisitor(a.vehicle);
+      if (car) {
+        this.bodies.set(a.vehicle, car);
+        return car;
+      }
+    }
+    if (this.bodies.has(a.kind)) return this.bodies.get(a.kind);
+    const mesh = new THREE.Mesh(makeFleetBody(a.kind), this.material);
+    mesh.castShadow = true;
+    this.bodies.set(a.kind, mesh);
+    return mesh;
   }
 
   update(active) {
     for (const mesh of this.items.values()) mesh.visible = false;
     for (const a of active) {
       if (!a.riding && !a.index) continue;
-      let mesh = this.items.get(a.id);
-      if (!mesh) {
-        mesh = new THREE.Mesh(makeFleetBody(a.kind), this.material);
-        mesh.castShadow = true;
+      // The visitor keeps one id across trips. Swap the body when a new car
+      // arrives or its GLB finishes loading, including during a stop.
+      const previous = this.items.get(a.id);
+      const mesh = this.body(a);
+      if (mesh !== previous) {
+        if (previous) this.group.remove(previous);
         this.items.set(a.id, mesh);
         this.group.add(mesh);
       }
