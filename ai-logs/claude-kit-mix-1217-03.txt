@@ -1,0 +1,6 @@
+Session: claude-kit-mix-1217-03 (branch codex/game-polish)
+Task: audit, bug hunt, GLB manifest.
+Baseline: 159 tests pass. Final: 165 tests pass, vite build ok.
+Changes: src/data/modelManifest.js (new), AssetManager (single fetch per URL, empty-scene guard), CitizenSystem/NpcRenderer use manifest, src/tests/assetManifest.test.js (new), PROGRESS.md.
+Probed corrupt saves: no crashes.
+Not done: browser QA, listener-leak audit, mobile review.

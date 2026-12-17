@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { HUMAN_PATHS } from '../data/modelManifest.js';
 import {
   bfsRoute, citizenSpeedFactor, citizenTarget, MAX_CITIZENS, ObjectPool, smoothstep,
 } from './crowdMath.js';
@@ -9,7 +10,7 @@ import {
 } from './laneMath.js';
 import { Y } from './Surfaces.js';
 
-const HUMANS = ['humans/boy.glb', 'humans/girl.glb', 'humans/man.glb', 'humans/woman.glb'];
+const HUMANS = HUMAN_PATHS;
 const HUMAN_HEIGHT = 1.05;
 const WALK_Y = Y.walk;
 const DESTINATIONS = new Set(['commercial', 'industrial', 'services']);

@@ -16,6 +16,7 @@ export class AssetManager {
   constructor() {
     this.loader = new GLTFLoader();
     this.pending = new Map(); // id -> Promise<Object3D|null>
+    this.byUrl = new Map(); // url -> Promise<Object3D|null> (one fetch per file, shared by every id)
     this.protos = new Map(); // id -> Object3D (only when a real .glb was loaded)
     this.windowMats = new Set(); // GLB materials named glass/window, lit at night
     this.windowGlow = 0;
@@ -48,6 +49,13 @@ export class AssetManager {
     if (!def.modelPath) return null;
     const url = MODEL_URL(def.modelPath);
     if (builtModels && !builtModels.has(url)) return null;
+    if (!this.byUrl.has(url)) this.byUrl.set(url, this.fetchModel(url).catch(() => null));
+    const proto = await this.byUrl.get(url);
+    if (proto) this.protos.set(def.id, proto);
+    return proto;
+  }
+
+  async fetchModel(url) {
     // A dev/static server may answer 200 + index.html for unknown paths, so check the content type.
     const head = await fetch(url, { method: 'HEAD' });
     if (!head.ok) return null;
@@ -56,7 +64,6 @@ export class AssetManager {
     const gltf = await this.loader.loadAsync(url);
     const proto = gltf.scene;
     this.prepare(proto);
-    this.protos.set(def.id, proto);
     return proto;
   }
 
@@ -103,6 +110,7 @@ export class AssetManager {
     wrap.name = `glb_${def.id}`;
     wrap.add(obj);
     let box = new THREE.Box3().setFromObject(obj);
+    if (box.isEmpty()) return wrap; // empty scene: nothing to fit, avoid NaN/Infinity transforms
     const size = box.getSize(new THREE.Vector3());
     const s = Math.min((def.w * CELL_UNIT * MODEL_FIT) / (size.x || 1), (def.d * CELL_UNIT * MODEL_FIT) / (size.z || 1));
     obj.scale.multiplyScalar(s);

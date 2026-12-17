@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { VEHICLES } from '../config/constants.js';
+import { HUMAN_MODELS } from '../data/modelManifest.js';
 import { FleetRenderer } from './FleetRenderer.js';
 import { Y } from './Surfaces.js';
 
 // Draws the representative residents from NpcSystem: a person while walking, a vehicle while
 // riding (never both). Optional GLBs: humans/<look>.glb and the VEHICLES model paths.
 // Models face +Z; they are scaled by height (people) or length (vehicles).
-const LOOKS = ['man', 'woman', 'boy', 'girl'];
+const LOOKS = HUMAN_MODELS.map((h) => h.id);
 const HEIGHT = { man: 0.78, woman: 0.74, boy: 0.56, girl: 0.54 };
 const LENGTH = { car: 1.55, moto: 0.95 };
 const SHIRTS = [0xff8a80, 0x82b1ff, 0xffd180, 0xa5d6a7, 0xce93d8, 0x80deea];
