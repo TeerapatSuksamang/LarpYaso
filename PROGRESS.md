@@ -1,11 +1,10 @@
-# Little Big Earth · GDD 4.1 · 17 December 2026
-Branch `codex/game-polish`
+# Little Big Earth · Parks, bridges and tool selection
+Branch `codex/game-polish` · 17 December 2026
 
-- Little_Big_Earth_GDD_EN.md pages 03–06, 09, 12 and 16 cover population, pricing, worked examples, HUD and checks.
-- src/data/buildings.js lists costs and minimum peak population. Game and World enforce gates, dock and demand show them.
-- src/config/constants.js sets tax at $0.50 per occupied bed and caps level rewards at $300. Vehicles still use level.
-- Growth and Simulation cap residents at 1,000. GameState and SaveManager persist peak and completion with schema 2.
-- At 1,000, city:won opens gameMenu. Continue saves and resumes. Finish saves and returns to the paused menu.
-- UI keeps time beside population and the five condition pills on the left. Objectives show progress toward 1,000.
-- Run node --test src/tests/*.test.js and npm run build. population.test.js checks the GDD catalogue, unlocks, growth, legacy saves and 1,020 beds.
-- Browser check at 1280×720 confirmed the clock, vertical pills and locked cards. Full-session balance and mobile device testing remain playtest items.
+- src/data/buildings.js and src/core/World.js allow park rotation on any connected edge. Visitors use a real road edge. Other buildings retain front checks.
+- src/core/RoadNetwork.js derives bridge spans when attaching roads. Saves need no additional data. The $10 charge and 75% refund still apply.
+- src/render/RoadRenderer.js draws stone piers and double rails around exposed bridge sides. TrafficLights.js removes curb sprites and keeps vehicle lights.
+- src/ui/dock.js, demand.js, UIManager.js, styles.css and src/input/InputController.js reset stale tools, paint strokes and previews. Zoom and rotation preserve placement.
+- GDD pages 03, 11, 12 and 16 describe updated rules. The 1,000-resident goal and economy from 4.1 are unchanged.
+- Verify with node --test src/tests/*.test.js and npm run build. New checks in parksBridges.test.js and touch.test.js.
+- Browser checks at 1280×720 covered pan → housing, house → roads, dragging a road across water, and zooming in on the railings.

@@ -20,7 +20,7 @@ export class RoadNetwork {
   constructor(grid, plants) {
     this.grid = grid;
     this.plants = plants;
-    this.blocks = new Map(); // key -> {bx, bz, arch: null|'entrance'|'exit'}
+    this.blocks = new Map(); // key -> {bx, bz, arch: null|'entrance'|'exit', bridge}
     this.mouths = []; // open dead-end continuation blocks [{bx,bz}]
     this.version = 0;
     this.seed();
@@ -56,9 +56,14 @@ export class RoadNetwork {
     this.version++;
   }
 
+  // Derived on attachment, including save restoration. The river mask stays intact below the deck.
+  spansWater(bx, bz) {
+    return !this.grid.rectEvery(bx * ROAD_SIZE, bz * ROAD_SIZE, ROAD_SIZE, ROAD_SIZE, i => !this.grid.river[i]);
+  }
+
   // low-level: add block + mark occupancy
   attach(bx, bz, arch = null) {
-    this.blocks.set(this.key(bx, bz), { bx, bz, arch });
+    this.blocks.set(this.key(bx, bz), { bx, bz, arch, bridge: this.spansWater(bx, bz) });
     this.grid.fillRect(bx * ROAD_SIZE, bz * ROAD_SIZE, ROAD_SIZE, ROAD_SIZE, -1);
   }
 
@@ -91,7 +96,7 @@ export class RoadNetwork {
     let touching = false;
     for (const [dx, dz] of DIRS) if (this.has(bx + dx, bz + dz)) touching = true;
     if (!touching) return { ok: false, reason: 'ถนนต้องเชื่อมต่อกับเครือข่ายถนนเดิม' };
-    return { ok: true };
+    return { ok: true, bridge: this.spansWater(bx, bz) };
   }
 
   place(bx, bz) {

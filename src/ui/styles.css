@@ -281,7 +281,7 @@ kbd {
 .tab-ico { font-size: 26px; filter: drop-shadow(0 2px 0 #80532930); line-height: 1.1; }
 .tool { width: 62px; background: linear-gradient(#fffdf6,#e4e9f2); --lip: #78685c; }
 .tool[data-tool="bulldoze"][aria-pressed="true"] { background: #ffb69a; --lip: #b14d2d; }
-.cat[aria-expanded="true"], .tile[aria-pressed="true"] {
+.cat.current, .tile[aria-pressed="true"] {
   --lip: #b5681d;
   border-color: #fffbd4;
   background: linear-gradient(#fff5a3, #ffc44a);
@@ -301,11 +301,12 @@ kbd {
   background: linear-gradient(#cceff5, #effbd7 63%, #fff9e6 64%);
   border: 3px solid #fffbee;
 }
-.tile:disabled {
+.tile[aria-disabled="true"] {
+  cursor: not-allowed;
   background: linear-gradient(#dddfea, #ebe8df 63%, #f7f3e7 64%);
   opacity: 1;
 }
-.tile:disabled img { filter: saturate(.65); }
+.tile[aria-disabled="true"] img { filter: saturate(.65); }
 .badge, .lock, .tile-price {
   font-size: 11px;
   font-weight: 600;

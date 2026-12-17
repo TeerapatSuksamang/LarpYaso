@@ -58,6 +58,7 @@ export class InputController {
     });
 
     this.bus.on('tool:changed', ({ tool }) => {
+      this.paint = null;
       this.pending = null;
       if (!(tool.type === 'build' && this.currentDef()?.isRoad)) this.roadPaint = false;
       this.updateCursor();
@@ -155,7 +156,7 @@ export class InputController {
       pend.rect = { x: p.x0, z: p.z0, w: p.fw, d: p.fd };
       pend.ok = p.v.ok;
       this.overlay.setGhost({ ...p, valid: p.v.ok });
-      if (p.v.ok) this.setHint(`${def.th} ${p.fw}×${p.fd} — ${again} เพื่อ${pend.kind === 'move' ? 'ย้าย' : 'วาง'}${def.isRoad ? '' : ' · ↻ หมุน'}`, 'ok');
+      if (p.v.ok) this.setHint(`${p.v.bridge ? 'สะพานข้ามแม่น้ำ' : def.th} ${p.fw}×${p.fd} — ${again} เพื่อ${pend.kind === 'move' ? 'ย้าย' : 'วาง'}${def.isRoad ? '' : ' · ↻ หมุน'}`, 'ok');
       else this.setHint(p.v.reason, 'err');
     } else if (def && this.pointer.inside && this.ground) {
       const p = this.placementAt(def);
@@ -164,7 +165,7 @@ export class InputController {
         const tap = this.touchLike ? 'แตะเพื่อดูตัวอย่าง' : 'คลิกเพื่อวาง';
         const extra = def.isRoad ? (this.touchLike ? (this.roadPaint ? 'ลากนิ้วเพื่อวาดถนน' : `${tap} · เปิด 🖌️ เพื่อลากวาด`) : 'คลิกหรือลากเพื่อวาดต่อเนื่อง')
           : tool.type === 'move' ? `ย้ายฟรี · ${tap} · R หมุน · Esc หรือ ✕ เพื่อยกเลิก` : `${tap} · R หมุน`;
-        this.setHint(`${def.th} ${p.fw}×${p.fd} — ${extra}`, 'ok');
+        this.setHint(`${p.v.bridge ? 'สะพานข้ามแม่น้ำ' : def.th} ${p.fw}×${p.fd} — ${extra}`, 'ok');
       } else {
         this.setHint(p.v.reason, 'err');
       }
@@ -271,6 +272,7 @@ export class InputController {
     const tool = this.state.tool;
     const btn = this.overlay.hitButton(this.pointer.x, this.pointer.y, this.sceneMgr);
     if (btn >= 0) {
+      this.game.setTool('select');
       this.game.unlockPlant(btn);
       return;
     }

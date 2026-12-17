@@ -11,6 +11,11 @@ const DIRS = [
 const CAP = ROAD_BLOCKS_X * ROAD_BLOCKS_Z;
 
 const STREET = [new THREE.Color(0xe8a87c), new THREE.Color(0xdf9a6c)]; // warm terracotta, alternating per block
+const BRIDGE = new THREE.Color(0xb77d5d);
+const PARTS_PER_SIDE = 11; // four pier sections, skirt, four balusters and two rails
+const STONE = new THREE.Color(0x65788b);
+const TRIM = new THREE.Color(0xffe4ad);
+const RAIL = new THREE.Color(0x287985);
 const SIDEWALK = 0xfbf3e4; // cream curb
 const STRIPE = 0xfffaf0;
 const DASH = 0xfff1cf;
@@ -41,6 +46,15 @@ export class RoadRenderer {
     this.walk = mk(SIDEWALK, CAP * 8, true);
     this.stripe = mk(STRIPE, CAP * 16);
     this.dash = mk(DASH, CAP * 4);
+    // Reserve only as many spans as can intersect the static river mask.
+    let spans = 0;
+    if (world.roads.spansWater) {
+      for (let z = 0; z < ROAD_BLOCKS_Z; z++) for (let x = 0; x < ROAD_BLOCKS_X; x++) {
+        if (world.roads.spansWater(x, z)) spans++;
+      }
+    }
+    this.bridge = mk(0xffffff, Math.max(1, spans * 4 * PARTS_PER_SIDE), true);
+    this.bridge.count = 0;
     this.dummy = new THREE.Object3D();
   }
 
@@ -52,12 +66,35 @@ export class RoadRenderer {
     mesh.setMatrixAt(i, d.matrix);
   }
 
+  // Keep the driving and walking surfaces continuous. Only exposed sides get
+  // pilings and rails, so extending a span or joining a bend opens the way.
+  bridgeSide(cx, cz, dx, dz) {
+    const part = (color, along, out, bottom, length, width, height) => {
+      const i = this.bridge.count++;
+      this.put(this.bridge, i, cx + dx * out + dz * along, bottom, cz + dz * out + dx * along,
+        dx ? width : length, height, dx ? length : width);
+      this.bridge.setColorAt(i, color);
+    };
+    // Stone pier and projecting footing, capped in sandstone.
+    part(STONE, 0, 2, 0, 0.76, 0.56, 0.29);
+    part(TRIM, 0, 2, 0.29, 0.62, 0.46, 0.1);
+    part(STONE, 0, 2, 0.39, 0.38, 0.36, 0.81);
+    part(TRIM, 0, 2, 1.2, 0.5, 0.47, 0.14);
+    part(STONE, 0, 2, 0.01, ROAD_SIZE, 0.13, WALK_H - 0.02);
+    for (const offset of [-1.5, -0.75, 0.75, 1.5]) {
+      part(RAIL, offset, 1.96, WALK_H, 0.1, 0.1, 0.63);
+    }
+    part(RAIL, 0, 1.96, WALK_H + 0.22, ROAD_SIZE, 0.09, 0.08);
+    part(TRIM, 0, 1.96, WALK_H + 0.63, ROAD_SIZE, 0.15, 0.12);
+  }
+
   sync() {
     const roads = this.world.roads;
     const controls = this.world.roadControls;
     const version = `${roads.version}|${controls?.version}`;
     if (version === this.seenVersion) return;
     this.seenVersion = version;
+    this.bridge.count = 0;
     let ns = 0;
     let nw = 0;
     let nz = 0;
@@ -65,7 +102,7 @@ export class RoadRenderer {
     for (const b of roads.blocks.values()) {
       const cx = b.bx * ROAD_SIZE + ROAD_SIZE / 2;
       const cz = b.bz * ROAD_SIZE + ROAD_SIZE / 2;
-      const color = STREET[(b.bx + b.bz) & 1];
+      const color = b.bridge ? BRIDGE : STREET[(b.bx + b.bz) & 1];
       const addStreet = (x, z, sx, sz) => {
         this.put(this.street, ns, x, 0, z, sx, STREET_H, sz);
         this.street.setColorAt(ns, color);
@@ -91,6 +128,7 @@ export class RoadRenderer {
             this.put(this.dash, nd++, cx + dx * 1.35, Y.marking, cz + dz * 1.35, horiz ? 0.55 : 0.12, 0.015, horiz ? 0.12 : 0.55);
           }
         } else {
+          if (b.bridge) this.bridgeSide(cx, cz, dx, dz);
           // closed side: fill only the gap between corners
           const px = cx + dx * (HALF + band / 2);
           const pz = cz + dz * (HALF + band / 2);
@@ -109,6 +147,7 @@ export class RoadRenderer {
       }
     }
     for (const [m, n] of [
+      [this.bridge, this.bridge.count],
       [this.street, ns],
       [this.walk, nw],
       [this.stripe, nz],
@@ -117,6 +156,7 @@ export class RoadRenderer {
       m.count = n;
       m.instanceMatrix.needsUpdate = true;
     }
+    if (this.bridge.instanceColor) this.bridge.instanceColor.needsUpdate = true;
     if (this.street.instanceColor) this.street.instanceColor.needsUpdate = true;
   }
 }

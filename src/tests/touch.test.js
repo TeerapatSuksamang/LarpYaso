@@ -232,3 +232,31 @@ test('move: a drag never drops the building and ✕ restores it', () => {
   assert.equal(r.state.tool.type, 'select');
   assert.deepEqual([b.x0, b.z0], [110, 100], 'the committed record is restored');
 });
+
+test('one continuous road drag crosses the river, and changing tools stops painting', () => {
+  const r = rig();
+  r.tool('build', 'road');
+  r.ev('pointerdown', 110, 102);
+  r.ev('pointermove', 110, 150);
+  const spans = [...r.world.roads.blocks.values()].filter(b => b.bridge);
+  assert.ok(spans.length >= 2);
+  assert.equal(r.world.roads.get(27, 37).bridge, false);
+  assert.equal(r.world.roads.path({ bx: 27, bz: 24 }, { bx: 27, bz: 37 }).length, 14);
+  r.tool('pan');
+  r.ev('pointermove', 110, 154);
+  r.ev('pointerup', 110, 154);
+  assert.equal(r.world.roads.has(27, 38), false);
+  assert.equal(r.overlay.ghost, null);
+});
+
+test('switching tools clears a touch preview before another confirmation', () => {
+  const r = rig();
+  r.tool('build', 'house_small');
+  r.tap(106, 102, r.touch);
+  assert.ok(r.ui().pending);
+  r.tool('select');
+  r.bus.emit('cmd:confirm');
+  assert.equal(r.ui().pending, null);
+  assert.equal(r.world.buildings.size, 0);
+  assert.equal(r.overlay.ghost, null);
+});

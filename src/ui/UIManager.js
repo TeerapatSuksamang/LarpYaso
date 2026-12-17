@@ -38,6 +38,12 @@ export class UIManager {
     mountControls({ bus, state, root, stack });
     mountDock({ bus, state, el: stack, demand: mountDemand({ bus, state }) });
 
+    // HUD and panel actions release held items. Placement, zoom and map interactions keep them.
+    root.addEventListener('click', (event) => {
+      if (!event.target.closest('button, .pill') ||
+          event.target.closest('.tray, .preview, .action-bar, .zoom-ctl, .dock, .demand-panel')) return;
+      if (state.tool.type !== 'select') bus.emit('cmd:selectTool', { type: 'select' });
+    }, true);
     mountReport({ bus, state, root }); // daily report: clock or cash pill opens it
     this.inspector = mountInspector({ bus, root });
     this.bubbles = mountBubbles({ root });

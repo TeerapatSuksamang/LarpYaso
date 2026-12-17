@@ -73,7 +73,9 @@ The proposed starting map is a flat 16 × 16 grid viewed from an isometric angle
 
 ## Roads and special placement rules
 
-Roads connect in four directions. Place entrances on tile edges so residents can reach them. In the prototype, disconnected buildings still operate and display a prompt to add a path. Mandatory citywide connectivity can come later.
+Roads connect in four directions. Buildings need at least one cell of shared frontage on a road. Parks accept road contact on any side. The player may rotate a park freely and visitors use an adjoining sidewalk. Decorative trees need no road. Other buildings must face the road. Preserve access when removing roads.
+
+Each 4×4 road block touching water inside its footprint automatically becomes a bridge. Charge the same $10 and keep the usual refund. Add stone piers and double rails along exposed sides, leaving links to other road blocks open. Preserve the water underneath when building, saving or removing a bridge.
 
 On maps with rivers, the proposed rule requires one side of a dam to touch a river. Waive this rule on prototype maps without water and notify the team. Every building in the menu must have a valid placement somewhere on the map.
 
@@ -530,17 +532,17 @@ Pedestrians follow the sidewalk to the nearest marked crossing on a viable route
 
 ### Pedestrian signals at every crosswalk
 
-Add a pair of pedestrian signals automatically with every marked crossing, including manually placed crossings on straight roads. Place one on each curb facing people waiting opposite. Both show the same state. Use a distinct standing or walking figure as well as color. Keep the symbols readable at night and from all camera angles. Removing a crossing removes its pair after anyone already crossing reaches the sidewalk. Restoring the stripes restores the pair. Shared crossings have only one pair.
+Use internal stop, walk and clearance phases at marked crossings. Keep the stripes and vehicle lights visible. Omit floating pedestrian signs and countdowns.
 
-| Display | Pedestrian behavior | Vehicle behavior |
+| Phase | Pedestrian behavior | Vehicle behavior |
 | --- | --- | --- |
-| Red standing figure | Wait on the sidewalk. The first arrival automatically requests a crossing for the group. | Follow normal priority until the crossing is reserved. |
-| Green walking figure | Start crossing during the 3-second walk interval. | Hold all conflicting traffic behind the stripes, including turning vehicles. |
-| Red standing figure with a countdown | No new starts. Finish crossing at normal walking speed. | Wait until the countdown ends and the last pedestrian clears both lanes. |
+| Stop | Wait on the sidewalk. The first arrival automatically requests a crossing for the group. | Follow normal priority until the crossing is reserved. |
+| Walk | Start crossing during the 3-second walk interval. | Hold all conflicting traffic behind the stripes, including turning vehicles. |
+| Clearance | No new starts. Finish crossing at normal walking speed. | Wait until the countdown ends and the last pedestrian clears both lanes. |
 
 At a junction with vehicle lights, serve pending requests in the pedestrian phase below. Keep pedestrian signals red during vehicle green, amber and clearance. A red light for one road alone does not authorize a crossing. Start the walk interval only after all conflicting lanes have stopped and the crossing is clear. A shared crossing needs clearance from both junctions.
 
-On a straight road or at a three-way junction with vehicle lights off, the pedestrian signals still work. A request makes approaching drivers yield at the stripes. Allow vehicles already committed to pass, then show the green walking figure when both lanes are clear. Hold only movements that conflict with the crossing. Between groups, let one waiting vehicle through before serving the next request. Do not add vehicle lights to a straight road or override the player's junction choice.
+On a straight road or at a three-way junction with vehicle lights off, the pedestrian signals still work. A request makes approaching drivers yield at the stripes. Allow vehicles already committed to pass, then start the walk phase when both lanes are clear. Hold only movements that conflict with the crossing. Between groups, let one waiting vehicle through before serving the next request. Do not add vehicle lights to a straight road or override the player's junction choice.
 
 Set the clearance countdown from the remaining distance and walking speed of the last person due to finish, rounding up to whole game seconds. Keep new arrivals waiting for the next group. Cancel an unserved request if the queue empties. In the traffic view, show the pedestrian queue, signal state and remaining clearance time. Label a vehicle queue held by this phase as waiting for pedestrians. Include its delay in the normal congestion thresholds.
 
@@ -628,7 +630,7 @@ Aim for a first-time player to place a home within 30 seconds. Use large control
 | Top bar | Level, cash with net profit, population, then day and 24-hour clock beside population. Controls stay on the right. |
 | Left column | Stack health, happiness, power used / generated, environment and waste vertically below the top row. Keep breakdowns accessible by hover or tap. |
 | City view | 3D city, placement preview and resident speech bubbles. Tap buildings or NPCs for details. |
-| Bottom bar | Show Homes, Shops and Industry demand beside the tools. Choose a category, browse items and prices, or select demolition. Keep Cancel visible during placement. |
+| Bottom bar | Show Homes, Shops and Industry demand beside the tools. Only the latest tool, category, demand panel or building is selected. Changing categories or opening an unrelated HUD action releases any held item. Rotation, confirmation and zoom preserve placement. Keep Cancel visible during placement. |
 | Details panel | Show one panel at a time. Explain effects and invalid placements. Restore the previous camera view on close. |
 | Roads | Place or remove crosswalks, inspect junction lights and toggle the traffic view. Show queue length and waiting time on the selected approach. |
 | Controls | Pause or resume, zoom, toggle sound, reduce motion and view objectives. |
@@ -770,7 +772,7 @@ Run these checks after implementing the prototype. The results below are expecta
 | 17   Housing | In the growth trial, with a peak of 15, place five medium houses while paused. Expect 75 beds and zero residents. With full power, the first tick admits one person and collects $0.50 total. Save and reload between arrivals. |
 | 18   Demand | At 15 residents, 20 beds, 10 shopping slots and no jobs, verify 0, 50 and 100. Add 10 factory jobs. Only Industry falls to 50. |
 | 19   Progression | Check the two level 2 examples on page 06. Leave an empty city running for 24 ticks and confirm zero XP. Rebuild a store and verify no repeated milestone. |
-| 20   Pedestrian signals | Test a straight crossing, a three-way junction with lights off and on, and a four-way junction. Check both curb signals, a late arrival during clearance and a slow walker. Verify that conflicting traffic waits, the queue shows its cause and vehicles resume after clearance. Remove and restore the stripes without changing vehicle lights. |
+| 20   Pedestrian signals | Test a straight crossing, a three-way junction with lights off and on, and a four-way junction. Check that no pedestrian signs appear. Test a late arrival during clearance and a slow walker. Verify that conflicting traffic waits, the queue shows its cause and vehicles resume after clearance. Remove and restore the stripes without changing vehicle lights. |
 | 21   Population | At peak 14, block medium housing even at high level. Unlock at 15. Keep it after departures and reload. |
 | 22   Ending | At 999 admit at most one. Verify both choices, save and reload, no second ending, and $500 maximum tax per tick. |
 

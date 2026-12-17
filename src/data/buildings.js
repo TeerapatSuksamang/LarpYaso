@@ -107,7 +107,7 @@ export const BUILDINGS = [
   },
   // 05 Nature
   {
-    id: 'park', unlockPopulation: 0, category: 'nature', th: 'สวนสาธารณะ', en: 'Park', icon: '🌳',
+    id: 'park', anyRoadSide: true, unlockPopulation: 0, category: 'nature', th: 'สวนสาธารณะ', en: 'Park', icon: '🌳',
     modelPath: 'landscape/park.glb',
     w: 5, d: 5, cost: 250, color: 0x9edc8a,
     stats: { upkeep: 5, happiness: 5, pollution: -3 },

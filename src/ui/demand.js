@@ -51,8 +51,14 @@ export function mountDemand({ bus, state }) {
   let open = false;
 
   function toggle(on = !open) {
+    if (open === on) return;
+    if (on) {
+      bus.emit('cmd:selectTool', { type: 'select' });
+      bus.emit('cmd:clearSelection');
+    }
     open = on;
     render();
+    bus.emit('ui:demandChanged', { open });
   }
 
   const link = (cat, label) => (cat
@@ -126,6 +132,7 @@ export function mountDemand({ bus, state }) {
   }
 
   bus.on('metrics:changed', render);
+  bus.on('tool:changed', () => toggle(false));
   bus.on('state:changed', render);
   render();
   return { button, panel };

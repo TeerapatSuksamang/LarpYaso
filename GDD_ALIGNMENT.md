@@ -2,6 +2,8 @@
 
 ## Current design · 17 December 2026
 
+Parks accept any road edge. River roads automatically gain piers and railings. Pedestrian phases still control yielding without visible curb signs. The latest dock choice replaces the previous tool or placement.
+
 Owner direction for GDD 4.1 supersedes earlier economy and level examples below. Use population for building unlocks and a 1,000-person ending with continue or save and return to menu. The implementation uses permanent peak thresholds, $0.50 tax and a $300 level reward ceiling. Pages 04–05 list all costs. Page 09 gives the steady results. The clock sits beside population and the five indicators stack at left.
 
 

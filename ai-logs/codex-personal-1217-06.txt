@@ -1,0 +1,22 @@
+2026-12-17T10:57:17.1888196+07:00  GPT-6 Codex  codex/game-polish
+Request: let parks face any side, remove pedestrian signs, prevent overlapping tool selections and add automatic bridges.
+Decisions: require park road contact and use the connected edge for visits. Keep pedestrian yielding, road prices and pathfinding. Derive bridge geometry from water and neighboring roads. Cancel old placements on category and HUD changes.
+Verification: 159 tests passed. Production build passed. Browser checked pan to housing, house to road, road drag, bridge posts and rails, crossing stripes without floating pedestrian signs.
+Files:
+AGENTS.md
+GDD_ALIGNMENT.md
+Little_Big_Earth_GDD_EN.md
+PROGRESS.md
+src/core/RoadNetwork.js
+src/core/World.js
+src/data/buildings.js
+src/input/InputController.js
+src/render/RoadRenderer.js
+src/render/TrafficLights.js
+src/tests/touch.test.js
+src/tests/parksBridges.test.js
+src/ui/UIManager.js
+src/ui/demand.js
+src/ui/dock.js
+src/ui/styles.css
+ai-logs/codex-personal-1217-06.txt

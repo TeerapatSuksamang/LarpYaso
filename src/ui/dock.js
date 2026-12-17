@@ -25,7 +25,7 @@ function previewStats(s) {
 }
 
 export function mountDock({ bus, state, el, demand }) {
-  let activeCat = CATEGORIES[0].id;
+  let activeCat = null;
   const thumbnails = new Map();
   const tip = h('div', { class: 'tip', hidden: true });
   const preview = h('div', { class: 'preview', hidden: true });
@@ -38,10 +38,15 @@ export function mountDock({ bus, state, el, demand }) {
     el.prepend(demand.panel);
     tabs.append(demand.button);
   }
-  bus.on('ui:openCategory', ({ id }) => {
+  function openCategory(id) {
+    // Reset the actual input mode first, including move reservations and touch previews.
+    bus.emit('cmd:selectTool', { type: 'select' });
+    bus.emit('cmd:clearSelection');
     activeCat = id;
     renderTray();
-  });
+  }
+  bus.on('ui:openCategory', ({ id }) => openCategory(id));
+  bus.on('ui:demandChanged', refresh);
 
   function chooseTool(type) {
     if (type === 'movePick' && state.selected?.kind === 'building') {
@@ -55,10 +60,7 @@ export function mountDock({ bus, state, el, demand }) {
   }, h('span', { class: 'tab-ico' }, t.icon), t.label));
   const catBtns = CATEGORIES.map((c) => h('button', {
     class: 'tab cat', 'data-cat': c.id, title: `${c.no} ${c.th} · ${c.en}`,
-    onClick: () => {
-      activeCat = activeCat === c.id ? null : c.id;
-      renderTray();
-    },
+    onClick: () => openCategory(activeCat === c.id ? null : c.id),
   }, h('span', { class: 'tab-ico' }, c.icon), c.short.split('/')[0]));
   tools.append(...toolBtns);
   tabs.append(...catBtns);
@@ -93,7 +95,10 @@ export function mountDock({ bus, state, el, demand }) {
     const t = h('button', {
       class: 'tile', 'data-id': def.id,
       onClick: () => {
-        if (state.peakPopulation < def.unlockPopulation) return;
+        if (state.peakPopulation < def.unlockPopulation) {
+          if (state.tool.type === 'build') openCategory(def.category);
+          return;
+        }
         const active = state.tool.type === 'build' && state.tool.buildingId === def.id;
         bus.emit('cmd:selectTool', active ? { type: 'select' } : { type: 'build', buildingId: def.id });
       },
@@ -133,9 +138,12 @@ export function mountDock({ bus, state, el, demand }) {
 
   function refresh() {
     const t = state.tool;
-    const active = t.type === 'move' ? 'movePick' : t.type;
+    const active = activeCat || (demand && !demand.panel.hidden) ? null : t.type === 'move' ? 'movePick' : t.type;
     for (const b of toolBtns) b.setAttribute('aria-pressed', String(b.dataset.tool === active));
-    for (const b of catBtns) b.setAttribute('aria-expanded', String(b.dataset.cat === activeCat));
+    for (const b of catBtns) {
+      b.setAttribute('aria-expanded', String(b.dataset.cat === activeCat));
+      b.classList.toggle('current', b.dataset.cat === activeCat && t.type === 'select');
+    }
     for (const b of tray.children) {
       if (b.dataset.tool === 'crosswalk') {
         b.setAttribute('aria-pressed', String(t.type === 'crosswalk'));
@@ -143,8 +151,9 @@ export function mountDock({ bus, state, el, demand }) {
       }
       const def = BUILDING_BY_ID[b.dataset.id];
       b.setAttribute('aria-pressed', String(t.type === 'build' && t.buildingId === def.id));
-      b.disabled = state.peakPopulation < def.unlockPopulation;
-      b.querySelector('.lock').hidden = !b.disabled;
+      const locked = state.peakPopulation < def.unlockPopulation;
+      b.setAttribute('aria-disabled', String(locked));
+      b.querySelector('.lock').hidden = !locked;
       b.classList.toggle('poor', state.money < def.cost);
     }
   }
@@ -176,12 +185,11 @@ export function mountDock({ bus, state, el, demand }) {
   }
   bus.on('tool:changed', ({ tool }) => {
     hideTip();
-    if (tool.type === 'build') {
-      const def = BUILDING_BY_ID[tool.buildingId];
-      if (def && activeCat !== def.category) {
-        activeCat = def.category;
-        renderTray();
-      }
+    const category = tool.type === 'build' ? BUILDING_BY_ID[tool.buildingId]?.category
+      : tool.type === 'crosswalk' ? BUILDING_BY_ID.road.category : null;
+    if (category !== activeCat) {
+      activeCat = category;
+      renderTray();
     }
     showPreview(tool);
     refresh();

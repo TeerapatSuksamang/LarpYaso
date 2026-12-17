@@ -67,6 +67,17 @@ export class World {
     return g.touchesFront(x0, z0, fw, fd, rot, (x, z) => g.occ[g.idx(x, z)] === -1);
   }
 
+  // Parks have no fixed entrance. Pick a stable road edge for visitors even after rotation.
+  accessSide(b) {
+    if (BUILDING_BY_ID[b.defId]?.anyRoadSide) {
+      for (let side = 0; side < 4; side++) {
+        if (this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, side)) return side;
+      }
+      return null;
+    }
+    return this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, b.rot) ? b.rot : null;
+  }
+
   // Placement preview: keep the player's rotation when it faces a road, otherwise turn
   // to the next orientation (clockwise) that does. The footprint stays centred on (cx, cz).
   facingPlacement(def, cx, cz, preferredRot, ignoreId = 0) {
@@ -79,7 +90,7 @@ export class World {
       const p = { x0, z0, fw, fd, rot, v: this.validate(def, x0, z0, rot, ignoreId) };
       if (p.v.ok) return p;
       first ??= p;
-      if (def.requiresRoad === false) break; // trees have no front rule; keep the player's turn
+      if (def.requiresRoad === false || def.anyRoadSide) break;
     }
     return first;
   }
@@ -96,30 +107,32 @@ export class World {
     this.bus.emit('world:changed');
   }
 
-  // connected = front faces a road; active = connected (+ river for the dam)
+  // connected = entrance touches a road; active = connected (+ river for the dam)
   refreshStatus() {
     const g = this.grid;
     for (const b of this.buildings.values()) {
       const def = BUILDING_BY_ID[b.defId];
-      b.connected = def.requiresRoad !== false && this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, b.rot);
+      b.connected = def.requiresRoad !== false && this.accessSide(b) !== null;
       const riverOk = def.needsRiver ? g.touches(b.x0, b.z0, b.fw, b.fd, (x, z) => g.river[g.idx(x, z)] === 1) : true;
       b.riverOk = riverOk;
       b.active = !b.wild && (def.requiresRoad === false || b.connected) && riverOk;
     }
   }
 
-  // Front entrance: the middle front cell that touches a road. x/z is the point on the
+  // Entrance: the middle edge cell that touches a road. x/z is the point on the
   // building edge (the sidewalk), bx/bz the road block in front of it. Null without a road.
   doorOf(b) {
     const g = this.grid;
+    const side = this.accessSide(b);
+    if (side === null) return null;
     const cells = [];
-    g.touchesFront(b.x0, b.z0, b.fw, b.fd, b.rot, (x, z) => {
+    g.touchesFront(b.x0, b.z0, b.fw, b.fd, side, (x, z) => {
       if (g.occ[g.idx(x, z)] === -1) cells.push([x, z]);
       return false;
     });
     if (!cells.length) return null;
     const [cx, cz] = cells[Math.floor(cells.length / 2)];
-    const edge = [[0.5, 0], [0, 0.5], [0.5, 1], [1, 0.5]][b.rot];
+    const edge = [[0.5, 0], [0, 0.5], [0.5, 1], [1, 0.5]][side];
     return { x: cx + edge[0], z: cz + edge[1], ...this.roadBlockAt(cx, cz) };
   }
 
@@ -136,7 +149,7 @@ export class World {
     const v = this.roads.canPlace(bx, bz);
     if (!v.ok) return v;
     if (this.state.money < def.cost) return fail(`เงินไม่พอ (ต้องใช้ $${def.cost})`);
-    return { ok: true };
+    return v;
   }
 
   placeRoad(bx, bz) {
@@ -160,9 +173,9 @@ export class World {
       result = fail('รื้อไม่ได้: จะทำให้เครือข่ายถนนขาดจากกัน');
     } else {
       for (const b of wasConnected) {
-        if (!this.frontOnRoad(b.x0, b.z0, b.fw, b.fd, b.rot)) {
+        if (this.accessSide(b) === null) {
           const def = BUILDING_BY_ID[b.defId];
-          result = fail(`รื้อไม่ได้: ด้านหน้า${def.th}จะไม่ติดถนน`);
+          result = fail(def.anyRoadSide ? `รื้อไม่ได้: ${def.th}จะไม่ติดถนน` : `รื้อไม่ได้: ด้านหน้า${def.th}จะไม่ติดถนน`);
           break;
         }
       }
@@ -217,7 +230,7 @@ export class World {
       if (!riverTouch) return fail('เขื่อนต้องติดริมแม่น้ำ');
     }
     if (def.requiresRoad !== false && !roadTouch) return fail(def.needsRiver ? 'เขื่อนต้องติดถนนด้วย' : 'อาคารต้องมีด้านที่ติดถนนอย่างน้อย 1 ช่อง');
-    if (def.requiresRoad !== false && !options.anyFacing && !this.frontOnRoad(x0, z0, fw, fd, rot)) {
+    if (def.requiresRoad !== false && !def.anyRoadSide && !options.anyFacing && !this.frontOnRoad(x0, z0, fw, fd, rot)) {
       return fail('ด้านหน้าอาคารต้องหันเข้าถนน');
     }
     return { ok: true, fw, fd };
@@ -374,8 +387,8 @@ export class World {
       const arch = block.arch;
       return {
         kind: 'road',
-        th: arch === 'entrance' ? 'ทางเข้าเมือง' : arch === 'exit' ? 'ทางออกเมือง' : def.th,
-        en: arch === 'entrance' ? 'City Entrance' : arch === 'exit' ? 'City Exit' : def.en,
+        th: arch === 'entrance' ? 'ทางเข้าเมือง' : arch === 'exit' ? 'ทางออกเมือง' : block.bridge ? 'สะพานข้ามแม่น้ำ' : def.th,
+        en: arch === 'entrance' ? 'City Entrance' : arch === 'exit' ? 'City Exit' : block.bridge ? 'River Bridge' : def.en,
         icon: def.icon,
         plant: plantLabel(this.plants.plantOfCell(x0, z0)),
         size: '4×4',
