@@ -1,3 +1,4 @@
+import { Music } from './audio/Music.js';
 import { ThumbnailBakery } from './render/ThumbnailBakery.js';
 import { computeBreakdown } from './core/ScoreBreakdown.js';
 import { BUILDINGS } from './data/buildings.js';
@@ -33,6 +34,9 @@ const game = new Game(bus, options);
 const prefersReduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const settings = new Settings(bus, storage, prefersReduced);
 const sound = new SoundFx(bus, settings);
+const music = new Music(sound);
+let menuOpen = true;
+bus.on('menu:changed', ({ open }) => { menuOpen = open; });
 // Browsers allow audio only after a gesture, so the AudioContext starts on the first one.
 for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, () => sound.unlock(), { capture: true });
 window.addEventListener('pagehide', () => saves.flush(true));
@@ -67,7 +71,7 @@ bus.on('settings:changed', (v) => applyMotion(v.reducedMotion));
 bus.on('reset', () => atmosphere.snap());
 
 // ---- input + UI ----
-const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root'), settings: settings.values });
+const ui = new UIManager({ bus, state: game.state, root: document.getElementById('ui-root'), settings: settings.values, fresh: options.fresh });
 
 // ---- wire core events to the 3D layer ----
 bus.on('metrics:changed', () => bus.emit('breakdown:changed', computeBreakdown(game.state, game.world.list())));
@@ -109,7 +113,10 @@ function frame(now) {
   last = now;
   const t = now / 1000;
 
-  simClock.advance(realMs, (stepMs) => game.update(stepMs));
+  music.update(!document.hidden && !menuOpen);
+  if (!menuOpen) simClock.advance(realMs, (stepMs) => {
+    if (!menuOpen) game.update(stepMs);
+  });
   dayNight.update(cityTime(game.state).hourOfDay, atmosphere.update(t, dt));
   sceneMgr.update(dt);
   terrain.update(t);

@@ -90,3 +90,4 @@ Vite, vanilla JavaScript ES modules, Three.js, Thai player-facing text. Use `npm
 
 - Apply get after startup overrides and record cash in sandbox accounts. Remove it after use. Numeric grants add cash, sandbox adds 9,999 cash and power. Neither awards XP.
 - ThumbnailBakery shares the main renderer. Deliver PNG previews via thumbnail:ready. Run one actor system (NpcSystem), one atmosphere with day/night, and one SoundFx instance.
+- The Thai start menu uses SaveManager.boot().fresh and menu:changed to suspend simulation while open. Keep the player's speed intact. Music uses the existing SoundFx context after user input and respects both sound and music settings.

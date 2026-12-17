@@ -255,7 +255,7 @@ export class SaveManager {
       for (const key of used) params.delete(key);
       replaceUrl?.(url.href);
     }
-    return { world, noTrees };
+    return { world, noTrees, fresh };
   }
 
   watch(game) {

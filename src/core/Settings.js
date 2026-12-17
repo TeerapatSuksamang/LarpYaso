@@ -1,10 +1,10 @@
 // Player settings (GDD p.12 "toggle sound, reduce motion"). Kept apart from the city save, so a
 // reset or a new city never changes them. Storage is injected (like SaveManager); no DOM here.
 export const SETTINGS_KEY = 'little_big_earth_settings_v1';
-const KEYS = ['sound', 'reducedMotion'];
+const KEYS = ['sound', 'music', 'reducedMotion'];
 
 export function loadSettings(storage, prefersReducedMotion = false) {
-  const values = { sound: true, reducedMotion: !!prefersReducedMotion };
+  const values = { sound: true, music: true, reducedMotion: !!prefersReducedMotion };
   try {
     const saved = JSON.parse(storage?.getItem(SETTINGS_KEY) ?? 'null');
     for (const k of KEYS) if (typeof saved?.[k] === 'boolean') values[k] = saved[k];

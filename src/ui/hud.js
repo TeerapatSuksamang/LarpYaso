@@ -85,9 +85,7 @@ export function mountHud({ bus, state, root, toggleObjectives, toggleAnalytics }
   const settings = h('div', { class: 'hud-slot' });
   const right = h('div', { class: 'hud hud-right' }, ...speeds, settings, round('🎯', 'เป้าหมายเมือง', toggleObjectives),
     round('📊', 'สถิติเมือง', toggleAnalytics),
-    round('↺', 'รีเซ็ตเมือง', () => {
-      if (window.confirm('รีเซ็ตเมืองและลบข้อมูลที่บันทึกไว้ทั้งหมดหรือไม่?')) bus.emit('cmd:reset');
-    }));
+    round('☰', 'เมนูเกม', () => bus.emit('ui:menu')));
   const bar = h('div', { class: 'hud-bar' }, left, center, right);
   left.append(clock);
   root.append(bar);

@@ -1,4 +1,12 @@
-# Little Big Earth — local integration of mix-update into master
+# Little Big Earth — start menu and music on codex/game-polish
+
+- UIManager mounts gameMenu.js and gameMenu.css. SaveManager distinguishes a restored city from a fresh one.
+- The HUD menu opens the pause screen. Continue restores the previous speed. New city requires confirmation.
+- src/audio/Music.js schedules an original eight-bar loop on SoundFx. Settings persists the music toggle separately.
+- Browser verified fresh start, in-game menu, saved city and persisted music preference. Run node --test and npm run build.
+- Competition win condition awaits owner choice. Physical speakers and phone testing remain pending.
+
+## Previous integration
 
 - Parents are master 2268493 and mix-update 0cc2a61. Owner requested completion of the pending merge.
 - Keep Update-2 rates, growth, XP scaling, city clock, road-facing placement, accounts, milestones and service vehicles.

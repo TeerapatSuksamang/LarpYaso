@@ -1,0 +1,34 @@
+.game-menu {
+  width: min(404px, 92vw);
+  max-height: 94dvh;
+  padding: 0 22px 20px;
+  border: 4px solid #fff8d7;
+  border-radius: 32px;
+  color: #503522;
+  background: linear-gradient(#8bd5ef, #fff7d8 42%, #fff7e6);
+  box-shadow: 0 6px 0 #bc7747, 0 9px 0 #764327, 0 24px 56px #122b435c;
+  text-align: center;
+}
+.game-menu::backdrop { background: #1233388a; backdrop-filter: blur(5px); }
+.menu-island { height: clamp(90px, 22vh, 168px); position: relative; }
+.menu-island::before {
+  content: ''; position: absolute; inset: 56% 12% 10%;
+  background: linear-gradient(#bde974,#80cb64); border-radius: 50%;
+  box-shadow: 0 5px #589958, 0 10px #bd895d, 0 16px 14px #73592c42;
+}
+.menu-island img { position: absolute; bottom: 24%; height: 64%; left: 12%; }
+.menu-island img:nth-child(2) { height: 78%; left: 50%; transform: translateX(-50%); bottom: 12%; z-index: 1; }
+.menu-island img:last-child { height: 90%; left: auto; right: 5%; }
+.menu-island img:not([src]) { visibility: hidden; }
+.game-menu h1 { font-size: clamp(28px, 7vw, 42px); line-height: 1.1; margin: 10px 0 0; color: #206555; text-shadow: 0 3px #fff; }
+.game-menu p { margin: 10px auto 16px; font-size: 15px; }
+.game-menu button { font-weight: 600; border-radius: 18px; padding: 9px 12px; }
+.menu-play {
+  width: 100%; background: linear-gradient(#bce962,#84cf52); font-size: 21px;
+  color: #234c2d; border: 2px solid #f6ffc6; box-shadow: 0 5px #46874e;
+}
+.menu-reset { background: transparent; margin-top: 8px; }
+.menu-options { display: flex; gap: 6px; justify-content: center; margin-top: 16px; }
+.menu-options button { background: #efdcbc; font-size: 13px; }
+.menu-options [aria-pressed=true] { background: #d5efda; color: #235c42; }
+@media (max-height: 480px) { .menu-island { display: none; } }

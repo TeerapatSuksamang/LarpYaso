@@ -1,3 +1,4 @@
+import { mountGameMenu } from './gameMenu.js';
 import './styles.css';
 import { h } from './dom.js';
 import { mountAnalytics } from './analytics.js';
@@ -17,7 +18,8 @@ import { mountToast } from './toast.js';
 //   UI -> core : bus.emit('cmd:...')
 //   core -> UI : 'state:changed', 'metrics:changed', 'plants:changed', 'selection:changed', 'toast', 'hint', ...
 export class UIManager {
-  constructor({ bus, state, root, settings = {} }) {
+  constructor({ bus, state, root, fresh, settings = {} }) {
+    mountGameMenu({ bus, state, root, fresh, settings });
     const analytics = mountAnalytics({ bus, state, root });
     const objectives = mountMilestones({ bus, state, root });
     // Analytics and objectives share the right-hand drawer slot, so opening one closes the other.

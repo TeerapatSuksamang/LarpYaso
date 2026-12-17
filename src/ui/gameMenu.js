@@ -1,0 +1,68 @@
+import './gameMenu.css';
+import { h, fmtMoney } from './dom.js';
+
+export function mountGameMenu({ bus, state, root, fresh, settings }) {
+  const dialog = h('dialog', { class: 'game-menu', 'aria-labelledby': 'game-name' });
+  const art = h('div', { class: 'menu-island', 'aria-hidden': 'true' });
+  const models = new Map();
+  for (const id of ['tree_grove', 'house_small', 'wind']) {
+    const img = h('img', { alt: '' });
+    models.set(id, img);
+    art.append(img);
+  }
+  bus.on('thumbnail:ready', ({ id, url }) => {
+    const img = models.get(id);
+    if (img) img.src = url;
+  });
+
+  let started = false;
+  const resume = () => {
+    started = true;
+    dialog.close();
+    bus.emit('menu:changed', { open: false });
+  };
+  const summary = h('p');
+  const play = h('button', { class: 'menu-play', onClick: resume });
+  const reset = h('button', { class: 'menu-reset', onClick: () => {
+    if (!window.confirm('เริ่มเมืองใหม่และลบเมืองที่บันทึกไว้หรือไม่?')) return;
+    bus.emit('cmd:reset');
+    resume();
+  } }, 'เริ่มเมืองใหม่');
+  const toggles = h('div', { class: 'menu-options' });
+  for (const [key, label] of [['sound', 'เสียงทั้งหมด'], ['music', 'เพลงประกอบ']]) {
+    const button = h('button', { onClick: () => bus.emit('cmd:setSetting', {
+      key, value: button.getAttribute('aria-pressed') !== 'true',
+    }) });
+    const render = (values) => {
+      button.textContent = label + (values[key] ? ' เปิด' : ' ปิด');
+      button.setAttribute('aria-pressed', String(values[key]));
+      button.disabled = key === 'music' && !values.sound;
+    };
+    render(settings);
+    bus.on('settings:changed', render);
+    toggles.append(button);
+  }
+  dialog.append(art, h('h1', { id: 'game-name' }, 'Little Big Earth'), summary, play, reset, toggles);
+  root.append(dialog);
+  function show() {
+    if (dialog.open) return;
+    const newCity = !started && fresh;
+    summary.textContent = newCity ? 'สร้างบ้านริมถนน แล้วผลิตไฟฟ้าให้คนย้ายเข้าเมือง'
+      : `Lv.${state.level}  ·  👥 ${state.metrics.population} คน  ·  $${fmtMoney(state.money)}`;
+    play.textContent = newCity ? 'เริ่มสร้างเมือง' : 'เล่นต่อ';
+    reset.hidden = newCity;
+    bus.emit('menu:changed', { open: true });
+    dialog.showModal();
+    play.focus();
+  }
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    if (started) resume();
+  });
+  bus.on('ui:menu', show);
+  // Initial world sync supplies the population of a restored city.
+  const off = bus.on('metrics:changed', () => {
+    off();
+    show();
+  });
+}
